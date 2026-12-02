@@ -952,7 +952,7 @@ def _maersk_dense_layout(page, groups, protected_marks=(), cancel_check=None, *,
     return placed,max(H,y+row_h+8 if pending else H)
 
 
-def layout_callouts(page, groups: list[dict], *, cancel_check=None, protected_marks=()):
+def _base_layout_callouts(page, groups: list[dict], *, cancel_check=None, protected_marks=()):
     """Returns placements and safe page height; never cover existing text.
 
     Reading order follows existing correction IDs without renumbering source findings.
@@ -1163,6 +1163,66 @@ def layout_callouts(page, groups: list[dict], *, cancel_check=None, protected_ma
     placed = best.get('placements', [])
     page_height = max(source_height, extra_y + 9 if extra_y > source_height + 22 else source_height)
     return placed, page_height
+
+
+ADDRESS_FIELDS = ('Shipper', 'Consignee', 'Notify Party')
+
+
+def _prefer_right_addresses(page, placements, protected_marks=(), cancel_check=None):
+    """Refine automatic cards across all carrier layouts; manual overrides run later."""
+    bounds = page.rect
+    addresses = sorted((p for p in placements if p.group.get('field') in ADDRESS_FIELDS),
+                       key=lambda p: ADDRESS_FIELDS.index(p.group['field']))
+    if not addresses:
+        return placements
+    ink = _BoxIndex(fitz.Rect(w[:4]) for w in page.get_text('words'))
+    protected = _BoxIndex([p.anchor for p in placements] + list(protected_marks))
+    for p in addresses:
+        if cancel_check and cancel_check():
+            raise InterruptedError('Cancelled')
+        a = fitz.Rect(p.anchor) & bounds
+        if a.is_empty or a.is_infinite:
+            continue
+        # Preserve already adjacent cards and their geometry.
+        if (not p.overflow and p.rect.x0 >= a.x1 and p.rect.x0-a.x1 <= 16
+                and min(p.rect.y1,a.y1)-max(p.rect.y0,a.y0)>1):
+            continue
+        occupied = _BoxIndex(q.rect for q in placements if q is not p)
+        title = f"{marker_label(p.group.get('numbers') or [])}  {p.group['field']}"
+        minimum = max(76., fitz.get_text_length(title,fontname=BOLD,fontsize=TITLE_SIZE)+2*BOX_PADDING)
+        choices=[]
+        available=bounds.x1-a.x1-10
+        for w in dict.fromkeys(min(available,w) for w in (p.rect.width,160.,140.,120.,105.,90.,76.)):
+            if w<minimum: continue
+            for font in (FONT_SIZE,5.5,MIN_FONT_SIZE):
+                lines=wrap_lines(str(p.group.get('text','')),w,size=font)
+                lead=font*1.275
+                h=BODY_BASELINE+len(lines)*lead+4
+                for dx in (4.,8.,12.,20.,32.,48.):
+                    x=a.x1+dx
+                    for dy in (0.,-4.,4.,-8.,8.,-16.,16.,-24.,24.,-36.,36.,-48.,48.):
+                        y=max(bounds.y0+6,min(a.y0+dy,bounds.y1-h-6))
+                        r=fitz.Rect(x,y,x+w,y+h)
+                        if not bounds.contains(r) or r.x1>bounds.x1-6: continue
+                        if min(r.y1,a.y1)-max(r.y0,a.y0)<2: continue
+                        if protected.intersects(r,2) or occupied.intersects(r,4):continue
+                        # Keep a horizontal connector clear of other correction cards/values.
+                        yy=(max(a.y0,r.y0)+min(a.y1,r.y1))/2
+                        corridor=fitz.Rect(a.x1+.1,yy-.5,r.x0-.1,yy+.5)
+                        if occupied.intersects(corridor,0) or protected.intersects(corridor,0):continue
+                        score=dx*3+abs(y-a.y0)*2+(FONT_SIZE-font)*45+len(lines)*2+(18 if ink.intersects(r,1) else 0)
+                        choices.append((score,r,lines,font,lead))
+        if choices:
+            _,p.rect,p.lines,p.font_size,p.line_height=min(choices,key=lambda c:c[0])
+            p.overflow=False
+            p.group=dict(p.group, _right_address=True)
+    return placements
+
+
+def layout_callouts(page, groups: list[dict], *, cancel_check=None, protected_marks=()):
+    placements,height=_base_layout_callouts(page,groups,cancel_check=cancel_check,protected_marks=protected_marks)
+    placements=_prefer_right_addresses(page,placements,protected_marks,cancel_check)
+    return placements,max([page.rect.height]+[p.rect.y1+8 for p in placements if p.overflow or p.rect.y1>page.rect.height])
 
 
 def _endpoints(anchor: fitz.Rect, box: fitz.Rect):
@@ -1490,7 +1550,7 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
                 obstacles=[q.rect for q in placements if q is not placement] + family_images
                 obstacles += [r for r in source_text_boxes if not r.intersects(placement.anchor)]
                 # Start outside the selected text envelope, not through its letters.
-                if matching and not placement.group.get('_msc_address_anchor') and not placement.group.get('_evergreen_dense'):
+                if matching and not placement.group.get('_msc_address_anchor') and not placement.group.get('_evergreen_dense') and not placement.group.get('_right_address'):
                     envelope = fitz.Rect(placement.anchor)
                     for m in matching:
                         mr=fitz.Rect(m['rect'])
@@ -1502,7 +1562,7 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
                     # Short direct connectors only; otherwise pair numbered source badge with card.
                     a,b=_endpoints(placement.anchor,placement.rect)
                     path=[a,b] if (not placement.overflow and abs(a-b)<=105 and not any(_segments_cross(a,b,c,d) for c,d in leaders) and not any(_segment_hits_rect(a,b,q.rect) for q in placements if q is not placement) and not any(_segment_hits_rect(a,b,r) for r in source_text_boxes if not r.intersects(placement.anchor))) else []
-                    if placement.group.get('_evergreen_dense') and not placement.overflow:
+                    if (placement.group.get('_evergreen_dense') or placement.group.get('_right_address')) and not placement.overflow:
                         # Try multiple ports and elbows before resorting to a badge.
                         hard=[q.rect for q in placements if q is not placement]+family_images
                         hard += [fitz.Rect(m['rect']) for m in selected_marks if m.get('id') not in placement.group.get('numbers',[]) and not fitz.Rect(m['rect']).intersects(placement.anchor)]
