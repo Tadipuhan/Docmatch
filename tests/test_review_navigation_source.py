@@ -32,22 +32,17 @@ def test_shared_pdf_note_geometry_used_by_writer_and_inline_preview():
     assert 'CATATAN DAPAT DIEDIT LANGSUNG' in ui
 
 
-def test_previous_correction_notes_layout_is_unchanged():
-    import hashlib
-    root = ROOT.parent / 'DocMatch_v1.8.34'
-    if root.is_dir():
-        # Version 1.8.35.2 only changes the default PDF filename in export_current.
-        # Verify the rest of the preview widget, including the inline editors,
-        # is structurally identical to the original v1.8.34 implementation.
-        def widget_without_export(path):
-            tree = ast.parse(path.read_text(encoding='utf-8'))
-            cls = next(node for node in tree.body
-                       if isinstance(node, ast.ClassDef) and node.name == 'CorrectionPreview')
-            return [ast.dump(node, include_attributes=False) for node in cls.body
-                    if not (isinstance(node, ast.FunctionDef) and node.name == 'export_current')]
-        assert widget_without_export(ROOT / 'correction_preview.py') == \
-               widget_without_export(root / 'correction_preview.py')
+def test_original_editable_margin_mode_remains_available_when_switch_off():
+    """v1.8.36.7 changes Step-3 UI intentionally; preserve the OFF behavior.
+
+    The old AST-equality assertion against v1.8.34 is no longer valid after
+    introducing a reversible switch. Check the actual invariants instead.
+    """
     ui = (ROOT / 'correction_preview.py').read_text(encoding='utf-8')
+    assert "self.inline_switch.setChecked(False)" in ui
+    assert "self.host.export_waybill_notes_pdf(" in ui
+    assert "if self.host.waybill_mode and not self.inline_switch.isChecked():" in ui
+    assert 'note_box_layout(self.groups, self.page_index' in ui
     assert 'self._note_changed(k, e)' in ui
     assert 'editor.setGeometry(x, y, w, h)' in ui
     assert 'self._dispose_editors()' in ui

@@ -88,7 +88,11 @@ def extract_region(page, rect, profile=''):
     if profile == 'waybill_gsl' and getattr(page.parent,'name',None):
         from flexible_reference import detect_flexible_pdf
         flexible = detect_flexible_pdf(page.parent.name)
-    if profile == 'waybill_gsl' and not flexible:
+    from msc_form import is_msc_type3, value_words
+    msc_typed = profile=='waybill_msc' and page.number==0 and is_msc_type3(page)
+    if msc_typed:
+        words=[{'text':w['word'],'rect':w['rect']} for w in value_words(page) if clip.contains((w['rect'].tl+w['rect'].br)*.5)]
+    elif profile == 'waybill_gsl' and not flexible:
         from gsl_font_recovery import recover_page_words
         try:
             words = [
@@ -110,9 +114,9 @@ def extract_region(page, rect, profile=''):
             # bersinggungan), agar kata field tetangga tidak ikut terbaca.
             words = [w for w in words if clip.contains((w['rect'].tl + w['rect'].br) * 0.5)]
     text = ' '.join(w['text'] for w in words)
-    readable = not text_quality(text)['suspicious']
+    readable = not text_quality(text)['suspicious'] and '\ufffd' not in text
     return {'text': text, 'boxes': [_rect_json(w['rect']) for w in words],
-            'source': 'Type3' if profile == 'waybill_gsl' and not flexible else 'PDF text layer',
+            'source': 'Type3' if msc_typed or (profile == 'waybill_gsl' and not flexible) else 'PDF text layer',
             'readable': readable, 'quality': text_quality(text)}
 
 

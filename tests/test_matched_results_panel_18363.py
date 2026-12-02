@@ -101,7 +101,7 @@ def test_verified_records_have_text_and_page_for_readonly_tabs():
             {'field':'Shipper','reference_text':'A','examined_text':'B',
              'ref_hits':[{'page':0,'rect':[1,1,2,2]}],
              'exam_hits':[{'page':0,'rect':[1,1,2,2]}]}]
-    fake=SimpleNamespace(diffs=[SimpleNamespace(field='Shipper')],matched_fields=set(),
+    fake=SimpleNamespace(diffs=[SimpleNamespace(field='Shipper',apply=True)],matched_fields=set(),
         verified_matches=[],ref_match_marks=[],exam_match_marks=[],
         ref_view=a,exam_view=b,match_switch=SimpleNamespace(isChecked=lambda:True))
     method('_set_verified_matches')(fake,sample)
@@ -132,7 +132,7 @@ def test_tahap_2_toggle_shows_only_matched_when_on_and_diff_when_off():
             'examined_text':'JKTG86701300','ref_page':0,'exam_page':0}
     fake=SimpleNamespace(export_annotation_list=MockList(),export_annotation_search=MockText(),
          stage2_info=MockText(),has_compared=True,verified_matches=[record],
-         diffs=[SimpleNamespace(field='Shipper')],hybrid_stage2_records={},
+         diffs=[SimpleNamespace(field='Shipper',apply=True)],hybrid_stage2_records={},
          stage2_annotations={'Shipper':{'A':{}}},stage2_visibility={'Shipper':False})
     fake._visible_match_records=lambda:method('_visible_match_records')(fake)
     fake._filter_export_annotations=lambda x:None

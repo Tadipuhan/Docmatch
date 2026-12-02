@@ -2,9 +2,8 @@
 
 All positions use the examined document's original PDF-point coordinates.  A
 number badge is placed outside its highlight and is never painted over known
-text, another highlighted value, or an earlier badge.  If the page has no
-free space, omit the badge rather than obscuring evidence; its number still
-appears in the correction note's heading.
+text, another highlighted value, or an earlier badge.  The OFF export can retry every highlighted fragment and use a compact
+badge or a reserved side strip when no safe position exists on the source.
 
 No GUI, OCR, or carrier-specific dependency is required.
 """
@@ -123,7 +122,8 @@ def _make_word_grid(words, cell_size=32.0):
 
 
 def marker_rect(anchor, label, source_width: float, source_height: float,
-                *, text_boxes=(), occupied=(), protected=(), ink_guard=None):
+                *, text_boxes=(), occupied=(), protected=(), ink_guard=None,
+                font_size=BADGE_FONT, badge_height=BADGE_HEIGHT, min_width=24.0):
     """Return the first safe badge box, or None if no safe box exists.
 
     text_boxes: text/word bounding boxes from the *original* page.
@@ -138,9 +138,8 @@ def marker_rect(anchor, label, source_width: float, source_height: float,
     source_height = float(source_height)
     if anchor.is_empty or anchor.is_infinite:
         return None
-    font_size = BADGE_FONT
-    badge_w = max(24.0, fitz.get_text_length(label, fontname='hebo', fontsize=font_size) + 9)
-    badge_h = BADGE_HEIGHT
+    badge_w = max(min_width, fitz.get_text_length(label, fontname='hebo', fontsize=font_size) + (9 if font_size == BADGE_FONT else 4))
+    badge_h = badge_height
     if badge_w + 2 * PAGE_INSET > source_width or badge_h + 2 * PAGE_INSET > source_height:
         return None
 
@@ -224,20 +223,64 @@ def scan_ink_guard(source_page):
 
 
 def draw_number_marker(page, anchor, numbers, source_width, source_height,
-                       *, text_boxes=(), occupied=None, protected=(), ink_guard=None):
-    """Draw a legible PDF vector badge only at a collision-free location."""
+                       *, text_boxes=(), occupied=None, protected=(), ink_guard=None,
+                       alternate_anchors=(), ensure_visible=False, compact_only=False):
+    """OFF may retry other fragments; never obscure printed evidence."""
     label = marker_label(numbers)
-    box = marker_rect(anchor, label, source_width, source_height,
-                      text_boxes=text_boxes,
-                      occupied=occupied if occupied is not None else (),
-                      protected=protected, ink_guard=ink_guard)
-    if box is None:
+    existing = occupied if occupied is not None else []
+    text_boxes, protected = tuple(text_boxes), tuple(protected)
+    anchors = [fitz.Rect(anchor)]
+    if ensure_visible:
+        valid = [fitz.Rect(r) for r in alternate_anchors if r is not None]
+        valid = [r for r in valid if not r.is_empty and not r.is_infinite]
+        if valid:
+            union = fitz.Rect(valid[0])
+            for r in valid[1:]:
+                union |= r
+            # Try the outside edge of the whole value, then every fragment.
+            anchors.extend([union, *sorted(valid, key=lambda r: (r.y0, -r.x1))])
+    unique = list(dict.fromkeys(tuple(r) for r in anchors))
+    sizes = [(6.5, 11.0, 18.0)] if compact_only else [(BADGE_FONT, BADGE_HEIGHT, 24.0)]
+    if ensure_visible:
+        sizes.extend([(6.5, 11.0, 18.0), (6.0, 9.0, 15.0)])
+    for font, height, width in sizes:
+        for candidate in unique:
+            box = marker_rect(candidate, label, source_width, source_height,
+                              text_boxes=text_boxes, occupied=existing,
+                              protected=protected, ink_guard=ink_guard,
+                              font_size=font, badge_height=height, min_width=width)
+            if box is None:
+                continue
+            page.draw_rect(box, color=MARKER_RED, fill=MARKER_RED, width=0.3, overlay=True)
+            label_width = fitz.get_text_length(label, fontname='hebo', fontsize=font)
+            baseline = box.y0 + (box.height + font) / 2 - .6
+            page.insert_text((box.x0 + (box.width - label_width)/2, baseline),
+                             label, fontname='hebo', fontsize=font,
+                             color=(1, 1, 1), overlay=True)
+            if occupied is not None:
+                occupied.append(box)
+            return box
+    if not ensure_visible:
         return None
-    page.draw_rect(box, color=MARKER_RED, fill=MARKER_RED, width=0.3, overlay=True)
-    label_width = fitz.get_text_length(label, fontname='hebo', fontsize=BADGE_FONT)
-    page.insert_text((box.x0 + (box.width - label_width)/2, box.y0 + 9.5),
-                     label, fontname='hebo', fontsize=BADGE_FONT,
-                     color=(1, 1, 1), overlay=True)
-    if occupied is not None:
-        occupied.append(box)
-    return box
+    # OFF reserves 14 pt between the original page and the note cards.
+    # A vertical badge in this strip is the last resort on completely dense
+    # pages: visible, unique, and never covers a source character or note.
+    font = 7.0
+    length = fitz.get_text_length(label, fontname='hebo', fontsize=font) + 6
+    x = source_width + 1.5
+    if page.rect.width < x + 11 or page.rect.height < length + 3:
+        raise ValueError('Tidak tersedia ruang untuk nomor koreksi ' + label)
+    target = max(1.5, min(float(anchor.y0), page.rect.height - length - 1.5)) if hasattr(anchor, 'y0') else 1.5
+    limit = page.rect.height - length - 1.5
+    positions = sorted(set([target, 1.5, limit, *[float(y) for y in range(2, int(limit)+1)]]), key=lambda y: abs(y-target))
+    for y in positions:
+        box = fitz.Rect(x, y, x+10.5, y+length)
+        if any(_intersects_with_clearance(box, r, MARKER_CLEARANCE) for r in existing):
+            continue
+        page.draw_rect(box, color=MARKER_RED, fill=MARKER_RED, width=.3, overlay=True)
+        page.insert_text((box.x0+7.8, box.y1-3), label, fontname='hebo',
+                         fontsize=font, rotate=90, color=(1,1,1), overlay=True)
+        if occupied is not None:
+            occupied.append(box)
+        return box
+    raise ValueError('Tidak tersedia ruang untuk nomor koreksi ' + label)

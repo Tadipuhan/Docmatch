@@ -74,6 +74,47 @@ def _page_text(pdf, first_pages=2):
         return ' '.join(parts).casefold()
 
 
+def _type3_layout_profile(pdf):
+    """Require known glyph outlines AND independent first-page form geometry.
+
+    Font families share some visual conventions; glyph counts alone are not
+    carrier identification. No use of the selected profile of document B.
+    """
+    from gsl_font_recovery import read_type3_font, glyph_hash
+    from gsl_glyph_table import GLYPHS as gsl
+    from evergreen_glyph_table import GLYPHS as evergreen
+    from gsl_layout import rules_for_page
+    with fitz.open(pdf) as doc:
+        if not len(doc):
+            return None
+        page = doc[0]
+        from msc_form import is_msc_type3
+        if is_msc_type3(page):
+            return 'waybill_msc'
+        hashes = set()
+        for font in page.get_fonts():
+            if font[2] == 'Type3':
+                hashes.update(glyph_hash(v) for v in read_type3_font(doc, font[0]).values())
+        if max(len(hashes & gsl.keys()), len(hashes & evergreen.keys())) < 12:
+            return None
+        rules = rules_for_page(page)
+        if not rules:
+            return None
+        horizontal, vertical = rules
+        def matches(divider, rows, top, bottom):
+            spine = any(abs(x-divider)<.012 and y0<=top+.025 and y1>=bottom-.025
+                        for x,y0,y1 in vertical)
+            count = sum(any(abs(y-row)<.008 and x0<.085 and x1>=divider-.012
+                            for y,x0,x1 in horizontal) for row in rows)
+            return spine and count>=len(rows)-1
+        candidates=[]
+        if len(hashes & gsl.keys())>=12 and matches(.485,(.059,.146,.233,.319,.405),.059,.376):
+            candidates.append('waybill_gsl')
+        if len(hashes & evergreen.keys())>=12 and matches(.554,(.081,.163,.238,.338,.422),.081,.422):
+            candidates.append('waybill_evergreen')
+        return candidates[0] if len(candidates)==1 else None
+
+
 def detect_reference_profile(pdf, candidate_fields=None) -> Optional[str]:
     """Return a supported preset, 'flexible', or None (ambiguous/unreadable).
 
@@ -81,6 +122,16 @@ def detect_reference_profile(pdf, candidate_fields=None) -> Optional[str]:
     name is *not* enough to be classified as that carrier's SWB form.
     """
     from flexible_reference import detect_flexible_pdf
+    typed = _type3_layout_profile(pdf)
+    if typed:
+        return typed
+    from meratus_visual import is_visual_meratus
+    from gsl_ocr import OCRError
+    try:
+        with fitz.open(pdf) as doc:
+            if len(doc) and is_visual_meratus(doc[0]): return 'waybill_meratus'
+    except OCRError:
+        pass
     if detect_flexible_pdf(pdf, candidate_fields):
         return 'flexible'
     txt = _page_text(pdf)

@@ -42,11 +42,12 @@ ANL_FIELDS = [
     ('Container & Seal', (.005, .381, .158, .645)),
     ('No & Kind of Packages', (.158, .381, .272, .645)),
     ('Cargo Description', (.272, .381, .703, .645)),
+    ('Discharge Port Agent', (.272, .381, .703, .645)),
     ('Weight & Measurement', (.703, .381, .995, .662)),
     ('Place & Date of Issue', (.190, .941, .520, .958)),
     ('Additional Clauses', (.005, .695, .995, .823)),
 ]
-BODY_FIELDS = {'Container & Seal', 'No & Kind of Packages', 'Cargo Description', 'Weight & Measurement'}
+BODY_FIELDS = {'Container & Seal', 'No & Kind of Packages', 'Cargo Description', 'Discharge Port Agent', 'Weight & Measurement'}
 BODY_BOTTOM_FALLBACK = .645
 CLAUSE_BOTTOM_FIRST_PAGE = .823     # di bawahnya: syarat cetak "RECEIVED by the Carrier ..."
 CLAUSE_BOTTOM_OTHER_PAGES = .940
@@ -183,6 +184,30 @@ def extract_anl_form(doc, chosen=None):
     footer_cy = find_footer(lines, page)
     bottom = (footer_cy - .005 * page.rect.height) if footer_cy is not None else \
         page.rect.y0 + BODY_BOTTOM_FALLBACK * page.rect.height
+    # Both fields share the printed cargo column; partition by explicit heading,
+    # even when the agent field is unchecked. Never infer an agent from a phone number.
+    cargo_region = _rect(page, dict(ANL_FIELDS)['Cargo Description'])
+    cargo_region.y1 = min(cargo_region.y1, bottom)
+    cargo_words = [w for w in words if cargo_region.contains((w['rect'].tl + w['rect'].br) * .5)]
+    cargo_lines = group_lines(cargo_words, page.rect.height)
+    agent_ids = set()
+    heading_ids = set()
+    agent_started = False
+    for line in cargo_lines:
+        row = line['words']
+        if not agent_started:
+            for count in range(1, min(4, len(row)) + 1):
+                if _norm_caption(_run_text(row[:count])) == 'discharge port agent':
+                    agent_started = True
+                    heading_ids.update(id(w) for w in row[:count])
+                    row = row[count:]
+                    # A colon may be encoded as a separate PDF word.
+                    if row and row[0]['word'] == ':':
+                        heading_ids.add(id(row[0]))
+                        row = row[1:]
+                    break
+        if agent_started:
+            agent_ids.update(id(w) for w in row)
     result = {}
     for name, bounds in ANL_FIELDS:
         if name not in chosen:
@@ -194,6 +219,10 @@ def extract_anl_form(doc, chosen=None):
         if name in BODY_FIELDS:
             region.y1 = min(region.y1, bottom)
         inside = [w for w in words if region.contains((w['rect'].tl + w['rect'].br) * .5)]
+        if name == 'Cargo Description':
+            inside = [w for w in inside if id(w) not in agent_ids and id(w) not in heading_ids]
+        elif name == 'Discharge Port Agent':
+            inside = [w for w in inside if id(w) in agent_ids]
         caption_ids = _tag_caption_words(inside, page)
         kept = reading_order([w for w in inside if id(w) not in junk and id(w) not in caption_ids],
                              page.rect.height)

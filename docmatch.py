@@ -23,6 +23,7 @@ from ui_layout_state import group_check_state, responsive_split_widths
 from correction_note_layout import NOTE_MARGIN, note_box_layout
 from correction_markers import draw_number_marker, scan_ink_guard
 from correction_preview import CorrectionPreview
+from inline_correction_callouts import write_inline_corrections
 from export_naming import correction_pdf_filename
 from pl_si_reference import (extract_pl_si, merge_pdf, verify_pdf, ReferenceReadError, additional_claims)
 from matched_values import match_marks, compare_equal_paragraphs, number_match_marks, layout_match_markers
@@ -302,6 +303,7 @@ def full_line_correction(pdf, page_no, examined_fragment, reference_fragment, ki
         'Notify Party': 'NOTIFY PARTY',
         'Container & Seal': 'CONTAINER & SEAL',
         'Cargo Description': 'CARGO DESCRIPTION',
+        'Discharge Port Agent': 'DISCHARGE PORT AGENT',
         'Weight & Measurement': 'WEIGHT & MEASUREMENT',
         'Place & Date of Issue': 'PLACE & DATE OF ISSUE',
         'Additional Clauses': 'ADDITIONAL CLAUSES',
@@ -347,10 +349,10 @@ def full_line_correction(pdf, page_no, examined_fragment, reference_fragment, ki
 
 class Window(QMainWindow):
     def __init__(self):
-        super().__init__();self.setWindowTitle('DocMatch v1.8.36.5 — Exclusive Match/Difference Markers (Offline)');self.resize(1100,740)
+        super().__init__();self.setWindowTitle('DocMatch v1.8.36.54 — Evergreen Leader and Character Precision (Offline)');self.resize(1100,740)
         self.setWindowIcon(app_icon())
         self.tmp=tempfile.TemporaryDirectory(prefix='docmatch_v03_');self.work=Path(self.tmp.name)
-        self.ref_path=None;self.exam_path=None;self.reference_mode='swb';self.si_path=None;self.pl_path=None;self._pl_si_records={};self._pl_si_meta={};self.reference=[];self.examined=[];self.diffs=[];self.ref_pages={};self.exam_pages={};self.ref_match_marks=[];self.exam_match_marks=[];self.matched_fields=set();self.verified_matches=[];self._difference_filter="Semua";self.checks=[];self.scope=set();self.uncertain=[];self.mode="hybrid";self.rule_groups={};self.reference_raw=[];self.waybill_fields={name for name,_ in FIELDS};self.waybill_mode=False;self.hybrid_stage2_records={};self.stage2_annotations={};self.stage2_visibility={};self._stage1_baseline=None;self.audit_events=[];self._session_file=None;self._restoring_session=False;self.has_compared=False
+        self.ref_path=None;self.exam_path=None;self.reference_mode='swb';self.si_path=None;self.pl_path=None;self.si_xls_path=None;self._pl_si_records={};self._pl_si_meta={};self.reference=[];self.examined=[];self.diffs=[];self.ref_pages={};self.exam_pages={};self.ref_match_marks=[];self.exam_match_marks=[];self.matched_fields=set();self.verified_matches=[];self._difference_filter="Semua";self.checks=[];self.scope=set();self.uncertain=[];self.mode="hybrid";self.rule_groups={};self.reference_raw=[];self.waybill_fields={name for name,_ in FIELDS};self.waybill_mode=False;self.hybrid_stage2_records={};self.stage2_annotations={};self.stage2_visibility={};self._stage1_baseline=None;self.audit_events=[];self._session_file=None;self._restoring_session=False;self.has_compared=False
         root=QWidget();self.setCentralWidget(root);main=QVBoxLayout(root);main.setContentsMargins(8,5,8,6);main.setSpacing(3)
         header=QHBoxLayout()
         header.setContentsMargins(0,0,0,0)
@@ -514,7 +516,7 @@ class Window(QMainWindow):
         self.match_switch.setCheckable(True)
         self.match_switch.setChecked(False)
         self.match_switch.setMinimumHeight(31)
-        self.match_switch.setToolTip('ON: Tahap 1 dan Tahap 2 menampilkan nilai yang terbukti sama, dengan stabilo hijau.\nOFF: kedua tahap menampilkan nilai berbeda/perlu koreksi. Data hasil dan Catatan Koreksi tidak diubah.')
+        self.match_switch.setToolTip('ON: Tahap 1 dan Tahap 2 menampilkan nilai yang terbukti sama, dengan stabilo hijau dan ceklis merah pada hasil ekspor.\nOFF: kedua tahap menampilkan nilai berbeda/perlu koreksi. Data hasil dan Catatan Koreksi tidak diubah.')
         self.match_switch.toggled.connect(self.toggle_matched_values)
         matching_header.addWidget(self.match_switch)
         s.addLayout(matching_header)
@@ -527,8 +529,14 @@ class Window(QMainWindow):
         self.results_tabs.setStyleSheet("""QTabBar::tab{padding:5px 4px;min-width:0px;font-weight:600;} QTabBar::tab:selected{color:#850D1C;border-bottom:2px solid #850D1C;}""")
         stage1_tab=QWidget();stage1_layout=QVBoxLayout(stage1_tab)
         stage1_layout.setContentsMargins(5,8,5,5)
+        filter_row=QHBoxLayout();filter_row.setContentsMargins(0,0,0,0);filter_row.setSpacing(6)
         self.filter=QComboBox();self.filter.addItem('Semua');self.filter.currentTextChanged.connect(self.populate)
-        stage1_layout.addWidget(self.filter)
+        filter_row.addWidget(self.filter,1)
+        self.bulk_stage1_btn=QPushButton('Centang Semua')
+        self.bulk_stage1_btn.setToolTip('Centang atau hapus centang semua temuan yang sedang tampil pada Tahap 1.')
+        self.bulk_stage1_btn.clicked.connect(self.toggle_all_stage1_checks)
+        filter_row.addWidget(self.bulk_stage1_btn)
+        stage1_layout.addLayout(filter_row)
         self.list=QTreeWidget();self.list.setHeaderHidden(True);self.list.itemClicked.connect(self.navigate_tree)
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.list.setToolTip('Centang field untuk memilih semua temuan di bawahnya. Centang sebagian = pilihan sebagian.')
@@ -562,7 +570,8 @@ class Window(QMainWindow):
         self.hybrid_btn.setObjectName('primary')
         self.hybrid_btn.clicked.connect(self.open_hybrid_validation)
         self.editor_btn=QPushButton('✎  Edit Hasil Koreksi');self.editor_btn.clicked.connect(self.open_editor)
-        self.editor_text=None;self.editor_initial=None;self.editor_source=None;self.note_overrides={}
+        self.manual_check_btn=QPushButton('✓ Ceklis Manual');self.manual_check_btn.setCheckable(True);self.manual_check_btn.clicked.connect(self.toggle_manual_check_mode)
+        self.editor_text=None;self.editor_initial=None;self.editor_source=None;self.note_overrides={};self.inline_manual_ops=[];self.inline_manual_layouts={};self.manual_match_checks=[]
         self.apply_btn=QPushButton('Ekspor DOCX / Laporan Waybill');self.apply_btn.setObjectName('primary');self.apply_btn.clicked.connect(self.export_docx)
         self.notes_btn=QPushButton('Perbarui Preview Catatan');self.notes_btn.clicked.connect(lambda:self.correction_preview.refresh())
         self.pdf_btn=QPushButton('Ekspor Hasil Pemeriksaan PDF…');self.pdf_btn.clicked.connect(self.export_pdf)
@@ -588,6 +597,7 @@ class Window(QMainWindow):
         for button,label in ((self.back_to_compare_btn,'← Parameter & Bandingkan'),
                              (self.hybrid_btn,'Validasi Tahap 2'),
                              (self.editor_btn,'Edit Koreksi'),
+                             (self.manual_check_btn,'Ceklis Manual'),
                              (self.notes_btn,'Perbarui Catatan'),
                              (self.apply_btn,'Ekspor DOCX'),
                              (self.pdf_btn,'Ekspor PDF'),
@@ -596,7 +606,7 @@ class Window(QMainWindow):
             button.setText(label)
             button.setObjectName('ribbonAction')
         ribbon_group('NAVIGASI', [self.back_to_compare_btn])
-        ribbon_group('VALIDASI', [self.hybrid_btn,self.editor_btn,self.notes_btn])
+        ribbon_group('VALIDASI', [self.hybrid_btn,self.editor_btn,self.manual_check_btn,self.notes_btn])
         ribbon_group('EKSPOR LAPORAN', [self.apply_btn,self.pdf_btn,self.report_btn])
         self.result_ribbon_layout.addStretch(1)
         split.addWidget(side)
@@ -627,10 +637,11 @@ class Window(QMainWindow):
                   available.y()+max(0,(available.height()-self.height())//2))
         self.document_split.setSizes([540,540])
         split.setSizes(responsive_split_widths(self.width()-30,360))
-        self.status=QLabel('v1.8.36.4 · Responsive PDF Workspace · Rujukan SWB atau PL + SI · 100% Offline')
+        self.status=QLabel('v1.8.36.54 · Evergreen Leader and Character Precision · 100% Offline')
         main.addWidget(self.status)
-        for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
+        for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.manual_check_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
             button.setEnabled(False)
+        self._update_stage1_bulk_button()
         self.setStyleSheet(f'''QMainWindow,QWidget{{background:{BG};color:{DARK};font-family:Segoe UI,Arial;font-size:12px}}
           QPushButton{{background:white;border:1px solid #D8DADF;border-radius:6px;padding:6px 9px}}
           QPushButton#wizardStep{{padding:5px 9px;font-weight:600;min-height:32px}}
@@ -715,6 +726,8 @@ class Window(QMainWindow):
         if hasattr(self, 'workspace_pages'):
             self.workspace_pages.setCurrentIndex(1 if index == 2 else 0)
         if index == 2 and hasattr(self, 'correction_preview'):
+            self._refresh_export_annotations()
+            self._update_stage1_bulk_button()
             # Defer rendering until the stacked page has its final viewport size.
             QTimer.singleShot(0, self.correction_preview.refresh)
         elif hasattr(self, 'ref_view'):
@@ -799,6 +812,8 @@ class Window(QMainWindow):
         self.list.blockSignals(False)
         self.detail.setText(f'{len(records)} parameter cocok terverifikasi. Klik parameter untuk melihat nilai di PDF.'
                             if records else 'Hanya nilai yang pasti cocok ditampilkan. Field tidak terbaca tidak dianggap sama.')
+        if hasattr(self, 'bulk_stage1_btn'):
+            self._update_stage1_bulk_button()
 
     def _navigate_matched_field(self, field):
         rec=next((x for x in self._visible_match_records() if x.get('field')==field),None)
@@ -831,7 +846,7 @@ class Window(QMainWindow):
         self.ref_marks=[];self.exam_marks=[];self.ref_match_marks=[];self.exam_match_marks=[];self.matched_fields=set();self.verified_matches=[];self.ref_pages={};self.exam_pages={}
         self.active_scope=set();self.uncertain=[];self.rule_groups={}
         self.editor_text=None;self.editor_initial=None;self.editor_source=None
-        self.note_overrides={};self._reference_profile_actual=None;self._reference_field_map={};self.waybill_mode=False;self.hybrid_stage2_records={};self.stage2_annotations={};self.stage2_visibility={};self._stage1_baseline=None;self.audit_events=[];self._session_file=None
+        self.note_overrides={};self.inline_manual_ops=[];self.inline_manual_layouts={};self.manual_match_checks=[];self._reference_profile_actual=None;self._reference_field_map={};self.waybill_mode=False;self.hybrid_stage2_records={};self.stage2_annotations={};self.stage2_visibility={};self._stage1_baseline=None;self.audit_events=[];self._session_file=None
         self.autosave_timer.stop()
         self.list.clear()
         if hasattr(self,'export_annotation_list'):
@@ -839,14 +854,15 @@ class Window(QMainWindow):
         if hasattr(self,'ref_view'):
             self.ref_view.match_marks=[];self.exam_view.match_marks=[]
         self.detail.setText('Dokumen atau parameter berubah. Jalankan perbandingan baru.')
-        for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
+        for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.manual_check_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
             button.setEnabled(False)
+        self._update_stage1_bulk_button()
 
     def pick_reference(self):
         """Select a reference SWB or the PDF SI+PL pair in a single modal."""
         dlg=QDialog(self)
         dlg.setWindowTitle('Pilih Jenis Dokumen Rujukan')
-        dlg.resize(660,390)
+        dlg.resize(720,465)
         layout=QVBoxLayout(dlg)
         title=QLabel('Jenis dokumen rujukan')
         title.setStyleSheet('font-size:15px;font-weight:700')
@@ -859,7 +875,7 @@ class Window(QMainWindow):
         layout.addWidget(swb_radio)
         layout.addWidget(pair_radio)
         selected={'swb':self.ref_path if self.reference_mode=='swb' else None,
-                  'si':self.si_path,'pl':self.pl_path}
+                  'si':self.si_path,'pl':self.pl_path,'si_xls':self.si_xls_path}
         choices=QStackedWidget()
         swb_page=QWidget();swb_lay=QHBoxLayout(swb_page)
         swb_button=QPushButton('Upload dokumen SWB…')
@@ -894,6 +910,27 @@ class Window(QMainWindow):
             btn.clicked.connect(choose_pdf)
             upload_cols.addWidget(panel,1)
         pair_lay.addLayout(upload_cols)
+        excel_panel=QFrame()
+        excel_panel.setFrameShape(QFrame.Shape.StyledPanel)
+        excel_layout=QHBoxLayout(excel_panel)
+        excel_layout.addWidget(QLabel('SI Excel (.xls) — opsional'))
+        excel_btn=QPushButton('Upload SI Excel (.xls)…')
+        excel_btn.setMinimumHeight(36)
+        excel_name=QLabel(selected['si_xls'].name if selected['si_xls'] else 'Tidak ada Excel (boleh kosong)')
+        excel_name.setWordWrap(True)
+        excel_layout.addWidget(excel_btn)
+        excel_layout.addWidget(excel_name,1)
+        pair_lay.addWidget(excel_panel)
+        def choose_excel(_checked=False):
+            filename,_=QFileDialog.getOpenFileName(dlg,'Pilih SI Excel opsional','','Excel 97-2003 (*.xls)')
+            if filename:
+                from xls_support import verify_xls
+                try:
+                    selected['si_xls']=verify_xls(filename)
+                    excel_name.setText(selected['si_xls'].name)
+                except ValueError as exc:
+                    QMessageBox.warning(dlg,'Excel tidak valid',str(exc))
+        excel_btn.clicked.connect(choose_excel)
         tip=QLabel('SI: identitas, rute, muatan, berat.  PL: container, seal, invoice, tanggal.\n'
                    'Tanggal PL adalah metadata; tidak disamakan dengan tanggal terbit SWB.')
         tip.setWordWrap(True)
@@ -920,11 +957,11 @@ class Window(QMainWindow):
                     preview=make_preview(path,preview_dir)
                     with fitz.open(preview) as doc:
                         if not len(doc):raise ValueError('SWB rujukan tidak memiliki halaman.')
-                    new_mode='swb';si=pl=None;records={};meta={}
+                    new_mode='swb';si=pl=xls=None;records={};meta={}
                 else:
-                    si=selected['si'];pl=selected['pl']
+                    si=selected['si'];pl=selected['pl'];xls=selected['si_xls']
                     if not si or not pl:raise ValueError('Upload kedua file PDF SI dan PL.')
-                    records,meta=extract_pl_si(si,pl)
+                    records,meta=extract_pl_si(si,pl,xls)
                     if meta['conflicting_invoice']:
                         raise ValueError('Invoice SI dan PL berbeda: '
                             +meta['invoice_si']+' ≠ '+meta['invoice_pl']
@@ -938,10 +975,10 @@ class Window(QMainWindow):
                 return
             previous_reference_mode=self.reference_mode
             self.ref_path=Path(path);self.reference_mode=new_mode
-            self.si_path=si;self.pl_path=pl
+            self.si_path=si;self.pl_path=pl;self.si_xls_path=xls
             self._pl_si_records=records;self._pl_si_meta=meta
             self.ref_btn.setText('Rujukan: '+('SI + PL' if new_mode=='pl_si' else path.name))
-            self.ref_btn.setToolTip('SI: '+str(si)+'\nPL: '+str(pl) if new_mode=='pl_si' else str(path))
+            self.ref_btn.setToolTip(('SI: '+str(si)+'\nPL: '+str(pl)+('\nSI Excel: '+str(xls) if xls else '')) if new_mode=='pl_si' else str(path))
             self.ref_view.heading.setText('DOKUMEN RUJUKAN'+(' — SI + PL' if new_mode=='pl_si' else ''))
             self.ref_view.heading.setToolTip(self.ref_view.heading.text())
             self.reset_comparison()
@@ -960,7 +997,9 @@ class Window(QMainWindow):
                 self.waybill_fields=set(supported)|PL_SI_EXTRA_FIELDS
             elif new_mode=='swb' and previous_reference_mode=='pl_si' and str(self.rule_mode.currentData()).startswith('waybill'):
                 self.waybill_fields=set(profile_field_names(self.rule_mode.currentData()))
-            self.status.setText('Rujukan '+('SI + PL terpilih' if new_mode=='pl_si' else 'SWB terpilih')+'. Jalankan Bandingkan.')
+            self.status.setText('Rujukan '+('SI + PL terpilih' if new_mode=='pl_si' else 'SWB terpilih')+
+                (' · SI Excel opsional: '+ ('terbaca' if meta.get('si_xls',{}).get('parsed') else 'tersimpan, belum dibaca')
+                 if new_mode=='pl_si' and meta.get('si_xls') else '')+'. Jalankan Bandingkan.')
             self.ref_view.marks=[]
             if self.ref_view.pdf:self.ref_view.render()
             self._queue_workspace_fit()
@@ -1104,7 +1143,7 @@ class Window(QMainWindow):
                 if not self.waybill_fields:raise ValueError('Pilih minimal satu field Waybill.')
                 a=self.work/'ref';b=self.work/'exam';a.mkdir(exist_ok=True);b.mkdir(exist_ok=True)
                 if self.reference_mode=='pl_si':
-                    self._pl_si_records,self._pl_si_meta=extract_pl_si(self.si_path,self.pl_path)
+                    self._pl_si_records,self._pl_si_meta=extract_pl_si(self.si_path,self.pl_path,self.si_xls_path)
                     if self._pl_si_meta['conflicting_invoice']:
                         raise ValueError('Invoice pada SI dan PL berbeda; verifikasi dokumen rujukan sebelum membandingkan.')
                     self.ref_path=self.work/('reference_si_pl_run_'+uuid.uuid4().hex[:10]+'.pdf')
@@ -1120,6 +1159,8 @@ class Window(QMainWindow):
                     matched_locations=matched)
                 if self.reference_mode=='pl_si':
                     extra_selected=(self.waybill_fields & PL_SI_EXTRA_FIELDS) - set(profile_field_names(self.rule_mode.currentData()))
+                    if self._pl_si_meta.get('invoice_on_swb_forbidden'):
+                        extra_selected.discard('Invoice Number')
                     supplementary,missing=additional_claims(exampdf,self.rule_mode.currentData(),self._pl_si_records,
                                                              selected=extra_selected, matched_locations=matched)
                     for difference,position in supplementary:
@@ -1165,6 +1206,10 @@ class Window(QMainWindow):
                     unresolved=sorted(set(swb_rules.REFERENCE_NEEDS_REVIEW))
                     self.status.setText(self.status.text() + f' · {len(unresolved)} field perlu verifikasi')
                     self.status.setToolTip('Tidak dapat dipastikan dari dokumen berlabel: ' + ', '.join(unresolved))
+                if self.reference_mode=='pl_si' and self._pl_si_meta.get('port_reference_conflict'):
+                    conflict=self._pl_si_meta['port_reference_conflict']
+                    self.status.setText(self.status.text()+' · Tujuan SI/PL berbeda: verifikasi manual')
+                    self.status.setToolTip(self.status.toolTip()+'\nTujuan SI: '+conflict['si']+'; PL: '+conflict['pl'])
                 ocr_message='Type3 decoder lokal; tidak membutuhkan OCR'
                 if (self.rule_mode.currentData()=='waybill_gsl' and swb_rules.GSL_SKIPPED_FIELDS
                         and not swb_rules.REFERENCE_NEEDS_REVIEW):
@@ -1228,13 +1273,39 @@ class Window(QMainWindow):
     def enable_results(self):
         self.has_compared=True
         self._log_event('comparison_completed', {'findings':len(self.diffs), 'mode':self.rule_mode.currentData()})
-        for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
+        for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.manual_check_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
             button.setEnabled(True)
         # run() populates the tree before has_compared becomes True. When ON,
         # refresh once more now so verified matches appear immediately.
         if self.match_switch.isChecked():
             self.populate()
         self._refresh_export_annotations()
+        self._update_stage1_bulk_button()
+
+
+    def toggle_manual_check_mode(self, enabled=None):
+        if enabled is None:
+            enabled = self.manual_check_btn.isChecked()
+        enabled = bool(enabled)
+        self.show_step(2)
+        if hasattr(self, 'correction_preview'):
+            self.correction_preview.set_manual_check_mode(enabled)
+        self.manual_check_btn.setChecked(enabled)
+        self.status.setText('Mode ceklis manual aktif: klik pada halaman PDF di Tab 3 untuk menambahkan ceklis merah.' if enabled
+                            else 'Mode ceklis manual dinonaktifkan.')
+        self._log_event('manual_match_mode', {'enabled': enabled})
+
+    def _all_match_checks_for_export(self):
+        from matched_values import export_match_marks
+        checks = list(export_match_marks(self))
+        for item in getattr(self, 'manual_match_checks', []):
+            try:
+                rect = list(fitz.Rect(item.get('rect', ())))
+            except Exception:
+                continue
+            checks.append({'page': int(item.get('page', -1)), 'kind': 'ManualSame',
+                           'field': str(item.get('field', 'Manual Check')), 'rect': rect})
+        return checks
 
     def _snapshot_stage1(self):
         """Immutable in-memory starting point for all Stage-2 promotions in one comparison."""
@@ -1299,9 +1370,10 @@ class Window(QMainWindow):
                 items.addItem(item)
         else:
             self.export_annotation_search.setPlaceholderText('Cari nilai berbeda / anotasi Tahap 2…')
-            self.stage2_info.setText('Nilai berbeda/perlu koreksi.\nCheckbox tersedia hanya untuk field dengan anotasi Tahap 2.')
+            self.stage2_info.setText('Temuan dicentang pada Tahap 1.\nCheckbox Tahap 2 mengatur anotasi validasi.')
             by_field={}
             for d in self.diffs:
+                if not d.apply:continue
                 field=getattr(d,'field','') or 'Lainnya'
                 by_field[field]=by_field.get(field,0)+1
             for field in sorted(by_field,key=str.casefold):
@@ -1314,7 +1386,7 @@ class Window(QMainWindow):
                     item.setCheckState(Qt.CheckState.Checked if self.stage2_visibility.get(field, True) else Qt.CheckState.Unchecked)
                 items.addItem(item)
         if not items.count():
-            empty=QListWidgetItem('Belum ada nilai sama terverifikasi.' if same else 'Tidak ada perbedaan yang perlu dikoreksi.')
+            empty=QListWidgetItem('Belum ada nilai sama terverifikasi.' if same else 'Tidak ada temuan Tahap 1 yang dipilih.')
             empty.setFlags(Qt.ItemFlag.ItemIsEnabled)
             items.addItem(empty)
         items.blockSignals(False)
@@ -1469,6 +1541,65 @@ class Window(QMainWindow):
         self.ref_pages={remap[k]:v for k,v in self.ref_pages.items()}
         self.exam_pages={remap[k]:v for k,v in self.exam_pages.items()}
 
+
+    def _visible_stage1_indices(self):
+        indices=[]
+        for top in range(self.list.topLevelItemCount()):
+            item=self.list.topLevelItem(top)
+            data=item.data(0,Qt.ItemDataRole.UserRole)
+            if isinstance(data,int) and 0<=data<len(self.diffs):
+                indices.append(data)
+            for child_idx in range(item.childCount()):
+                child=item.child(child_idx)
+                data=child.data(0,Qt.ItemDataRole.UserRole)
+                if isinstance(data,int) and 0<=data<len(self.diffs):
+                    indices.append(data)
+        seen=[]
+        for idx in indices:
+            if idx not in seen: seen.append(idx)
+        return seen
+
+    def _update_stage1_bulk_button(self):
+        if not hasattr(self,'bulk_stage1_btn'):
+            return
+        if self.match_switch.isChecked() or not self.has_compared:
+            self.bulk_stage1_btn.setEnabled(False)
+            self.bulk_stage1_btn.setText('Centang Semua')
+            self.bulk_stage1_btn.setToolTip('Hanya tersedia saat Sama: OFF dan setelah Bandingkan dijalankan.')
+            return
+        indices=self._visible_stage1_indices()
+        enabled=bool(indices)
+        self.bulk_stage1_btn.setEnabled(enabled)
+        all_checked=enabled and all(self.diffs[i].apply for i in indices)
+        self.bulk_stage1_btn.setText('Hapus Centang Semua' if all_checked else 'Centang Semua')
+        self.bulk_stage1_btn.setToolTip(
+            ('Hapus centang semua temuan yang sedang tampil pada Tahap 1.' if all_checked
+             else 'Centang semua temuan yang sedang tampil pada Tahap 1.'))
+
+    def toggle_all_stage1_checks(self):
+        if self.match_switch.isChecked():
+            return
+        indices=self._visible_stage1_indices()
+        if not indices:
+            return
+        target=not all(self.diffs[i].apply for i in indices)
+        changed=[]
+        for idx in indices:
+            if self.diffs[idx].apply != target:
+                self.diffs[idx].apply=target
+                changed.append(idx)
+        if not changed:
+            self._update_stage1_bulk_button()
+            return
+        self.populate()
+        self._refresh_export_annotations()
+        self._update_stage1_bulk_button()
+        self._log_event('bulk_toggle_stage1', {'indices':changed, 'apply':target, 'filter':self.filter.currentText()})
+        self.status.setText(('Semua temuan yang tampil sudah dicentang.' if target
+                             else 'Centang semua temuan yang tampil telah dibatalkan.'))
+        if self.editor_text is not None:
+            self.status.setText(self.status.text() + ' Editor sebelumnya tetap tersimpan.')
+
     def populate(self,*args):
         """Group discrepancies by Waybill field; filter individual findings, not parents."""
         if self.match_switch.isChecked():
@@ -1526,6 +1657,7 @@ class Window(QMainWindow):
         try:self.list.itemChanged.disconnect(self.changed)
         except (RuntimeError,TypeError):pass
         self.list.itemChanged.connect(self.changed)
+        self._update_stage1_bulk_button()
     def changed(self,item,column):
         data=item.data(0,Qt.ItemDataRole.UserRole)
         if isinstance(data, tuple) and data and data[0]=='field':
@@ -1560,8 +1692,10 @@ class Window(QMainWindow):
             self._log_event('finding_toggle', {'index':data, 'apply':checked})
         else:
             return
+        self._refresh_export_annotations()
         if self.editor_text is not None:
             self.status.setText('Pilihan koreksi berubah. Editor sebelumnya tetap tersimpan; buka Editor untuk meninjaunya.')
+        self._update_stage1_bulk_button()
     def navigate_tree(self,item,column):
         index=item.data(0,Qt.ItemDataRole.UserRole)
         if isinstance(index,tuple) and index and index[0]=='matched':
@@ -1690,18 +1824,15 @@ class Window(QMainWindow):
             ('ref', 'Dokumen Rujukan — PDF beranotasi'),
             ('exam', 'Dokumen Diperiksa — PDF beranotasi'),
             ('corrected', 'Hasil Koreksi Bersih — penggantian teks yang disetujui'),
-            ('notes', 'Hasil Koreksi dengan Catatan — stabilo dan catatan di margin kanan'),
+            ('notes', 'Hasil Koreksi dengan Catatan — sesuai switch Tab 3 (margin / anotasi langsung)'),
         ]
         approved = [(i + 1, d) for i, d in enumerate(self.diffs) if d.apply]
         # Margin-note export needs approved Stage-1 findings with positioned marks.
         approved_ids = {i for i, _ in approved}
         review_active = (hasattr(self, 'workspace_pages') and
                          self.workspace_pages.currentIndex() == 1)
-        include_all_preview_notes = (review_active and hasattr(self, 'correction_preview') and
-                                     self.correction_preview.all_notes.isChecked())
-        available_ids = ({i + 1 for i in range(len(self.diffs))} if include_all_preview_notes
-                         else approved_ids)
-        has_positioned_notes = any(m.get('id') in available_ids for m in self.exam_marks)
+        from matched_values import export_match_marks
+        has_positioned_notes = any(m.get('id') in approved_ids for m in self.exam_marks) or bool(export_match_marks(self))
         # The 'clean correction' writer additionally requires strict, one-word substitutions.
         def safe_clean(i, diff):
             hits = [m for m in self.exam_marks if m.get('id') == i]
@@ -1724,7 +1855,7 @@ class Window(QMainWindow):
             cb.setChecked(key == 'notes' if review_active and has_positioned_notes else key in ('ref', 'exam'))
             if key == 'notes' and not has_positioned_notes:
                 cb.setEnabled(False)
-                cb.setToolTip('Perlu minimal satu temuan Tahap 1 dicentang dan memiliki posisi.')
+                cb.setToolTip('Perlu temuan terpilih atau nilai sama terverifikasi (Sama ON).')
             if key == 'corrected' and not can_clean:
                 cb.setEnabled(False)
                 cb.setToolTip('Koreksi bersih hanya tersedia untuk penggantian teks yang sudah disetujui dan aman.')
@@ -2174,7 +2305,7 @@ class Window(QMainWindow):
         # Local import also keeps the isolated method's legacy regression tests
         # compatible, without adding any dependencies to the old note editor.
         from reference_note_format import structured_reference_values, is_structured_field
-        approved = {i + 1: d for i, d in enumerate(self.diffs) if d.apply or include_unchecked}
+        approved = {i + 1: d for i, d in enumerate(self.diffs) if d.apply}
         grouped = {}
         for mark in self.exam_marks:
             n = mark.get('id')
@@ -2235,6 +2366,12 @@ class Window(QMainWindow):
         result = []
         for item in grouped.values():
             item['numbers'].sort()
+            item['strike_pairs'] = [{'id': n, 'kind': approved[n].kind,
+                                     'old': getattr(approved[n], 'examined_text', ''),
+                                     'new': getattr(approved[n], 'reference_text', ''),
+                                     'address': is_address_field(item['field']),
+                                     'full_reference': reference_values.get(item['field'], '')}
+                                    for n in item['numbers']]
             group_key = f'group:{item["page"]}:{item["field"].casefold()}'
             item['key'] = group_key
             notes = []
@@ -2275,6 +2412,8 @@ class Window(QMainWindow):
                 item['text'] = re.sub(r'^\s*KOREKSI SESUAI RUJUKAN\s*:\s*\n?', '', item['text'], flags=re.IGNORECASE)
                 item['text'] = re.split(r'\n\s*PENJELASAN PERUBAHAN\s*:', item['text'], maxsplit=1, flags=re.IGNORECASE)[0].strip()
             item['anchor'] = min(item['rectangles'], key=lambda r: (r.y0, r.x0))
+            if self.waybill_mode and self.rule_mode.currentData() in ('waybill_one', 'waybill_anl', 'waybill', 'waybill_evergreen', 'waybill_msc', 'waybill_maersk'):
+                item['profile'] = ('waybill_anl' if self.rule_mode.currentData() == 'waybill' else self.rule_mode.currentData())
             if (self.waybill_mode and self.rule_mode.currentData() == 'waybill_gsl'
                     and item['page'] == 0 and self.exam_view.pdf):
                 printed = self._gsl_page_one_box(self.exam_view.pdf[0], item['field'])
@@ -2287,16 +2426,42 @@ class Window(QMainWindow):
             result.append(item)
         return sorted(result, key=lambda item: (item['page'], item['anchor'].y0, item['anchor'].x0))
 
+    def export_waybill_inline_pdf(self, target, *, include_unchecked=False, allow_empty=False):
+        """Render red callouts on the examined PDF, without the right notes panel.
+
+        The original document is not rewritten or flattened: the result is an
+        independent annotated PDF, with the same editable note source as OFF.
+        """
+        if not self.exam_view.pdf:
+            raise ValueError('PDF dokumen diperiksa belum tersedia.')
+        from matched_values import all_match_checks_for_export
+        matching_checks = all_match_checks_for_export(self)
+        if not allow_empty and not matching_checks and not any(d.apply for d in self.diffs):
+            raise ValueError('Belum ada temuan yang dipilih.')
+        groups = self.grouped_correction_notes(include_unchecked=False)
+        if not allow_empty and not matching_checks and not groups:
+            raise ValueError('Temuan terpilih belum memiliki posisi pada PDF.')
+        for group in groups:
+            group['manual_note'] = (group.get('key') in self.note_overrides or
+                                    any(n in self.note_overrides for n in group['numbers']))
+        write_inline_corrections(self.exam_view.pdf, groups, self.exam_marks, target,
+                                 manual_ops=self.inline_manual_ops,
+                                 manual_layouts=self.inline_manual_layouts, match_checks=[c for c in matching_checks if c.get('kind')=='Sama'],
+                                 manual_checks=[c for c in matching_checks if c.get('kind')!='Sama'])
+
     def export_waybill_notes_pdf(self, target, *, include_unchecked=False, allow_empty=False):
         """Numbered highlights without connector lines; original margin note editors."""
         if not self.exam_view.pdf:
             raise ValueError('PDF dokumen diperiksa belum tersedia.')
-        if not allow_empty and not any(d.apply for d in self.diffs) and not include_unchecked:
+        from matched_values import all_match_checks_for_export
+        matching_checks = all_match_checks_for_export(self)
+        if not allow_empty and not matching_checks and not any(d.apply for d in self.diffs):
             raise ValueError('Belum ada temuan yang dipilih.')
-        notes = self.grouped_correction_notes(include_unchecked=include_unchecked)
-        if not allow_empty and not notes:
+        notes = self.grouped_correction_notes(include_unchecked=False)
+        if not allow_empty and not matching_checks and not notes:
             raise ValueError('Temuan terpilih tidak memiliki posisi stabilo pada PDF diperiksa.')
         source = self.exam_view.pdf
+        from correction_markers import marker_label
         margin = NOTE_MARGIN
 
         with fitz.open() as output:
@@ -2307,7 +2472,8 @@ class Window(QMainWindow):
                                                          margin=margin)
                 page_notes = [item for item, _, _ in measured]
                 page = output.new_page(width=bounds.width + margin, height=page_height)
-                page.show_pdf_page(fitz.Rect(0, 0, bounds.width, bounds.height), source, pno)
+                from meratus_visual import show_original
+                show_original(page,fitz.Rect(0, 0, bounds.width, bounds.height), source, pno)
                 # On GSL's first page, changed data is shown by a single
                 # red outline around the whole printed cell, never word highlights.
                 gsl_first = (self.waybill_mode and
@@ -2333,6 +2499,9 @@ class Window(QMainWindow):
                                      stroke_opacity=0.60, width=0.4)
                         shape.commit(overlay=True)
                 if not measured:
+                    from matched_values import draw_match_checks, draw_manual_checks
+                    auto_boxes = draw_match_checks(page, original, [c for c in matching_checks if c.get('kind')=='Sama'])
+                    draw_manual_checks(page, original, [c for c in matching_checks if c.get('kind')!='Sama'], occupied=[b['rect'] for b in auto_boxes])
                     continue
                 page.insert_text((bounds.width + 17, 26), 'CATATAN KOREKSI',
                                  fontname='hebo', fontsize=10, color=(0.50, 0.05, 0.12))
@@ -2355,8 +2524,7 @@ class Window(QMainWindow):
                     page.draw_rect(rect, color=(0.72, 0.52, 0.54),
                                    fill=(1, 0.98, 0.96), width=0.6)
                     numbers = item['numbers']
-                    label = (f'#{numbers[0]:02d}' if len(numbers) == 1 else
-                             f'#{numbers[0]:02d}-#{numbers[-1]:02d}')
+                    label = marker_label(numbers)
                     status = ' / '.join(item.get('kinds', ['Perubahan']))
                     header = f'{label}  {status} - {item["field"]}'
                     # Shorten only the header if needed, never the correction itself.
@@ -2379,7 +2547,12 @@ class Window(QMainWindow):
                                        text_boxes=text_boxes,
                                        occupied=placed_badges,
                                        protected=protected,
-                                       ink_guard=ink_guard)
+                                       ink_guard=ink_guard,
+                                       alternate_anchors=item.get('rectangles', ()),
+                                       ensure_visible=True)
+                from matched_values import draw_match_checks, draw_manual_checks
+                auto_boxes = draw_match_checks(page, original, [c for c in matching_checks if c.get('kind')=='Sama'], occupied=placed_badges + protected)
+                draw_manual_checks(page, original, [c for c in matching_checks if c.get('kind')!='Sama'], occupied=placed_badges + protected + [b['rect'] for b in auto_boxes])
             meta = dict(output.metadata or {})
             meta['subject'] = ('DocMatch - PDF diperiksa dengan catatan per field; '
                                'teks asli tidak diubah')
@@ -2561,11 +2734,10 @@ class Window(QMainWindow):
                 'exam': ('Waybill_Diperiksa_Beranotasi.pdf', lambda path: self.export_waybill_pdf(path, 'exam')),
                 'corrected': ('Waybill_Hasil_Koreksi_Bersih.pdf', self.export_waybill_corrected_pdf),
                 'notes': (correction_pdf_filename(self.exam_path),
-                          lambda path: self.export_waybill_notes_pdf(
-                              path, include_unchecked=(
-                                  hasattr(self, 'workspace_pages') and
-                                  self.workspace_pages.currentIndex() == 1 and
-                                  self.correction_preview.all_notes.isChecked()))),
+                          lambda path: (self.export_waybill_inline_pdf if
+                              self.correction_preview.inline_switch.isChecked() else
+                              self.export_waybill_notes_pdf)(
+                              path)),
             }
             is_zip = len(selected) > 1
             default = 'DocMatch_Hasil_PDF.zip' if is_zip else outputs[selected[0]][0]
@@ -2633,7 +2805,8 @@ class Window(QMainWindow):
             'documents':{'reference':fingerprint(self.si_path if self.reference_mode=='pl_si' else self.ref_path),
                          'examined':fingerprint(self.exam_path),
                          'reference_mode':self.reference_mode,
-                         **({'packing_list':fingerprint(self.pl_path)} if self.reference_mode=='pl_si' else {})},
+                         **({'packing_list':fingerprint(self.pl_path)} if self.reference_mode=='pl_si' else {}),
+                         **({'si_excel':fingerprint(self.si_xls_path)} if self.reference_mode=='pl_si' and self.si_xls_path else {})},
             'comparison':{'waybill_mode':self.waybill_mode,'preset':self.rule_mode.currentData(),
                 'reference_profile_selection':self.reference_profile_combo.currentData(),
                 'pl_si_metadata':self._pl_si_meta if self.reference_mode=='pl_si' else {},
@@ -2653,12 +2826,16 @@ class Window(QMainWindow):
                 'reference':self.reference,'examined':self.examined,'reference_raw':self.reference_raw,
                 'active_scope':sorted(getattr(self,'active_scope',set())),
                 'uncertain':self.uncertain,'mode':self.mode,'rule_groups':self.rule_groups,
-                'editor_text':self.editor_text,'note_overrides':self.note_overrides},
+                'editor_text':self.editor_text,'note_overrides':self.note_overrides,
+                'inline_manual_ops':self.inline_manual_ops,'inline_manual_layouts':self.inline_manual_layouts,
+                'manual_match_checks':self.manual_match_checks},
             'stage2':{'records':self.hybrid_stage2_records, 'annotations':self.stage2_annotations,
                 'visibility':self.stage2_visibility},
             'viewer':{'ref_page':self.ref_view.page,'exam_page':self.exam_view.page,
                 'ref_zoom':self.ref_view.zoom,'exam_zoom':self.exam_view.zoom,
-                'show_matches':self.match_switch.isChecked()},
+                'show_matches':self.match_switch.isChecked(),
+                'inline_correction_notes':self.correction_preview.inline_switch.isChecked(),
+                'manual_check_mode':self.correction_preview.manual_check_switch.isChecked()},
             'audit':self.audit_events,
         }
 
@@ -2707,11 +2884,15 @@ class Window(QMainWindow):
         ref=Path(payload['documents']['reference']['path']);exam=Path(payload['documents']['examined']['path'])
         ref_mode=payload['documents'].get('reference_mode','swb')
         pl=Path(payload['documents']['packing_list']['path']) if ref_mode=='pl_si' else None
+        xls_saved=payload['documents'].get('si_excel') if ref_mode=='pl_si' else None
+        xls=Path(xls_saved['path']) if xls_saved else None
         a=self.work/'session_ref';b=self.work/'session_exam';a.mkdir(exist_ok=True);b.mkdir(exist_ok=True)
         if ref_mode=='pl_si':
             if fingerprint(pl)['sha256']!=payload['documents']['packing_list']['sha256']:
                 raise ValueError('Packing List berubah sejak sesi disimpan; muat ulang rujukan.')
-            records,meta=extract_pl_si(ref,pl)
+            if xls_saved and fingerprint(xls)['sha256']!=xls_saved['sha256']:
+                raise ValueError('SI Excel berubah sejak sesi disimpan; muat ulang rujukan.')
+            records,meta=extract_pl_si(ref,pl,xls)
             virtual_ref=self.work/'session_si_pl.pdf'
             merge_pdf(ref,pl,virtual_ref)
             refpdf=virtual_ref
@@ -2725,7 +2906,7 @@ class Window(QMainWindow):
             self.reset_comparison()
             self.ref_path=refpdf if ref_mode=='pl_si' else ref
             self.reference_mode=ref_mode;self.si_path=ref if ref_mode=='pl_si' else None
-            self.pl_path=pl;self._pl_si_records=records;self._pl_si_meta=meta
+            self.pl_path=pl;self.si_xls_path=xls;self._pl_si_records=records;self._pl_si_meta=meta
             self.ref_view.heading.setText('DOKUMEN RUJUKAN'+(' — SI + PL' if ref_mode=='pl_si' else ''))
             self.exam_path=exam
             self.ref_btn.setText('Rujukan: '+('SI + PL' if ref_mode=='pl_si' else ref.name));self.exam_btn.setText('Diperiksa: '+exam.name)
@@ -2764,6 +2945,21 @@ class Window(QMainWindow):
             self.match_switch.setText('●  Sama: ON' if self.match_switch.isChecked() else '○  Sama: OFF')
             self.match_switch.blockSignals(False)
             self.ref_view.show_matches=self.exam_view.show_matches=self.match_switch.isChecked()
+            # Restore the Step-3 presentation without replacing saved note text.
+            self.correction_preview.inline_switch.blockSignals(True)
+            enabled = bool(view.get('inline_correction_notes', False))
+            self.correction_preview.inline_switch.setChecked(enabled)
+            self.correction_preview.inline_switch.setText(
+                'Anotasi Langsung: ON' if enabled else 'Anotasi Langsung: OFF')
+            self.correction_preview.inline_switch.blockSignals(False)
+            self.correction_preview.manual_check_switch.blockSignals(True)
+            manual_check_mode = bool(view.get('manual_check_mode', False))
+            self.correction_preview.manual_check_switch.setChecked(manual_check_mode)
+            self.correction_preview.manual_check_switch.setText('Ceklis Manual: ON' if manual_check_mode else 'Ceklis Manual: OFF')
+            self.correction_preview.manual_check_switch.blockSignals(False)
+            self.manual_check_btn.blockSignals(True)
+            self.manual_check_btn.setChecked(manual_check_mode)
+            self.manual_check_btn.blockSignals(False)
             self.ref_pages={int(k):v for k,v in data['ref_pages'].items()};self.exam_pages={int(k):v for k,v in data['exam_pages'].items()}
             self._stage1_baseline={
               'diffs':[cls(**d) for d in data['baseline_diffs']],
@@ -2776,6 +2972,10 @@ class Window(QMainWindow):
             self.uncertain=data.get('uncertain',[]);self.mode=data.get('mode','waybill')
             self.rule_groups=data.get('rule_groups',{})
             self.editor_text=data.get('editor_text');self.note_overrides=data.get('note_overrides',{})
+            from manual_inline_selection import validate_operations
+            self.inline_manual_ops=data.get('inline_manual_ops',[])
+            self.inline_manual_layouts=data.get('inline_manual_layouts',{})
+            self.manual_match_checks=data.get('manual_match_checks',[])
             self.hybrid_stage2_records=copy.deepcopy(stage2['records'])
             self.stage2_annotations=copy.deepcopy(stage2['annotations'])
             self.stage2_visibility=copy.deepcopy(stage2['visibility'])
@@ -2817,7 +3017,8 @@ class Window(QMainWindow):
             report={'reference':str(self.si_path if self.reference_mode=='pl_si' else self.ref_path),
                     'reference_mode':self.reference_mode,
                     'reference_sources':({'shipping_instruction':str(self.si_path),'packing_list':str(self.pl_path),
-                                          'pl_date':self._pl_si_meta.get('pl_date')} if self.reference_mode=='pl_si' else {}),
+                                          'pl_date':self._pl_si_meta.get('pl_date'),
+                                          'si_excel':str(self.si_xls_path) if self.si_xls_path else None} if self.reference_mode=='pl_si' else {}),
                     'examined':str(self.exam_path),'scope':{'mode':self.mode,'waybill_preset':self.rule_mode.currentData() if self.waybill_mode else None,'reference_profile':getattr(self,'_reference_profile_actual',None) if self.waybill_mode else None,'reference_field_map':getattr(self,'_reference_field_map',{}) if self.waybill_mode else {},'waybill_fields':sorted(self.waybill_fields) if self.waybill_mode else [],'selected_reference_blocks':[i+1 for i in sorted(self.active_scope)],'unchecked_reference_blocks':[i+1 for i in range(len(self.reference)) if i not in self.active_scope],'unmapped_reference_blocks':[i+1 for i in self.uncertain],'embedded_groups':self.rule_groups},'audit_history':self.audit_events,'manual_editor':{'used':self.editor_text is not None,'edited_text':self.editor_text if self.editor_text is not None else None},'limitations':'Waybill: ekspor PDF merupakan salinan audit beranotasi, bukan koreksi otomatis; DOCX berisi tabel temuan editable dan gambar halaman. Ekstraksi berbasis template ANL belum universal. Mode umum membangun ulang teks.','hybrid_stage2':{'annotations':self.stage2_annotations,'visible_fields':[f for f in self.stage2_annotations if self.stage2_visibility.get(f,True)],'records':list(self.hybrid_stage2_records.values()),'stage1_baseline_preserved_for_audit':True,'active_findings_updated':self.waybill_mode,'original_differences':[asdict(d) for d in (self._stage1_baseline or {}).get('diffs',[])]},'differences':[
                 {**asdict(d),'number':i+1,'reference_page':self.ref_pages.get(i+1, -1)+1 if i+1 in self.ref_pages else None,
                  'examined_page':self.exam_pages.get(i+1,-1)+1 if i+1 in self.exam_pages else None} for i,d in enumerate(self.diffs)]}
@@ -2825,6 +3026,16 @@ class Window(QMainWindow):
             QMessageBox.information(self,'Selesai','Laporan disimpan.')
 
 if __name__=='__main__':
+    # In a PyInstaller onedir build, launch the SAME DocMatch.exe as a
+    # headless PDF worker, not as a second GUI. PyMuPDF is not thread-safe.
+    if len(sys.argv) == 3 and sys.argv[1] == '--inline-worker':
+        from inline_correction_callouts import run_inline_worker
+        try:
+            sys.exit(run_inline_worker(sys.argv[2]))
+        except Exception as exc:
+            if sys.stderr is not None:
+                print(f'Inline correction worker failed: {exc}', file=sys.stderr)
+            sys.exit(1)
     set_windows_app_id()
     logging.basicConfig(filename=str(Path.home()/'docmatch_errors.log'), level=logging.ERROR, format='%(asctime)s %(levelname)s %(message)s')
     app=QApplication(sys.argv)

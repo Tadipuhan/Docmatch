@@ -161,15 +161,25 @@ def _is_carrier_form(lines, page):
     full = ' '.join(line['text'].casefold() for line in lines)
     title = ('draft waybill' in full or 'non negotiable' in full or
              'non-negotiable' in full or 'sea waybill no.' in full or
-             'bill of lading no.' in full)
+             'bill of lading no.' in full or
+             ('draft' in full and 'bill of lading' in full))
     carrier = ('anl singapore' in full or 'anl shipping' in full or
                'cma cgm' in full or 'cnc line' in full or
                re.search(r'\bcarrier\s*:\s*anl\b', full) is not None)
     form_labels = sum(token in full for token in (
         'port of loading', 'port of discharge', 'marks and seals',
         'marks and numbers', 'number of original waybills',
-        'shipper', 'consignee', 'notify party', 'voyage number'))
+        'shipper', 'consignee', 'notify party', 'voyage number',
+        'bill of lading number', 'container and seals'))
     if title and carrier and form_labels >= 4:
+        return True
+    # CNC form: logo is vector artwork but the page contains distinctive
+    # labels at fixed printed columns. A narrative letter is not enough.
+    cnc_cues = ('voyage number', 'bill of lading number',
+                'no and kind of packages', 'gross weight cargo',
+                'final place of delivery')
+    if ('draft' in full and 'bill of lading' in full and
+            'cma cgm' in full and sum(c in full for c in cnc_cues) >= 4):
         return True
     # Alternative when ANL logo is rendered as vectors/image instead of text:
     # a rare combination of waybill title and distinctive ANL form sections.

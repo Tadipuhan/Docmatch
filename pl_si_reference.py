@@ -172,11 +172,159 @@ def _extract_si(page):
     return out
 
 
+
+def _extract_si_cnc(page):
+    """Second SI template (26BX2HK1): distinct left/right column layout.
+
+    Every value is taken from its own printed column and bounded by the
+    following field section. No guess from filename or free-text search.
+    """
+    w = _words(page)
+    W = page.rect.width
+    ship_y = _label(w, r'\bFrom\s*\(\s*Shipper\s*\)')
+    consignee_y = _label(w, r'\bConsignee\b')
+    notify_y = _label(w, r'\bNotify\s+Party\b')
+    loading_y = _label(w, r'\bPort\s+of\s+Loading\b')
+    dest_y = _label(w, r'\bPort\s+of\s+Destination\b')
+    vessel_y = _label(w, r'\bVessel\s+name\b')
+    booking_y = _label(w, r'\bBOOKING\s+NO\s*:')
+    cargo_y = _label(w, r'Description\s+of\s+Goods\s+and\s+Quantity')
+    bill_y = _label(w, r'BILL\s+OF\s+LADING\s+MUST\s+INDICATE')
+    gross_y = _label(w, r'\bGROSS\s+WEIGHT\b')
+    measurement_y = _label(w, r'\bMEASUREMENT\b')
+    out = {}
+    out['Booking Number'] = _value_on_row(w, booking_y, .257*W, .59*W, source='SI', y_tolerance=5)
+    out['Shipper'] = _record(_box(w, .14*W, (ship_y or 0)+7, .49*W,
+                                (loading_y or .32*page.rect.height)-6), source='SI')
+    out['Consignee'] = _record(_box(w, .50*W, (consignee_y or 0)+6, .83*W,
+                                  (notify_y or .19*page.rect.height)-6), source='SI')
+    out['Notify Party'] = _record(_box(w, .50*W, (notify_y or 0)+6, .83*W,
+                                     (loading_y or .32*page.rect.height)-6), source='SI')
+    out['Port of Loading'] = _value_on_row(w,loading_y,.275*W,.48*W,source='SI')
+    out['Port of Discharge'] = _value_on_row(w,dest_y,.275*W,.48*W,source='SI')
+    out['Vessel / Voyage'] = _value_on_row(w,vessel_y,.615*W,.80*W,source='SI')
+    if out['Vessel / Voyage']['valid']:
+        from cross_carrier import split_compound_record
+        out['Vessel']=split_compound_record(out['Vessel / Voyage'],'Vessel')
+        out['Voyage Number']=split_compound_record(out['Vessel / Voyage'],'Voyage Number')
+    out['Cargo Description'] = _record(
+        _box(w,.23*W,(cargo_y or 0)+6,.57*W,(bill_y or .56*page.rect.height)-7),source='SI')
+    qty_words=_box(w,.23*W,(cargo_y or 0)+6,.32*W,(cargo_y or 0)+15)
+    out['Quantity']=_record(qty_words,source='SI') if cargo_y else _record([],source='SI')
+    out['Net Weight']=_record([],source='SI')  # Not printed in this SI template
+    out['Gross Weight']=_value_on_row(w,gross_y,.30*W,.47*W,source='SI')
+    out['Gross Measurement']=_value_on_row(w,measurement_y,.30*W,.47*W,source='SI')
+    out['HS Code']=_record([],source='SI')
+    out['SI Invoice Number']=_record([],source='SI')  # Reference number is NOT an invoice
+    return out
+
+
+def _extract_si_evergreen(page):
+    """SI with Ship Name and full-width left/right address cells."""
+    w=_words(page); W,H=page.rect.width,page.rect.height
+    out=_extract_si(page)
+    zones={'Booking Number':(.20,.06,.55,.08),'Shipper':(.02,.26,.48,.40),
+           'Consignee':(.50,.17,.99,.245),'Notify Party':(.485,.26,.99,.425),
+           'Port of Loading':(.205,.423,.48,.44),'Port of Discharge':(.205,.45,.48,.47),
+           'Vessel / Voyage':(.665,.423,.99,.44),'Vessel':(.665,.423,.775,.44),
+           'Voyage Number':(.775,.423,.99,.44),'Cargo Description':(.14,.60,.90,.665),
+           'Quantity':(.14,.60,.45,.62),'SI Invoice Number':(.31,.633,.49,.649)}
+    for name,(a,b,c,d) in zones.items():out[name]=_record(_box(w,a*W,b*H,c*W,d*H),source='SI')
+    return out
+
+
+def _extract_si_msc(page):
+    """MSC SI: standard form with address values starting at the left margin."""
+    out=_extract_si(page); words=_words(page); W,H=page.rect.width,page.rect.height
+    def region(a,b,c,d):
+        return _record(_box(words,a*W,b*H,c*W,d*H),source='SI')
+    # Identity labels establish the form; x/y windows protect neighbouring cells.
+    zones={
+        'Shipper':(.045,.300,.485,.413),
+        'Consignee':(.50,.205,.96,.276),
+        'Notify Party':(.50,.302,.96,.371),
+        'Port of Loading':(.205,.415,.485,.429),
+        'Port of Discharge':(.205,.443,.485,.457),
+        'Vessel / Voyage':(.612,.415,.98,.429),
+        'Cargo Description':(.13,.609,.76,.653),
+        'Quantity':(.225,.749,.38,.765),
+        'SI Invoice Number':(.275,.624,.40,.639),
+        'Container Count':(.70,.469,.735,.486),
+        'Freight & Charges':(.205,.468,.485,.486),
+    }
+    for field,zone in zones.items():out[field]=region(*zone)
+    from cross_carrier import split_compound_record
+    for field in ('Vessel','Voyage Number'):
+        out[field]=split_compound_record(out['Vessel / Voyage'],field)
+    # Keep the full email address, not the label; label absence in MSC does not
+    # imply that the address itself differs.
+    for field in ('Consignee','Notify Party'):
+        rec=out[field]; ws=[w for w in rec['words'] if w['word'].upper()!='EMAIL:']
+        out[field]=_record(ws,source='SI')
+    return out
+
+
+def _extract_si_meratus(page):
+    out=_extract_si(page); ws=_words(page); W,H=page.rect.width,page.rect.height
+    zones={'Booking Number':(35,66,280,80),'Shipper':(35,217,290,299),
+        'Consignee':(356,142,570,173),'Notify Party':(356,207,570,239),
+        'Port of Loading':(119,307,290,319),'Port of Discharge':(119,328,290,340),
+        'Vessel / Voyage':(356,307,570,319),'Quantity':(50,471,290,485),
+        'Cargo Description':(45,489,290,501),'SI Invoice Number':(119,500,290,512),
+        'Container Count':(400,363,570,375),'Freight & Charges':(45,511,290,523), 'Freight Payable At':(135,511,290,523),
+        'Net Weight':(165,550,290,562)}
+    for f,(a,b,c,d) in zones.items():out[f]=_record(_box(ws,a*W/595.32,b*H/841.92,c*W/595.32,d*H/841.92),source='SI')
+    from cross_carrier import split_compound_record
+    for f in ('Vessel','Voyage Number'):out[f]=split_compound_record(out['Vessel / Voyage'],f)
+    freight=out['Freight & Charges']
+    if re.fullmatch(r'FREIGHT\s+PREPAID\s+AT\s+[A-Z]+',freight['text'],re.I):
+        out['Freight Payable At']=_record(freight['words'][-1:],source='SI')
+    else:
+        out['Freight Payable At']=_record([],source='SI')
+    inline=_record(_box(ws,105*W/595.32,522*H/841.92,290*W/595.32,534*H/841.92),source='SI')
+    if inline['valid'] and out['Net Weight']['valid'] and _num(inline['text'])!=_num(out['Net Weight']['text']):
+        out['Net Weight'].update(valid=False,reason='Konflik net weight pada deskripsi dan total SI: '+inline['text']+' / '+out['Net Weight']['text'])
+    return out
+
+
+def _extract_si_booked(page):
+    out=_extract_si(page); w=_words(page); W,H=page.rect.width,page.rect.height
+    zones={'Booking Number':(.10,.065,.48,.078),'Shipper':(.02,.273,.49,.372),
+        'Consignee':(.635,.150,.99,.237),'Notify Party':(.635,.260,.99,.347),
+        'Port of Loading':(.23,.378,.49,.391),'Port of Discharge':(.23,.402,.49,.416),
+        'Vessel / Voyage':(.635,.378,.99,.391),'Cargo Description':(.10,.557,.49,.608),
+        'Quantity':(.235,.707,.49,.721),'SI Invoice Number':(.635,.621,.99,.635),
+        'HS Code':(.20,.768,.49,.782)}
+    for f,(a,b,c,d) in zones.items():out[f]=_record(_box(w,a*W,b*H,c*W,d*H),source='SI')
+    from cross_carrier import split_compound_record
+    for f in ('Vessel','Voyage Number'):out[f]=split_compound_record(out['Vessel / Voyage'],f)
+    return out
+
+
+def _si_variant(page):
+    """Recognise template from distinct printed labels, not document filename."""
+    words = _words(page)
+    if _label(words,r"^BOOKED\s*:") is not None and _label(words,r"\bTerm of Payment\b") is not None:
+        return "BOOKED"
+    if _label(words,r'\bTo\s+\(Shipping\s+Co\.\)\s*:\s*MERATUS\b') is not None and _label(words,r'\b1st\s+Carrier\b') is not None:
+        return 'MERATUS'
+    if (_label(words,r'\bTo\s+\(Shipping\s+Co\.\)\s*:\s*MSC\b') is not None
+            and _label(words,r'\b1st\s+Carrier\b') is not None
+            and _label(words,r'\bPort\s+of\s+Destination\b') is not None):
+        return 'MSC'
+    if _label(words, r'\bShip\s+Name\b') is not None and _label(words,r'\bEVERGREEN\b') is not None:
+        return 'EVERGREEN'
+    if (_label(words, r'\bVessel\s+name\b') is not None and
+            _label(words, r'\bPort\s+of\s+Destination\b') is not None and
+            _label(words, r'\bBOOKING\s+NO\s*:') is not None):
+        return 'CNC'
+    return 'STANDARD'
+
 def _extract_pl(page, offset):
     w=_words(page,offset); W=page.rect.width
     right_val=.78*W; right_end=.99*W
     labels={'PL Date':r'\bDate\s*:', 'Invoice Number':r'\bInvoice\s+No\.?\s*:',
-            'Container No.':r'\bContainer\s+No\.?\s*:', 'Seal No.':r'\bSeal\s+No\.?\s*:'}
+            'Container No.':r'\bContainer\s+No\s*\.?\s*:', 'Seal No.':r'\bSeal\s+No\.?\s*:'}
     result={}
     for name, label in labels.items():
         anchor=_label(w,label,right=.60*W)
@@ -193,13 +341,19 @@ def _extract_pl(page, offset):
     return result
 
 
-def extract_pl_si(si_path: str | Path, pl_path: str | Path):
+def extract_pl_si(si_path: str | Path, pl_path: str | Path, xls_path: str | Path | None = None):
     """Return (reference records, metadata), with SI+PL virtual page numbers."""
     verify_pdf(si_path,'Shipping Instruction (SI)')
     verify_pdf(pl_path,'Packing List (PL)')
     with fitz.open(si_path) as si, fitz.open(pl_path) as pl:
-        si_records=_extract_si(si[0])
+        variant=_si_variant(si[0])
+        si_records=(_extract_si_booked(si[0]) if variant=='BOOKED' else _extract_si_evergreen(si[0]) if variant=='EVERGREEN' else _extract_si_cnc(si[0]) if variant=='CNC' else _extract_si_msc(si[0]) if variant=='MSC' else _extract_si_meratus(si[0]) if variant=='MERATUS' else _extract_si(si[0]))
         pl_records=_extract_pl(pl[0],len(si))
+        if len(pl)>1:
+            pairs=[_extract_pl(pg,len(si)+i) for i,pg in enumerate(pl)]
+            for key in ('Container & Seal','Container No.','Seal No.'):
+                records=[r[key] for r in pairs]
+                pl_records[key]={'text':'\n'.join(r['text'] for r in records), 'words':[w for r in records for w in r['words']], 'valid':all(r['valid'] for r in records), 'source':'PL'}
         # The user-specified source-of-truth hierarchy is intentional.
         combined=dict(si_records)
         combined.update({key:pl_records[key] for key in
@@ -219,6 +373,23 @@ def extract_pl_si(si_path: str | Path, pl_path: str | Path):
         inv_a=meta['invoice_pl'].replace(' ','').upper()
         inv_b=meta['invoice_si'].replace(' ','').upper()
         meta['conflicting_invoice']=bool(inv_a and inv_b and inv_a != inv_b)
+        if variant=='MSC':
+            pw=_words(pl[0],len(si)); W=pl[0].rect.width
+            y=_label(pw,r'\bTo\s*:',right=.45*W)
+            pl_port=_value_on_row(pw,y,.57*W,.99*W,source='PL',y_tolerance=5)
+            si_port=combined['Port of Discharge']
+            if pl_port['valid'] and si_port['valid'] and re.sub(r'\s+','',pl_port['text']).casefold()!=re.sub(r'\s+','',si_port['text']).casefold():
+                meta['port_reference_conflict']={'si':si_port['text'],'pl':pl_port['text']}
+                combined['Port of Discharge']=dict(si_port,valid=False,reason='SI dan PL menyebut tujuan berbeda; verifikasi manual sebelum koreksi.')
+        source_si_text=' '.join(page.get_text() for page in si)
+        meta['invoice_on_swb_forbidden']=bool(re.search(
+            r'Invoice\s+Number\s+must\s+not\s+be\s+mentioned\s+on\s+the\s+B/L',
+            source_si_text,re.I))
+        if xls_path:
+            from xls_support import inspect_xls
+            meta['si_xls']=inspect_xls(xls_path)
+        else:
+            meta['si_xls']=None
         # Require identity anchors, not just any PDF text. Incomplete fields can
         # be flagged for review individually instead of falsely matching.
         if sum(combined[k]['valid'] for k in ('Booking Number','Shipper','Consignee','Notify Party')) < 2:
@@ -240,10 +411,13 @@ def equivalent(field: str, a: str, b: str):
     if fld in ('shipper','consignee','notify party'):
         # Ignore layout wraps/case but preserve actual punctuation changes.
         # e.g. SI `CIAMPEL,` versus SWB `CIAMPEL.` is a real correction.
-        return re.sub(r'\s+', '', a).casefold() == re.sub(r'\s+', '', b).casefold()
+        return re.sub(r'\s+', '', a.translate(str.maketrans({'–':'-','—':'-'}))).casefold() == re.sub(r'\s+', '', b.translate(str.maketrans({'–':'-','—':'-'}))).casefold()
     if fld in ('container & seal','main - container & seal'):
         left,right=container_pairs(a),container_pairs(b)
         return left==right if left is not None and right is not None else None
+    if fld=='container count':
+        na,nb=_num(a),_num(b)
+        return float(na)==float(nb) if na and nb else None
     if fld in ('quantity','total qty','total quantity'):
         na,nb=_num(a),_num(b)
         if not na or not nb:return None
@@ -309,6 +483,8 @@ def swb_inline_claims(exam_pdf, profile):
     items={'Invoice Number':r'\bINVOICE\s+NO\.?\s*[:.]?\s*([A-Z0-9-]+)',
            'HS Code':r'\bHS\s*CODE\s*[:.]?\s*([0-9][0-9.\-]+)',
            'Net Weight':r'\bNET\s+WEIGHT\s*[:.]?\s*([\d,.]+)\s*(KGS?)'}
+    if profile=='waybill_maersk':
+        items['Invoice Number']=r'\b(?:INVOICE|REF)\s+NO\.?\s*[:.]?\s*([A-Z0-9-]+)'
     text=goods.get('text','')
     result={}
     for name,pattern in items.items():
@@ -319,7 +495,7 @@ def swb_inline_claims(exam_pdf, profile):
             # Inspect only a short window adjacent to the claim heading.
             start_keywords={'Invoice Number':'INVOICE','HS Code':'HS','Net Weight':'NET'}
             for ix,tok in enumerate(tokens):
-                if tok['word'].upper().rstrip(':.')==start_keywords[name]:
+                if tok['word'].upper().rstrip(':.')==start_keywords[name] or (profile=='waybill_maersk' and name=='Invoice Number' and tok['word'].upper()=='REF'):
                     selected_words=tokens[ix:ix+(3 if name=='Invoice Number' else 3 if name=='HS Code' else 5)]
                     break
         result[name]={'text': (' '.join(g for g in m.groups() if g) if m else ''),
@@ -379,6 +555,8 @@ def additional_claims(exam_pdf, profile, reference_records, selected=None, match
     wanted=set(selected) if selected is not None else {'Invoice Number','HS Code','Net Weight'}
     for field in ('Invoice Number','HS Code','Net Weight'):
         if field not in wanted: continue
+        if profile=='waybill_meratus' and field in ('Invoice Number','Net Weight'):
+            continue  # these are already explicit preset fields
         a=reference_records.get(field)
         b=claimed.get(field)
         if not a or not a.get('valid'):

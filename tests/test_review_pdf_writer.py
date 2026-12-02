@@ -49,6 +49,8 @@ def test_notes_export_matches_edit_value_and_does_not_change_source(tmp_path):
 
     context = Context()
     export = _writer()
+    selected[0] = True
+    context.diffs[0].apply = True
     full = tmp_path / 'all_notes.pdf'
     export(context, full, include_unchecked=True, allow_empty=True)
     with fitz.open(full) as annotated:
@@ -59,6 +61,8 @@ def test_notes_export_matches_edit_value_and_does_not_change_source(tmp_path):
         assert '#01' in text
     assert source[0].get_text() == first
 
+    selected[0] = False
+    context.diffs[0].apply = False
     omitted = tmp_path / 'no_selected.pdf'
     export(context, omitted, include_unchecked=False, allow_empty=True)
     with fitz.open(omitted) as annotated:

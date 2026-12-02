@@ -257,13 +257,15 @@ MERATUS_SWB_CELLS = {
 MERATUS_FIELD_GROUPS = {
  'Halaman 1 - Identitas': ['Waybill Number','Shipper','Consignee','Notify Party'],
  'Halaman 1 - Kapal & Rute': ['Pre-Carriage','Vessel','Voyage Number','Place of Receipt','Port of Loading','Port of Discharge','Place of Delivery','Final Destination','Term','Reference Number'],
- 'Halaman 1 - Muatan': ['Container & Seal','Container Count','Quantity','Cargo Description','Gross Weight','Gross Measurement'],
+ 'Halaman 1 - Muatan': ['Container & Seal','Container Count','Quantity','Cargo Description','Invoice Number','Net Weight','Gross Weight','Gross Measurement'],
  'Halaman 1 - Freight & Penerbitan': ['Freight & Charges','Freight Payable At','Original Bills','Shipped on Board Date','Place of Issue','Date of Issue','Place & Date of Issue'],
  'Lampiran (bila tersedia)': ['Attached List - Description of Goods'],
 }
 # Union of both variants: fields that do not exist on one variant remain empty.
 MERATUS_CELLS = dict(MERATUS_BL_CELLS)
 MERATUS_CELLS.update(MERATUS_SWB_CELLS)
+# Additional fields on visual Meratus documents.
+MERATUS_CELLS.update({"Invoice Number":[], "Net Weight":[]})
 
 def meratus_layout(page):
     """Use native-text headings and first-page geometry, never the filename."""
@@ -308,6 +310,7 @@ MSC_FRONT_CELLS = {
  'Container & Seal':[(0,.037,.382,.216,.449)],
  'Cargo Description':[(0,.239,.384,.740,.644)],
  'Invoice Number':[(0,.239,.421,.644,.437)],
+ 'Discharge Port Agent':[(0,.51,.228,.73,.268)],
 }
 MSC_RIDER_CELLS = dict(MSC_FRONT_CELLS)
 MSC_RIDER_CELLS.update({
@@ -330,6 +333,9 @@ MSC_FIELD_GROUPS = {
 
 def msc_layout(doc):
     """Native-text anchor checks, not filename or presence of arbitrary page two."""
+    if doc:
+        from msc_form import is_msc_type3
+        if is_msc_type3(doc[0]): return 'front'
     if not doc or not any('MEDITERRANEAN SHIPPING COMPANY' in line.upper() for line in doc[0].get_text().splitlines()):
         raise ValueError('Dokumen tidak dikenali sebagai format MSC yang didukung')
     if len(doc)>1:
@@ -339,6 +345,9 @@ def msc_layout(doc):
     return 'front'
 
 def msc_cells_for_doc(doc):
+    from msc_form import is_msc_type3, ZONES
+    if doc and is_msc_type3(doc[0]):
+        return {field:[(0,a/612,max(0,b-6)/792,c/612,d/792)] for field,(a,b,c,d) in ZONES.items()}
     return MSC_RIDER_CELLS if msc_layout(doc)=='rider' else MSC_FRONT_CELLS
 
 # The GSL sample's embedded text is corrupt; these cells describe its visual
@@ -423,6 +432,21 @@ def extract(path,chosen=None,profile='waybill_anl'):
     if profile in ('waybill','waybill_anl',None):
         return _extract_anl(path,chosen)
     cells=_profile_cells(profile)
+    if profile == 'waybill_evergreen':
+        from evergreen_form import extract_evergreen
+        with fitz.open(path) as doc:
+            if any(f[2]=='Type3' for f in doc[0].get_fonts()):
+                return extract_evergreen(doc, set(chosen) if chosen is not None else set(cells))
+    if profile == 'waybill_meratus':
+        from meratus_visual import sparse, extract_visual
+        with fitz.open(path) as doc:
+            if len(doc) and sparse(doc[0]):
+                return extract_visual(doc[0], set(chosen) if chosen is not None else set(cells))
+    if profile == 'waybill_msc':
+        from msc_form import extract_msc, is_msc_type3
+        with fitz.open(path) as doc:
+            if len(doc) and is_msc_type3(doc[0]):
+                return extract_msc(doc, set(chosen) if chosen is not None else set(cells))
     chosen=set(chosen) if chosen is not None else set(cells)
     result={}
     with fitz.open(path) as doc:
@@ -588,10 +612,12 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
         reference_flexible = detect_flexible_pdf(reference_pdf, selected)
         if reference_profile == 'auto':
             detected = detect_reference_profile(reference_pdf, selected)
-            if reference_flexible:
-                actual_ref_profile = 'flexible'
-            elif detected in PROFILE_LABELS:
+            if detected in PROFILE_LABELS:
                 actual_ref_profile = detected
+                reference_flexible = False
+            elif detected == 'flexible':
+                actual_ref_profile = 'flexible'
+                reference_flexible = True
             else:
                 raise ValueError('Profil SWB Dokumen A tidak dapat dipastikan. Pilih profil Dokumen A secara manual pada panel parameter; jangan menggunakan profil PDF B untuk menebak koordinat PDF A.')
         elif reference_profile in (None, 'same'):
@@ -604,6 +630,8 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
             if identified in PROFILE_LABELS and identified != reference_profile:
                 raise ValueError('Profil Dokumen A yang dipilih tidak sesuai dengan identifikasi dokumen: '
                                  + PROFILE_LABELS[identified] + '. Periksa pilihan profil PDF A.')
+            if identified == reference_profile:
+                reference_flexible = False
             if reference_flexible:
                 raise ValueError('Dokumen A terdeteksi sebagai surat/tabel rujukan, bukan formulir SWB. Pilih Deteksi Otomatis untuk Dokumen A.')
             actual_ref_profile = reference_profile
@@ -624,11 +652,13 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
                          for source in (value if isinstance(value, tuple) else (value,))}
         # ANL uses semantic words for its own form; cross-carrier comparisons use
         # distinct words from the reference's own extractor.
-        ref = (extract_flexible(reference_pdf, requested_ref, word_level=is_anl) if reference_flexible
+        ref = (extract_flexible(reference_pdf, requested_ref | ({'Discharge Port Agent'} if is_anl and 'Cargo Description' in requested_ref else set()), word_level=is_anl) if reference_flexible
                else extract(reference_pdf, requested_ref, actual_ref_profile))
     # Allow a labelled PDF B for diagnostics/tests; carrier forms keep their own engine.
     examined_flexible = detect_flexible_pdf(examined_pdf, selected)
-    exam = (extract_flexible(examined_pdf, selected, word_level=is_anl) if examined_flexible
+    if examined_flexible and detect_reference_profile(examined_pdf, selected) in PROFILE_LABELS:
+        examined_flexible = False
+    exam = (extract_flexible(examined_pdf, selected | ({'Discharge Port Agent'} if is_anl and 'Cargo Description' in selected else set()), word_level=is_anl) if examined_flexible
             else extract(examined_pdf, selected, profile))
     if reference_records is not None and profile == 'waybill_one' and not examined_flexible:
         from pl_si_reference import enrich_one_address_continuations
@@ -702,6 +732,11 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
             if source_name != name and source_name in ('Vessel / Voyage','Weight & Measurement'):
                 ref_record = split_compound_record(ref_record, name)
         exam_record = exam.get(name, {'text':'','words':[],'valid':False})
+        # Missing agent data is not authorization to delete an agent address.
+        if name == 'Discharge Port Agent' and (not ref_record.get('words') or not exam_record.get('words')):
+            if ref_record.get('words') or exam_record.get('words'):
+                REFERENCE_NEEDS_REVIEW.append(name)
+            continue
         # Real cross-carrier forms contain optional/position-dependent cells.
         # An empty value without independent validation is *unknown*, not equal.
         cross_carrier = actual_ref_profile not in ('flexible', profile)
@@ -716,7 +751,33 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
             ref_text, exam_text = ref_record['text'], exam_record['text']
             if reference_records is not None:
                 from pl_si_reference import equivalent
+                original_ref_text, original_exam_text = ref_text, exam_text
+                if profile == 'waybill_evergreen':
+                    # Numbered SI notify entries and carrier's OCEAN freight prefix
+                    # are presentation differences, not changed values.
+                    if name == 'Notify Party':
+                        ref_text = re.sub(r'(?m)^\s*\([12]\)\s*', '', ref_text)
+                    if name == 'Cargo Description':
+                        exam_text = re.sub(r'\bOCEAN\s+(?=FREIGHT\b)', '', exam_text, flags=re.I)
+                if profile == 'waybill_msc' and name == 'Vessel / Voyage':
+                    ref_text = re.sub(r'\s+[-/]\s+', ' / ', ref_text)
+                    exam_text = re.sub(r'\s+[-/]\s+', ' / ', exam_text)
+                if profile == 'waybill_maersk' and name == 'Container & Seal':
+                    # Maersk prints the seal immediately after container, before size.
+                    exam_text = re.sub(r'\b([A-Z]{4}\d{7})\s+([A-Z0-9-]{5,})(?=\s+\d{2}\s+(?:DRY|REEFER|HC|GP)\b)', r'\1 / \2', exam_text, flags=re.I)
+                if profile == 'waybill_maersk' and name == 'Quantity':
+                    exam_text = re.sub(r'^\s*\d+\s+Containers?\s+Said to Contain\s+', '', exam_text, flags=re.I)
                 same = equivalent(name, ref_text, exam_text)
+                ref_text, exam_text = original_ref_text, original_exam_text
+                if (same is None and profile in ('waybill_anl','waybill')
+                        and name == 'Weight & Measurement'
+                        and exam_record.get('semantic_text')):
+                    # ANL/CNC prints gross / tare / CBM under fixed column
+                    # captions, not beside every number. The calibrated
+                    # extractor provides exactly the three total-column words.
+                    # Compare gross and measurement, never infer a missing unit
+                    # from arbitrary text elsewhere on the page.
+                    same = fields_equal(name,ref_text,exam_record['semantic_text'])
                 if same is None:
                     REFERENCE_NEEDS_REVIEW.append(name)
                     continue
@@ -753,6 +814,9 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
             REFERENCE_NEEDS_REVIEW.append(name)
             if profile=='waybill_gsl': GSL_SKIPPED_FIELDS.append(name)
             # An absent field on the reference is unknown, not an empty value.
+            continue
+        if (profile == 'waybill_msc' or exam.get(name,{}).get('source')=='Meratus OCR offline') and (ref_record.get('valid') is False or exam.get(name,{}).get('valid') is False):
+            REFERENCE_NEEDS_REVIEW.append(name)
             continue
         if examined_flexible and not exam[name].get('valid',False):
             REFERENCE_NEEDS_REVIEW.append(name)

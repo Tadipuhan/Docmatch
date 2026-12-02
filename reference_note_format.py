@@ -150,7 +150,7 @@ def address_reference_values(path, profile, fields, field_map=None):
 # engine. The actual name is preserved as used by each shipping-line profile.
 STRUCTURED_FIELDS = frozenset({
     'container & seal', 'main - container & seal',
-    'cargo description', 'main - cargo description',
+    'cargo description', 'main - cargo description', 'discharge port agent',
     'weight & measurement', 'weight & measurment',
     'attached list - weight & measurement',
     'gross weight', 'gross measurement',

@@ -135,3 +135,208 @@ def layout_match_markers(page, page_marks):
         badges.append({'id': number, 'field': item['field'], 'rect': box})
         placed.append(box)
     return badges
+
+
+def export_match_marks(host):
+    """Use the same verified, currently visible records as the Tahap 1 panel."""
+    switch = getattr(host, 'match_switch', None)
+    if switch is None or not switch.isChecked():
+        return []
+    return [{**m, 'rect': list(fitz.Rect(m['rect']))} for m in
+            number_match_marks(host.exam_match_marks, host._visible_match_records())]
+
+
+def _label_check_box(original, field, anchors, words, protected, used, guard, *, context=None):
+    """Keep checks alongside their printed caption, not in the preceding row."""
+    import re
+    from correction_markers import _intersects_with_clearance
+    aliases = {
+        'Waybill Number': ('WAYBILL NUMBER', 'BILL OF LADING NUMBER', 'B/L NO', 'BILL OF LADING NO'),
+        'Vessel': ('VESSEL', 'OCEAN VESSEL', 'OCEAN VESSEL/VOY. NO.'),
+        'Voyage Number': ('VOYAGE NUMBER', 'VOYAGE NO'),
+        'Vessel / Voyage': ('OCEAN VESSEL VOYAGE NO', 'VESSEL / VOYAGE'),
+        'Cargo Description': ('DESCRIPTION OF PACKAGES AND GOODS', 'DESCRIPTION OF GOODS'),
+        'Container & Seal': ('MARKS AND NOS', 'CONTAINER AND SEALS', 'CONTAINER NO'),
+        'Weight & Measurement': ('GROSS WEIGHT', 'WEIGHT & MEASUREMENT'),
+        'Pre-Carriage': ('PRE CARRIAGE BY', 'PRE-CARRIAGE BY'),
+    }
+    norm = lambda t: re.sub(r'[^a-z0-9]+', ' ', t.lower()).strip()
+    names = tuple(norm(t) for t in aliases.get(field, (field,)))
+    first = min(r.y0 for r in anchors)
+    row = [r for r in anchors if r.y0 <= first + 5]
+    left, right = min(r.x0 for r in row), max(r.x1 for r in row)
+    labels = []
+    if context is None:
+        context = _check_context(original)
+    if context['msc']:
+        from msc_form import header_rect
+        label=header_rect(original,field)
+        if label is not None:labels.append((-100.,label))
+    if context['meratus']:
+        from meratus_visual import header_rect as meratus_header
+        label=meratus_header(original,field)
+        if label is not None:labels.append((-100.,label))
+    def safe(r):
+        return (original.rect.contains(r) and
+                not any(_intersects_with_clearance(r,q,.65) for q in words+protected+used) and
+                (guard is None or guard(r)))
+    if context['maersk_cells'] is not None:
+        try:
+            cells = context['maersk_cells']
+            if field in cells and cells[field]:
+                _, x0, y0, x1, y1 = cells[field][0]
+                cell = fitz.Rect(original.rect.x0 + x0 * original.rect.width,
+                                 original.rect.y0 + y0 * original.rect.height,
+                                 original.rect.x0 + x1 * original.rect.width,
+                                 original.rect.y0 + y1 * original.rect.height)
+                # Prefer the first visual row of the actual value, but keep the
+                # check inside the field cell with a smaller, tidier size.
+                anchor = max(row, key=lambda r: r.x1)
+                row_h = max(r.height for r in row)
+                for size in (min(14., max(10., row_h * 0.92)), 12., 10., 8.):
+                    h = size * .86
+                    y = max(cell.y0, min(anchor.y0 + (anchor.height - h) / 2, cell.y1 - h))
+                    candidates = [
+                        fitz.Rect(min(anchor.x1 + 3., cell.x1 - size - 1.), y, min(anchor.x1 + 3., cell.x1 - size - 1.) + size, y + h),
+                        fitz.Rect(cell.x1 - size - 2., y, cell.x1 - 2., y + h),
+                        fitz.Rect(max(cell.x0 + 1., anchor.x0 - size - 3.), y, max(cell.x0 + 1., anchor.x0 - size - 3.) + size, y + h),
+                    ]
+                    for r in candidates:
+                        if safe(r):
+                            return r
+        except Exception:
+            pass
+    for block in context['text_blocks']:
+        for line in block.get('lines', []):
+            text = norm(''.join(s['text'] for s in line['spans']))
+            text = re.sub(r'^\d+ ', '', text)
+            if not any(text == n or text.startswith(n + ' ') for n in names):
+                continue
+            r = fitz.Rect(line['bbox'])
+            if not (-3 <= first-r.y0 <= 65):
+                continue
+            dx = max(0, left-r.x1, r.x0-right)
+            if dx > 55:
+                continue
+            labels.append((abs(first-r.y1)+dx*.4,r))
+    for _, label in sorted(labels,key=lambda pair:pair[0]):
+        # Header bands often have only 8–10 pt of vertical room. Scale the
+        # brush proportionally rather than letting it spill into another row.
+        max_size = min(16., label.height * 1.05)
+        for size in dict.fromkeys([max_size, min(max_size,10.), min(max_size,8.), min(max_size,7.)]):
+            if size < 6: continue
+            h=size*.86
+            y=(label.y0+label.y1-h)/2
+            for gap in (2.,3.,4.):
+                r=fitz.Rect(label.x1+gap,y,label.x1+gap+size,y+h)
+                if safe(r): return r
+    # No identifiable/safe caption: keep the tick alongside a value on the
+    # same baseline, never above it in another field's header.
+    for anchor in sorted(row,key=lambda r:-r.x1):
+        for size in (16.,14.,12.,10.,8.):
+            h=size*.86
+            y=(anchor.y0+anchor.y1-h)/2
+            for x in (anchor.x1+2,anchor.x0-size-2):
+                r=fitz.Rect(x,y,x+size,y+h)
+                if safe(r): return r
+    return None
+
+
+def _draw_brush_check(page, box):
+    """Filled brush-style red check silhouette inside `box`."""
+    def pt(x, y):
+        return fitz.Point(box.x0 + x * box.width, box.y0 + y * box.height)
+    shape = page.new_shape()
+    shape.draw_bezier(pt(.04,.53), pt(.17,.31), pt(.26,.33), pt(.35,.48))
+    shape.draw_line(pt(.35,.48), pt(.43,.64))
+    shape.draw_bezier(pt(.43,.64), pt(.60,.34), pt(.79,.10), pt(.98,.04))
+    shape.draw_line(pt(.98,.04), pt(.87,.15))
+    shape.draw_line(pt(.87,.15), pt(.97,.10))
+    shape.draw_bezier(pt(.97,.10), pt(.73,.32), pt(.59,.64), pt(.48,.89))
+    shape.draw_bezier(pt(.48,.89), pt(.43,.99), pt(.35,.97), pt(.30,.86))
+    shape.draw_bezier(pt(.30,.86), pt(.20,.67), pt(.13,.53), pt(.04,.53))
+    shape.finish(color=None, fill=(.84,.035,.055), width=0, closePath=True)
+    shape.commit(overlay=True)
+
+
+def draw_manual_checks(page, original, checks, *, occupied=()):
+    """Render user-placed manual checks at explicit PDF positions."""
+    used = list(occupied)
+    result = []
+    for check in checks or []:
+        if int(check.get('page', -1)) != original.number:
+            continue
+        rect = fitz.Rect(check.get('rect', ())) & original.rect
+        if rect.is_empty or rect.is_infinite or rect.width < 4 or rect.height < 4:
+            continue
+        _draw_brush_check(page, rect)
+        used.append(rect)
+        result.append({'field': str(check.get('field', 'Manual Check')), 'rect': rect})
+    return result
+
+
+def _check_context(original):
+    from msc_form import is_msc_type3
+    from meratus_visual import is_visual_meratus
+    from cross_carrier import detect_reference_profile
+    from waybill_rules import maersk_cells_for_page
+    first = original.number == 0
+    cells = None
+    if first:
+        name = original.parent.name
+        if name and detect_reference_profile(name) == 'waybill_maersk':
+            try:
+                cells = maersk_cells_for_page(original)
+            except ValueError:
+                pass
+        elif not name:
+            # In-memory native PDF: use independent printed identifiers.
+            text = ' '.join(original.get_text().casefold().split())
+            if all(t in text for t in ('maeu', 'scac', 'notify party', 'shipper')) and ('sea waybill' in text or 'bill of lading' in text):
+                try: cells = maersk_cells_for_page(original)
+                except ValueError: pass
+    return dict(msc=first and is_msc_type3(original),
+                meratus=first and is_visual_meratus(original),
+                maersk_cells=cells, text_blocks=original.get_text('dict')['blocks'])
+
+
+def draw_match_checks(page, original, marks, *, occupied=()):
+    """One red brush-style vector tick per verified field/page."""
+    by_field = {}
+    for m in marks:
+        if m.get('page') != original.number or m.get('kind') != 'Sama':
+            continue
+        r = fitz.Rect(m['rect']) & original.rect
+        if not r.is_empty and not r.is_infinite:
+            by_field.setdefault(m['field'], []).append(r)
+    if not by_field:
+        return []
+    context = _check_context(original)
+    from msc_form import value_words
+    words = ([w['rect'] for w in value_words(original)] if context['msc']
+             else [fitz.Rect(w[:4]) for w in original.get_text('words')])
+    from meratus_visual import words as meratus_words
+    if context['meratus']: words += [w['rect'] for w in meratus_words(original)]
+    protected = [r for rs in by_field.values() for r in rs]
+    used = list(occupied)
+    guard = scan_ink_guard(original)
+    result = []
+    for field, anchors in by_field.items():
+        box = _label_check_box(original, field, anchors, words, protected, used, guard, context=context)
+        if box is not None:
+            _draw_brush_check(page, box)
+            used.append(box)
+            result.append({'field': field, 'rect': box})
+    return result
+
+
+def all_match_checks_for_export(host):
+    checks = list(export_match_marks(host))
+    for item in getattr(host, 'manual_match_checks', []):
+        try:
+            rect = list(fitz.Rect(item.get('rect', ())))
+            page = int(item.get('page', -1))
+        except (TypeError, ValueError):
+            continue
+        checks.append({'page': page, 'kind': 'ManualSame', 'field': str(item.get('field', 'Manual Check')), 'rect': rect})
+    return checks
