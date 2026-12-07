@@ -6,6 +6,7 @@ provides real page coordinates for annotations.  Neither source is altered.
 No OCR, filename-based guessing, or cross-column fallback is performed.
 """
 from __future__ import annotations
+from docmatch_app.utils.performance import measure as _perf_measure
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -582,3 +583,7 @@ def additional_claims(exam_pdf, profile, reference_records, selected=None, match
             issues.append((diff, ({'hits':_hits(a['words'],0,len(a['words']),'Perubahan')},
                                   {'hits':_hits(b['words'],0,len(b['words']),'Perubahan')})))
     return issues, missing
+
+# Optional diagnostic instrumentation; original function bodies remain unchanged.
+extract_pl_si = _perf_measure("documents.references.pl_si_reference.extract_pl_si")(extract_pl_si)
+

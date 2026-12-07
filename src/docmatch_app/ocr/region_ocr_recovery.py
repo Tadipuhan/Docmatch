@@ -3,6 +3,7 @@
 No silent replacement of native text. OCR is explicitly requested by the user.
 """
 from __future__ import annotations
+from docmatch_app.utils.performance import measure as _perf_measure
 import csv
 import io
 import os
@@ -89,3 +90,8 @@ def read_region_candidates(page, rect, dpi=350, modes=(6, 7, 11), variants=('war
         if not any(item['text'] == x['text'] for x in unique):
             unique.append(item)
     return unique[:6]
+
+# Optional diagnostic instrumentation; original function bodies remain unchanged.
+_ocr_one = _perf_measure("ocr.region_ocr_recovery._ocr_one")(_ocr_one)
+read_region_candidates = _perf_measure("ocr.region_ocr_recovery.read_region_candidates")(read_region_candidates)
+

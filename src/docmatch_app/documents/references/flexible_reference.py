@@ -5,6 +5,11 @@ unlabelled value. The examined document continues using its carrier-specific ext
 """
 from __future__ import annotations
 import re
+from collections import OrderedDict
+from copy import deepcopy
+from hashlib import sha256
+from pathlib import Path
+from threading import RLock
 import unicodedata
 import pymupdf as fitz
 
@@ -266,9 +271,10 @@ def _value_from_label(lines, labels, index, label, page, tall=False):
     return rows
 
 
-def _word_boxes(page, rows, page_no):
+def _word_boxes(page, rows, page_no, all_words=None):
     """Kata individual (teks + kotak) di dalam baris-baris nilai; cadangan: kotak baris."""
-    all_words = page.get_text('words', sort=True)
+    if all_words is None:
+        all_words = page.get_text('words', sort=True)
     out = []
     for line in rows:
         box = fitz.Rect(line['rect'])
@@ -283,7 +289,7 @@ def _word_boxes(page, rows, page_no):
     return out
 
 
-def extract_flexible(path, fields, word_level=False, extra_aliases=None):
+def _extract_flexible(path, fields, word_level=False, extra_aliases=None, *, snapshot=None):
     """Extract explicit labelled fields from arbitrary text-bearing reference PDFs.
 
     Unknown or ambiguously missing fields remain invalid, never fabricated.
@@ -301,18 +307,58 @@ def extract_flexible(path, fields, word_level=False, extra_aliases=None):
             targets[field].add(key)
     result={f:{'text':'','words':[],'valid':False,'source':'Flexible labels',
                'reason':'Label/nilai field tidak dapat ditemukan pada dokumen rujukan'} for f in fields}
-    with fitz.open(path) as doc:
+    with (fitz.open(stream=snapshot, filetype="pdf") if snapshot is not None else fitz.open(path)) as doc:
         for pno, page in enumerate(doc):
             lines = _lines(page,pno)
             labels = _possible_labels(lines,targets)
+            all_words = None
             for idx,label,field in labels:
                 if result[field]['valid']: continue
                 rows = _value_from_label(lines,labels,idx,label,page,tall=word_level)
                 if not rows: continue
                 value = ' '.join(line['text'] for line in rows).strip()
                 if not value: continue
+                if word_level and all_words is None:
+                    all_words = page.get_text('words', sort=True)
                 result[field]={'text':value,
-                               'words':(_word_boxes(page,rows,pno) if word_level else
+                               'words':(_word_boxes(page,rows,pno,all_words) if word_level else
                                         [{'word':line['text'],'rect':line['rect'],'page':pno} for line in rows]),
                                'valid':True,'source':'Flexible labels'}
+    return result
+
+# Session-only cache. Content digest avoids stale results after replacing a PDF.
+_CACHE = OrderedDict()
+_CACHE_LOCK = RLock()
+_CACHE_LIMIT = 8
+_MAX_PDF_BYTES = 16 * 1024 * 1024
+_MAX_RESULT_WORDS = 20000
+
+def extract_flexible(path, fields, word_level=False, extra_aliases=None):
+    """Cache small, deterministic native PDF extractions; return independent results."""
+    if not isinstance(fields, (list, tuple, dict)) or not all(isinstance(f, str) for f in fields):
+        return _extract_flexible(path, fields, word_level, extra_aliases)
+    if extra_aliases is not None and (not isinstance(extra_aliases, dict) or
+        not all(isinstance(k, str) and isinstance(v, (list, tuple)) and
+                all(isinstance(a, str) for a in v) for k, v in extra_aliases.items())):
+        return _extract_flexible(path, fields, word_level, extra_aliases)
+    try:
+        with Path(path).open("rb") as stream:
+            snapshot = stream.read(_MAX_PDF_BYTES + 1)
+    except (OSError, TypeError, ValueError):
+        return _extract_flexible(path, fields, word_level, extra_aliases)
+    if len(snapshot) > _MAX_PDF_BYTES:
+        return _extract_flexible(path, fields, word_level, extra_aliases)
+    key = (sha256(snapshot).digest(), tuple(fields), bool(word_level),
+           tuple((k, tuple(v)) for k, v in (extra_aliases or {}).items()))
+    with _CACHE_LOCK:
+        if key in _CACHE:
+            _CACHE.move_to_end(key)
+            return deepcopy(_CACHE[key])
+    result = _extract_flexible(path, fields, word_level, extra_aliases, snapshot=snapshot)
+    if sum(len(v["words"]) for v in result.values()) <= _MAX_RESULT_WORDS and sum(len(v["text"]) for v in result.values()) <= 500000:
+        with _CACHE_LOCK:
+            _CACHE[key] = deepcopy(result)
+            _CACHE.move_to_end(key)
+            while len(_CACHE) > _CACHE_LIMIT:
+                _CACHE.popitem(last=False)
     return result

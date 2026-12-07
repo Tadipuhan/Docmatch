@@ -1,5 +1,6 @@
 """Actual vector PDF preview with explicitly simulated correction notes."""
 from __future__ import annotations
+from docmatch_app.utils.performance import measure as _perf_measure
 import json
 from pathlib import Path
 import pymupdf as fitz
@@ -49,3 +50,7 @@ def render_preview(path, template, settings, field, all_fields, note, output):
         placements=json.loads(meta.read_text(encoding='utf-8'))
         overflow=sum(p['rect'][3]>source[p['page']].rect.height+.1 for p in placements)
         return dict(boxes=len(placements),overflow=overflow,skipped=skipped,placements=placements)
+
+# Optional diagnostic instrumentation; original function bodies remain unchanged.
+render_preview = _perf_measure("services.annotation_preview.render_preview")(render_preview)
+

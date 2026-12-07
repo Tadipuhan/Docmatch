@@ -1,5 +1,10 @@
 """Offline OCR fallback for unreadable GSL PDF fields. No network requests."""
 from __future__ import annotations
+from docmatch_app.utils.performance import measure as _perf_measure
+from collections import OrderedDict
+from copy import deepcopy
+from hashlib import sha256
+from threading import RLock
 import csv
 import io
 import os
@@ -23,6 +28,21 @@ def tesseract_path():
     if found: return found
     raise OCRError("Tesseract OCR offline tidak ditemukan. Pada build portable, salin folder tesseract beserta tessdata ke paket aplikasi.")
 
+_OCR_CACHE = OrderedDict()
+_OCR_LOCK = RLock()
+
+def _ocr_key(exe, tessdata, image, dpi):
+    # Only cache known local model installations; system model resolution may vary.
+    try:
+        model = tessdata / "eng.traineddata"
+        if not model.is_file():
+            return None
+        paths = [Path(exe).resolve(), model]
+        stamps = tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns, p.stat().st_ctime_ns) for p in paths)
+        return (stamps, sha256(image).digest(), dpi, sha256(repr(sorted(os.environ.items())).encode()).digest())
+    except OSError:
+        return None
+
 class PageOCR:
     def __init__(self, doc, dpi=300):
         self.doc=doc
@@ -39,6 +59,16 @@ class PageOCR:
         base=resource_root()
         tessdata=Path(exe).resolve().parent/"tessdata"
         if tessdata.is_dir(): env["TESSDATA_PREFIX"]=str(tessdata)
+        key = _ocr_key(exe, tessdata, image, self.dpi)
+        if key is not None:
+            with _OCR_LOCK:
+                if key in _OCR_CACHE:
+                    _OCR_CACHE.move_to_end(key)
+                    output = deepcopy(_OCR_CACHE[key])
+                    for word in output:
+                        word["page"] = page_no
+                    self.cache[page_no] = output
+                    return output
         try:
             proc=subprocess.run([exe,"stdin","stdout","-l","eng","--psm","11","tsv"],
                 input=image,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
@@ -59,6 +89,12 @@ class PageOCR:
             if confidence < 35 or w <= 0 or h <= 0: continue
             rect=fitz.Rect(x*scale,y*scale,(x+w)*scale,(y+h)*scale)
             output.append({"word":token,"rect":rect,"page":page_no,"confidence":confidence})
+        if key is not None and output and len(output) <= 10000:
+            with _OCR_LOCK:
+                _OCR_CACHE[key] = deepcopy(output)
+                _OCR_CACHE.move_to_end(key)
+                while len(_OCR_CACHE) > 8:
+                    _OCR_CACHE.popitem(last=False)
         self.cache[page_no]=output
         return output
 
@@ -97,3 +133,7 @@ def ocr_status():
         return True, 'Tesseract OCR siap: '+exe
     except (OCRError,OSError,subprocess.TimeoutExpired) as exc:
         return False, str(exc)
+
+# Optional diagnostic instrumentation; original function bodies remain unchanged.
+recover_field = _perf_measure("ocr.gsl_ocr.recover_field")(recover_field)
+

@@ -1,5 +1,6 @@
 """Precise token-level highlights for ANL Waybill PDF. All processing offline."""
 from __future__ import annotations
+from docmatch_app.utils.performance import measure as _perf_measure
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 import re
@@ -960,3 +961,15 @@ def audit_gsl_page1(reference_path, examined_path):
             'koordinat_normalisasi': [list(r) for r in GSL_CELLS[name]],
         })
     return entries
+
+# Optional diagnostic instrumentation; original function bodies remain unchanged.
+extract = _perf_measure("core.comparison.waybill_rules.extract")(extract)
+compare_waybills = _perf_measure("core.comparison.waybill_rules.compare_waybills")(compare_waybills)
+
+
+extract_anl_form = _perf_measure("comparison.extract_anl_form")(extract_anl_form)
+extract_flexible = _perf_measure("comparison.extract_flexible")(extract_flexible)
+detect_flexible_pdf = _perf_measure("comparison.detect_flexible_pdf")(detect_flexible_pdf)
+detect_reference_profile = _perf_measure("comparison.detect_reference_profile")(detect_reference_profile)
+recover_gsl_field = _perf_measure("comparison.recover_gsl_field")(recover_gsl_field)
+recover_page_words = _perf_measure("comparison.recover_page_words")(recover_page_words)

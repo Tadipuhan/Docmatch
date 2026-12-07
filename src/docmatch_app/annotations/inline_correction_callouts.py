@@ -8,6 +8,7 @@ obscuring letters or values. Full notes are also stored as PDF text annotations.
 No Qt, OCR, external service, or font bundle is needed.
 """
 from __future__ import annotations
+from docmatch_app.utils.performance import measure as _perf_measure
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -1916,6 +1917,11 @@ def run_inline_worker(manifest_file):
         raise
     return 0
 
+
+
+# Optional diagnostic instrumentation; original function bodies remain unchanged.
+write_inline_corrections = _perf_measure("annotations.inline_correction_callouts.write_inline_corrections")(write_inline_corrections)
+run_inline_worker = _perf_measure("annotations.inline_correction_callouts.run_inline_worker")(run_inline_worker)
 
 if __name__ == '__main__':
     import sys

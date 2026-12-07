@@ -10,3 +10,5 @@ migration/
 *.dmjson
 *.log
 samples/
+
+performance_reports/

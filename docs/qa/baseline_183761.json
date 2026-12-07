@@ -1,0 +1,50 @@
+{
+  "scenario": "ANL bundled fixture comparison",
+  "repeat": 5,
+  "first_seconds": 0.0930361629999652,
+  "median_seconds": 0.07781024000007619,
+  "samples_seconds": [
+    0.0930361629999652,
+    0.09057673899997098,
+    0.07781024000007619,
+    0.07563650800000232,
+    0.0775478909999947
+  ],
+  "profile": {
+    "pid": 1440,
+    "wall_seconds": 0.5384319470000491,
+    "cpu_seconds": 0.5373582020000001,
+    "functions": {
+      "comparison.detect_flexible_pdf": {
+        "calls": 10,
+        "errors": 0,
+        "wall_seconds": 0.041530965000106335,
+        "cpu_seconds": 0.04119255700000002,
+        "max_seconds": 0.008281242000066413
+      },
+      "comparison.extract_flexible": {
+        "calls": 10,
+        "errors": 0,
+        "wall_seconds": 0.34560450200024206,
+        "cpu_seconds": 0.34530728799999966,
+        "max_seconds": 0.04034530799992808
+      },
+      "comparison.detect_reference_profile": {
+        "calls": 5,
+        "errors": 0,
+        "wall_seconds": 0.024418547999744078,
+        "cpu_seconds": 0.02442896799999983,
+        "max_seconds": 0.007918995999943945
+      },
+      "core.comparison.waybill_rules.compare_waybills": {
+        "calls": 5,
+        "errors": 0,
+        "wall_seconds": 0.4145131309999215,
+        "cpu_seconds": 0.413778038,
+        "max_seconds": 0.09299392100001569
+      }
+    },
+    "rss_bytes_at_exit": 132608000,
+    "peak_working_set_bytes": null
+  }
+}

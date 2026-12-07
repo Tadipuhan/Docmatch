@@ -1,5 +1,6 @@
 """DocMatch v0.4: local desktop visual document comparison."""
 from __future__ import annotations
+from docmatch_app.utils.performance import measure as _perf_measure
 import sys, tempfile, shutil, json, difflib, re, io, zipfile, copy, logging, traceback, uuid
 from datetime import datetime, timezone
 from collections import OrderedDict
@@ -353,7 +354,7 @@ def full_line_correction(pdf, page_no, examined_fragment, reference_fragment, ki
 
 class Window(QMainWindow):
     def __init__(self):
-        super().__init__();self.setWindowTitle('DocMatch v1.8.37.5.4 — Pemeriksaan (Offline)');self.resize(1100,740)
+        super().__init__();self.setWindowTitle('DocMatch v1.8.37.6.2 — Pemeriksaan (Offline)');self.resize(1100,740)
         self.setWindowIcon(app_icon())
         self.tmp=tempfile.TemporaryDirectory(prefix='docmatch_v03_');self.work=Path(self.tmp.name)
         self.ref_path=None;self.exam_path=None;self.reference_mode='swb';self.si_path=None;self.pl_path=None;self.si_xls_path=None;self._pl_si_records={};self._pl_si_meta={};self.reference=[];self.examined=[];self.diffs=[];self.ref_pages={};self.exam_pages={};self.ref_match_marks=[];self.exam_match_marks=[];self.matched_fields=set();self.verified_matches=[];self._difference_filter="Semua";self.checks=[];self.scope=set();self.uncertain=[];self.mode="hybrid";self.rule_groups={};self.reference_raw=[];self.waybill_fields={name for name,_ in FIELDS};self.waybill_mode=False;self.hybrid_stage2_records={};self.stage2_annotations={};self.stage2_visibility={};self._stage1_baseline=None;self.audit_events=[];self._session_file=None;self._restoring_session=False;self.has_compared=False
@@ -674,7 +675,7 @@ class Window(QMainWindow):
                   available.y()+max(0,(available.height()-self.height())//2))
         self.document_split.setSizes([540,540])
         split.setSizes(responsive_split_widths(self.width()-30,360))
-        self.status=QLabel('v1.8.37.5.4 · Pemeriksaan · 100% Offline')
+        self.status=QLabel('v1.8.37.6.2 · Pemeriksaan · 100% Offline')
         main.addWidget(self.status)
         for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.manual_check_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
             button.setEnabled(False)
@@ -3388,6 +3389,20 @@ def main():
         w.show()
     sys.exit(app.exec())
 
+
+
+# Optional diagnostic instrumentation; original function bodies remain unchanged.
+make_preview = _perf_measure("ui.inspection.inspection_main.make_preview")(make_preview)
+Paper.load = _perf_measure("ui.inspection.inspection_main.Paper.load")(Paper.load)
+Paper.render = _perf_measure("ui.inspection.inspection_main.Paper.render")(Paper.render)
+Window.run = _perf_measure("ui.inspection.inspection_main.Window.run")(Window.run)
+Window._refresh_export_annotations = _perf_measure("ui.inspection.inspection_main.Window._refresh_export_annotations")(Window._refresh_export_annotations)
+Window._refresh_main_annotation_previews = _perf_measure("ui.inspection.inspection_main.Window._refresh_main_annotation_previews")(Window._refresh_main_annotation_previews)
+Window.export_waybill_pdf = _perf_measure("ui.inspection.inspection_main.Window.export_waybill_pdf")(Window.export_waybill_pdf)
+Window.export_waybill_corrected_pdf = _perf_measure("ui.inspection.inspection_main.Window.export_waybill_corrected_pdf")(Window.export_waybill_corrected_pdf)
+Window.export_waybill_inline_pdf = _perf_measure("ui.inspection.inspection_main.Window.export_waybill_inline_pdf")(Window.export_waybill_inline_pdf)
+Window.export_waybill_notes_pdf = _perf_measure("ui.inspection.inspection_main.Window.export_waybill_notes_pdf")(Window.export_waybill_notes_pdf)
+main = _perf_measure("ui.inspection.inspection_main.main")(main)
 
 if __name__ == '__main__':
     main()

@@ -5,6 +5,7 @@ using the same writer/geometry as the exported PDF. The notes are editable
 in-place; source PDFs and comparison fields are never modified.
 """
 from __future__ import annotations
+from docmatch_app.utils.performance import measure as _perf_measure
 
 from pathlib import Path
 from docmatch_app.app.paths import project_root
@@ -1052,3 +1053,8 @@ class CorrectionPreview(QWidget):
                                     f'PDF berisi catatan terbaru telah disimpan:\n{target}')
         except Exception as exc:
             QMessageBox.critical(self, 'Ekspor gagal', str(exc))
+
+# Optional diagnostic instrumentation; original function bodies remain unchanged.
+CorrectionPreview.render = _perf_measure("ui.inspection.correction_preview.CorrectionPreview.render")(CorrectionPreview.render)
+CorrectionPreview.export_current = _perf_measure("ui.inspection.correction_preview.CorrectionPreview.export_current")(CorrectionPreview.export_current)
+

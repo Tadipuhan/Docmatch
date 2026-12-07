@@ -31,3 +31,7 @@ Data pengguna tetap di lokasi lama `Documents/DocMatch`; snapshot yang ada dalam
 
 ## Batas versi ini
 Tidak ada perubahan algoritma pembandingan, ekstraksi atau anotasi yang disengaja. File utama dipindahkan, belum dipecah menjadi service/step. Maersk dan ONE masih di `waybill_rules.py`. Windows GUI, OCR Windows dan EXE belum diverifikasi di lingkungan Linux. Bukan stable release.
+
+
+### v1.8.37.6.2
+See `docs/qa/PERFORMANCE_OPTIMIZATION_183762.md` for cache limits and benchmark. No new dependencies.

@@ -1,3 +1,13 @@
+## v1.8.37.6.2 — PDF Extraction & OCR Optimization
+
+- Bounded session caches for flexible PDF extraction and PageOCR; reuse page word lists. See docs/qa/PERFORMANCE_OPTIMIZATION_183762.md.
+
+## v1.8.37.6.1 — Performance Profiling & Baseline
+
+- Opt-in aggregate timing and optional process memory reporting.
+- Fixture benchmark and Windows diagnostic launchers.
+- No extraction, annotation or comparison algorithm changes.
+
 # Changelog
 
 ## v1.8.37.5.4 — Project Structure Refactoring & Cleanup
