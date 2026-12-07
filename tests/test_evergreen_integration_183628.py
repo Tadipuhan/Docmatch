@@ -20,7 +20,7 @@ def test_actual_grouping_and_export(tmp_path):
     for i,d in enumerate(diffs,1):
         d.apply=d.field=='Shipper'
         if d.apply: marks.extend(dict(h,id=i) for h in locations[i-1][1]['hits'])
-    tree=ast.parse((ROOT/'src/docmatch_app/ui/inspection/inspection_main.py').read_text())
+    tree=ast.parse((ROOT/'src/docmatch_app/ui/inspection/inspection_main.py').read_text(encoding="utf-8"))
     cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='Window')
     fn=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='grouped_correction_notes')
     env=dict(fitz=fitz,re=re,swb_rules=wb,address_reference_values=address_reference_values,is_address_field=is_address_field,profile_field_names=wb.profile_field_names)
@@ -34,5 +34,5 @@ def test_actual_grouping_and_export(tmp_path):
         assert 0 <= p[0].rect.x0-p[0].anchor.x1 <= 35
         target=tmp_path/'output.pdf'; meta=tmp_path/'layout.json'
         write_inline_corrections(src,groups,marks,target,layout_target=meta)
-        assert json.loads(meta.read_text())[0]['rect'][0]==p[0].rect.x0
+        assert json.loads(meta.read_text(encoding="utf-8"))[0]['rect'][0]==p[0].rect.x0
         with fitz.open(target) as out: out[0].get_pixmap(matrix=fitz.Matrix(1.5,1.5)).save(tmp_path/'preview.png')

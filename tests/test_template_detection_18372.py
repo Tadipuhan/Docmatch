@@ -174,7 +174,7 @@ def test_qt_detection_flow(tmp_path,monkeypatch):
 
 def test_source_and_build_wiring():
     root=Path(__file__).resolve().parents[1]
-    src=(root/'src/docmatch_app/ui/inspection/inspection_main.py').read_text();workspace=(root/'src/docmatch_app/ui/template_manager/template_workspace.py').read_text();build=(root/'scripts/build/build_portable.bat').read_text()
+    src=(root/'src/docmatch_app/ui/inspection/inspection_main.py').read_text(encoding="utf-8");workspace=(root/'src/docmatch_app/ui/template_manager/template_workspace.py').read_text(encoding="utf-8");build=(root/'scripts/build/build_portable.bat').read_text(encoding="utf-8")
     assert 'self._refresh_exam_detection(path, auto_apply=True)' in src
     assert 'if not self._confirm_exam_detection():return' in src
     assert 'self.rule_mode.activated.connect(self._manual_exam_mode)' in src

@@ -24,5 +24,5 @@ def test_report_file(monkeypatch, tmp_path):
     monkeypatch.setenv("DOCMATCH_PROFILE_DIR", str(tmp_path))
     p.save_report()
     import json
-    data = json.loads(next(tmp_path.glob("profile-*.json")).read_text())
+    data = json.loads(next(tmp_path.glob("profile-*.json")).read_text(encoding="utf-8"))
     assert "functions" in data

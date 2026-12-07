@@ -38,13 +38,13 @@ def parity(path,groups,marks,tmp_path,**kw):
     run_inline_worker(manifest)
     with fitz.open(path) as src:write_inline_corrections(src,groups,marks,export,layout_target=el,**kw)
     assert hashlib.sha256(path.read_bytes()).hexdigest()==before
-    assert json.loads(pl.read_text())==json.loads(el.read_text())
+    assert json.loads(pl.read_text(encoding="utf-8"))==json.loads(el.read_text(encoding="utf-8"))
     with fitz.open(preview) as a,fitz.open(export) as b:
         assert len(a)==len(b)
         for p,q in zip(a,b):
             assert p.rect==q.rect
             assert p.get_pixmap(matrix=fitz.Matrix(1.2,1.2)).samples==q.get_pixmap(matrix=fitz.Matrix(1.2,1.2)).samples
-    return json.loads(el.read_text())
+    return json.loads(el.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize('profile',PROFILES)

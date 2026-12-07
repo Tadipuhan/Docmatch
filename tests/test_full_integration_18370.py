@@ -56,8 +56,8 @@ def test_worker_matches_export(sample,tmp_path):
     assert run_inline_worker(manifest)==0
     direct=tmp_path/'direct.pdf';directmeta=tmp_path/'direct.json'
     with fitz.open(p) as doc:write_inline_corrections(doc,groups,[],direct,layout_target=directmeta,annotation_settings=settings,protected_regions=protected)
-    assert json.loads(meta.read_text())==json.loads(directmeta.read_text())
-    assert json.loads(meta.read_text())[0]['font_size']==7
+    assert json.loads(meta.read_text(encoding="utf-8"))==json.loads(directmeta.read_text(encoding="utf-8"))
+    assert json.loads(meta.read_text(encoding="utf-8"))[0]['font_size']==7
     assert annotation_overrides(None) is None
 
 def test_alias_conflict(sample):

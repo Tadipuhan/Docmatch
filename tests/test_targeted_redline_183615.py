@@ -60,7 +60,7 @@ def test_export_only_changed_text_and_is_editable(tmp_path):
         assert d[0].get_text().count('PT BRIDGESTONE TIRE INDONESIA')==1
         assert 'ON BEHALF OF' in d[0].get_text()
         assert d.metadata['keywords']==INLINE_LAYOUT_STYLE
-    data=json.loads(meta.read_text())
+    data=json.loads(meta.read_text(encoding="utf-8"))
     assert data[0]['text']=='ON BEHALF OF\nBRIDGESTONE ASIA PACIFIC PTE. LTD.'
     assert data[0]['reference_text'].startswith('PT BRIDGESTONE TIRE INDONESIA')
     assert data[0]['rect'][0]<595
@@ -74,7 +74,7 @@ def test_inline_override_changes_only_micro_edit(tmp_path):
         write_inline_corrections(source,[dict(page=0,field='Consignee',numbers=[2],
           key='group:0:consignee',text='TONG SENG CO., LTD.\nFLAT 1106-7 NEW WORLD TOWER,',
           inline_override='GANTI: FLAT 1106-7',anchor=[25,98,145,115])],[],target,layout_target=meta)
-    d=json.loads(meta.read_text())[0]
+    d=json.loads(meta.read_text(encoding="utf-8"))[0]
     assert d['text']=='GANTI: FLAT 1106-7'
     assert d['reference_text'].startswith('TONG SENG CO.')
     with fitz.open(target) as pdf:
@@ -82,8 +82,8 @@ def test_inline_override_changes_only_micro_edit(tmp_path):
 
 
 def test_gui_edit_does_not_replace_complete_off_reference():
-    app=(ROOT/'docmatch.py').read_text()
-    ui=(ROOT/'correction_preview.py').read_text()
+    app=(ROOT/'docmatch.py').read_text(encoding="utf-8")
+    ui=(ROOT/'correction_preview.py').read_text(encoding="utf-8")
     assert "self.inline_micro_overrides=data.get('inline_micro_overrides',{})" in app
     assert "'inline_micro_overrides':self.inline_micro_overrides" in app
     assert "'inline_override'] = self.inline_micro_overrides.get" in app

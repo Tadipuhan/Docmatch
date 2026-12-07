@@ -135,9 +135,9 @@ def test_actual_anl_distinct_documents(tmp_path):
 
 def test_ui_and_build_wiring():
     root=Path(__file__).resolve().parents[1]
-    assert 'reuse_pdf=self.source if self.reuse.isChecked() else None' in (root/'src/docmatch_app/ui/template_manager/validation_editor.py').read_text()
-    assert 'self._review_reused_template(t,pdf)' in (root/'src/docmatch_app/ui/inspection/inspection_main.py').read_text()
-    assert '--hidden-import docmatch_app.templates.template_reusability' in (root/'scripts/build/build_portable.bat').read_text()
+    assert 'reuse_pdf=self.source if self.reuse.isChecked() else None' in (root/'src/docmatch_app/ui/template_manager/validation_editor.py').read_text(encoding="utf-8")
+    assert 'self._review_reused_template(t,pdf)' in (root/'src/docmatch_app/ui/inspection/inspection_main.py').read_text(encoding="utf-8")
+    assert '--hidden-import docmatch_app.templates.template_reusability' in (root/'scripts/build/build_portable.bat').read_text(encoding="utf-8")
 
 
 def test_export_and_worker_hash_gate(reusable,tmp_path):
@@ -157,5 +157,5 @@ def test_export_and_worker_hash_gate(reusable,tmp_path):
 def test_export_import_clears_reuse_proof(reusable,tmp_path):
     from docmatch_app.templates.template_lifecycle import export_template,import_template
     p,t,r=reusable;target=tmp_path/'export.json';export_template(target,t,tmp_path/'catalog.json')
-    assert 'validation' not in json.loads(target.read_text())['template']
+    assert 'validation' not in json.loads(target.read_text(encoding="utf-8"))['template']
     assert 'validation' not in import_template(target)

@@ -35,7 +35,7 @@ def test_single_and_multi_use_the_same_style(tmp_path):
                     assert 'TONG SENG' in body
                 # Targeted proofing no longer prints a full numbered sidebar.
                 assert out.metadata.get('keywords')==INLINE_LAYOUT_STYLE
-            rows=json.loads(Path(str(name)+'.layout.json').read_text())
+            rows=json.loads(Path(str(name)+'.layout.json').read_text(encoding="utf-8"))
             assert len(rows)==len(selection)
             assert all(x['style']==INLINE_LAYOUT_STYLE for x in rows)
 

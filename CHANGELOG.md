@@ -1,3 +1,8 @@
+## v1.8.37.6.2.1 - Windows QA Encoding Fix
+
+- Explicit UTF-8 reads in 16 test modules; UTF-8 mode in both QA launchers.
+- Include PDF/OCR cache tests in default QA. No engine changes.
+
 ## v1.8.37.6.2 — PDF Extraction & OCR Optimization
 
 - Bounded session caches for flexible PDF extraction and PageOCR; reuse page word lists. See docs/qa/PERFORMANCE_OPTIMIZATION_183762.md.

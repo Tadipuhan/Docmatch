@@ -52,5 +52,5 @@ def test_real_cnc_full_address_marks():
 
 def test_worker_serializes_comparison_pairs():
     base=Path(__file__).resolve().parents[1]
-    assert "'strike_pairs'" in (base/'src/docmatch_app/ui/inspection/correction_preview.py').read_text()
-    assert "item['strike_pairs']" in (base/'src/docmatch_app/ui/inspection/inspection_main.py').read_text()
+    assert "'strike_pairs'" in (base/'src/docmatch_app/ui/inspection/correction_preview.py').read_text(encoding="utf-8")
+    assert "item['strike_pairs']" in (base/'src/docmatch_app/ui/inspection/inspection_main.py').read_text(encoding="utf-8")

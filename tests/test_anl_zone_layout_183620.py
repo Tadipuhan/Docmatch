@@ -52,7 +52,7 @@ def test_real_family_layout(name, tmp_path):
             for field in fields: assert field in output[0].get_text()
             assert 'ON BEHALF OF' in output[0].get_text()
         import json
-        data=json.loads(meta.read_text())
+        data=json.loads(meta.read_text(encoding="utf-8"))
         assert [d['text'] for d in data]==[g['text'] for g in groups]
 
 

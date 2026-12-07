@@ -1,5 +1,7 @@
 @echo off
 setlocal
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
 cd /d "%~dp0..\.."
 set "PY=python"
 if exist ".venv-build\Scripts\python.exe" set "PY=.venv-build\Scripts\python.exe"

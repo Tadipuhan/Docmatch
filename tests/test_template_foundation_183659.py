@@ -47,15 +47,15 @@ def test_invalid_save_preserves_file(tmp_path,fault):
 def test_invalid_file_not_silently_overwritten(tmp_path):
     p=tmp_path/'catalog.json';p.write_text('{broken')
     with pytest.raises(json.JSONDecodeError):read_catalog(p)
-    assert p.read_text()=='{broken'
+    assert p.read_text(encoding="utf-8")=='{broken'
 
 def test_engine_isolation_and_theme():
     for f in ('waybill_rules.py','inline_correction_callouts.py','pl_si_reference.py','cross_carrier.py'):
-        assert 'template_catalog' not in source_path(f).read_text()
-    ui=(ROOT/'src/docmatch_app/ui/template_manager/template_workspace.py').read_text();inspection=(ROOT/'src/docmatch_app/ui/inspection/inspection_main.py').read_text()
+        assert 'template_catalog' not in source_path(f).read_text(encoding="utf-8")
+    ui=(ROOT/'src/docmatch_app/ui/template_manager/template_workspace.py').read_text(encoding="utf-8");inspection=(ROOT/'src/docmatch_app/ui/inspection/inspection_main.py').read_text(encoding="utf-8")
     for color in ('#F3F4F6','#20232A','#850D1C','#D8DADF','#F6DCE0'):
         assert color in ui and color in inspection
-    assert 'TemplateWorkspace(self)' in inspection and 'TemplateWorkspace(self)' in (ROOT/'src/docmatch_app/ui/patcher/launcher.py').read_text()
+    assert 'TemplateWorkspace(self)' in inspection and 'TemplateWorkspace(self)' in (ROOT/'src/docmatch_app/ui/patcher/launcher.py').read_text(encoding="utf-8")
 
 def test_qt_workspace_smoke(tmp_path,monkeypatch):
     monkeypatch.setenv('QT_QPA_PLATFORM','offscreen');pytest.importorskip('PySide6')

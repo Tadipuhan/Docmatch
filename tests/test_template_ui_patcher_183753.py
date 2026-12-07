@@ -47,7 +47,7 @@ def test_stale_delete_cannot_overwrite_new_draft(tmp_path):
 
 
 def method(file,cls,name,namespace):
-    tree=ast.parse(source_path(file).read_text());node=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==cls)
+    tree=ast.parse(source_path(file).read_text(encoding="utf-8"));node=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==cls)
     fn=next(n for n in node.body if isinstance(n,ast.FunctionDef) and n.name==name)
     exec(compile(ast.Module(body=[fn],type_ignores=[]),file,'exec'),namespace)
     return namespace[name]
@@ -90,7 +90,7 @@ def test_launcher_tooltip_event_consumed():
     event=SimpleNamespace(type=lambda:1,accept=lambda:setattr(event,'accepted',True))
     handler=method('launcher.py','NeonButton','event',{'QEvent':SimpleNamespace(Type=SimpleNamespace(ToolTip=1))})
     assert handler(object(),event) is True and event.accepted
-    source=(ROOT/'src/docmatch_app/ui/patcher/launcher.py').read_text()
+    source=(ROOT/'src/docmatch_app/ui/patcher/launcher.py').read_text(encoding="utf-8")
     assert '.setToolTip(' not in source and "QKeySequence('Alt+1')" in source and "QKeySequence('Alt+2')" in source
     assert 'self._hovered=True; self.sync_hover()' in source
 

@@ -66,7 +66,7 @@ def test_writer_keeps_full_text_and_one_box(tmp_path):
              create_operation(p,fitz.Rect(200,210,260,240),'insert','TIN No.: 001.000.118.8-092.000')]
         output=tmp_path/'result.pdf'; layout=tmp_path/'layout.json'
         write_inline_corrections(source,[],[],output,layout_target=layout,manual_ops=ops)
-    positions=json.loads(layout.read_text())
+    positions=json.loads(layout.read_text(encoding="utf-8"))
     assert len(positions)==2
     assert all(x['key'].startswith('manual:') and x['text'] for x in positions)
     with fitz.open(output) as result:
@@ -96,8 +96,8 @@ def test_worker_includes_manual_operations(tmp_path):
 
 def test_gui_wiring_and_persistent_mode_source():
     root=Path(__file__).resolve().parents[1]
-    gui=(root/'src/docmatch_app/ui/inspection/correction_preview.py').read_text()
-    source=(root/'src/docmatch_app/ui/inspection/inspection_main.py').read_text()
+    gui=(root/'src/docmatch_app/ui/inspection/correction_preview.py').read_text(encoding="utf-8")
+    source=(root/'src/docmatch_app/ui/inspection/inspection_main.py').read_text(encoding="utf-8")
     assert 'class DragTextCanvas' in gui
     assert 'self.canvas.selectionMade.connect(self._selection_finished)' in gui
     assert 'self.host.inline_manual_ops.append(operation)' in gui

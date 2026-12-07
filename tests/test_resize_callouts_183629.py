@@ -21,7 +21,7 @@ def test_resize_export_geometry(tmp_path):
         group=dict(page=0,key='g',field='Shipper',numbers=[1],text='FIRST LINE\nSECOND LINE',anchor=[20,39,65,52])
         target=tmp_path/'out.pdf'; meta=tmp_path/'out.json'
         write_inline_corrections(src,[group],[],target,layout_target=meta,manual_layouts={'0|g':dict(x0=120,y0=30,width=160,height=85)})
-        item=json.loads(meta.read_text())[0]
+        item=json.loads(meta.read_text(encoding="utf-8"))[0]
         assert item['rect']==[120,30,280,115]
         with fitz.open(target) as output:
             assert 'FIRST LINE' in output[0].get_text() and 'SECOND LINE' in output[0].get_text()

@@ -32,7 +32,7 @@ def test_msc_actual_triplet(tmp_path):
     out=tmp_path/'annotated.pdf'; layout=tmp_path/'layout.json'
     import json
     with fitz.open(swb) as src:write_inline_corrections(src,groups,marks,out,match_checks=match_marks(matches,side='exam'),layout_target=layout)
-    assert len(json.loads(layout.read_text()))==5
+    assert len(json.loads(layout.read_text(encoding="utf-8")))==5
     with fitz.open(out) as doc:
         assert len(doc)==2
         assert 'PREPAID AT TOKYO' in doc[0].get_text()
@@ -40,7 +40,7 @@ def test_msc_actual_triplet(tmp_path):
 
     # Regression: each address card remains beside its own main address,
     # not the continuation in the cargo area or another address.
-    cards={item['field']:fitz.Rect(item['rect']) for item in json.loads(layout.read_text())}
+    cards={item['field']:fitz.Rect(item['rect']) for item in json.loads(layout.read_text(encoding="utf-8"))}
     assert cards['Shipper'].x0 < 180 and 65 <= cards['Shipper'].y0 <= 115
     assert cards['Notify Party'].x0 < 200 and 168 <= cards['Notify Party'].y0 <= 220
     assert not cards['Shipper'].intersects(cards['Notify Party'])

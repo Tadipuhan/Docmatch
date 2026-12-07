@@ -154,7 +154,7 @@ def test_custom_export_worker(sample,tmp_path):
     assert run_inline_worker(manifest)==0
     direct=tmp_path/'direct.pdf';directmeta=tmp_path/'direct.json'
     with fitz.open(p) as doc:write_inline_corrections(doc,groups,[],direct,layout_target=directmeta,annotation_settings=annotation_overrides(t),protected_regions=protected)
-    assert json.loads(meta.read_text())==json.loads(directmeta.read_text())
+    assert json.loads(meta.read_text(encoding="utf-8"))==json.loads(directmeta.read_text(encoding="utf-8"))
     with fitz.open(target) as a,fitz.open(direct) as b:assert a[0].get_pixmap().samples==b[0].get_pixmap().samples
 
 

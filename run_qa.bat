@@ -1,3 +1,6 @@
 @echo off
-call "%~dp0scripts\qa\run_qa_183754.bat" tests/test_performance_183761.py %*
+setlocal
+set "PYTHONUTF8=1"
+set "PYTHONIOENCODING=utf-8"
+call "%~dp0scripts\qa\run_qa_183754.bat" tests/test_performance_183761.py tests/test_performance_183762.py %*
 exit /b %ERRORLEVEL%
