@@ -1,0 +1,125 @@
+............sssssssssssssssssssssssssssssssss..........ssss............. [ 11%]
+..s..s.sss.ss..ss...s.....................................s............. [ 22%]
+sssss.ssssss.s......................s...s....s.s.........sF............. [ 34%]
+...........................s...ssssssssssssssss.sssss................... [ 45%]
+......s....s.................sssss...s...ss.....F..ss........Fs...FF..ss [ 56%]
+ssssssssssssssss.s...................s.....ss..............F............ [ 68%]
+........................................s......................s........ [ 79%]
+....s.............................s..............................ss..... [ 90%]
+......s.........sssssssss........s.........................              [100%]
+=================================== FAILURES ===================================
+______________ test_both_styles_follow_switch_and_verified_fields ______________
+tests/test_export_match_checks_183631.py:28: in test_both_styles_follow_switch_and_verified_fields
+    assert red[0]['rect'].width > 17
+E   assert 15.039993286132812 > 17
+E    +  where 15.039993286132812 = Rect(156.1510009765625, 49.40240478515625, 171.1909942626953, 62.474395751953125).width
+_______ test_letter_that_mentions_meratus_is_still_a_flexible_reference ________
+tests/test_meratus_reference_detection.py:87: in test_letter_that_mentions_meratus_is_still_a_flexible_reference
+    assert data['Vessel']['text'] == 'MERATUS KARIMUN' and data['Port of Discharge']['valid']
+E   AssertionError: assert ('' == 'MERATUS KARIMUN'
+E     
+E     - MERATUS KARIMUN)
+________________ test_one_shipper_prefers_upper_reference_space ________________
+tests/test_one_inline_183618.py:21: in test_one_shipper_prefers_upper_reference_space
+    assert rect.x0 > 290 and rect.y0 < 100
+E   assert (44.003997802734375 > 290)
+E    +  where 44.003997802734375 = Rect(44.003997802734375, 35.32500076293945, 164.00399780273438, 102.92500076293945).x0
+__ test_correction_lane_is_strictly_top_to_bottom_independent_of_input_order ___
+tests/test_ordered_right_lane_183613.py:30: in test_correction_lane_is_strictly_top_to_bottom_independent_of_input_order
+    assert all(p.right_lane and p.rect.x0 > page.rect.width for p in placements)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_ordered_right_lane_183613.py:30: in <genexpr>
+    assert all(p.right_lane and p.rect.x0 > page.rect.width for p in placements)
+               ^^^^^^^^^^^^
+E   AttributeError: 'Callout' object has no attribute 'right_lane'
+______________ test_agent_is_not_cargo_but_is_retained_separately ______________
+tests/test_ordered_right_lane_183613.py:56: in test_agent_is_not_cargo_but_is_retained_separately
+    assert 'CMA CGM' in result['auxiliary_sections']['Discharge Port Agent']['text']
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'auxiliary_sections'
+__________________ test_notes_export_remains_non_destructive ___________________
+tests/test_review_navigation_source.py:55: in test_notes_export_remains_non_destructive
+    assert 'page.show_pdf_page(' in writer
+E   assert 'page.show_pdf_page(' in 'self, target, *, include_unchecked=False, allow_empty=False):\n        """Numbered highlights without connector lines...ak diubah\')\n            output.set_metadata(meta)\n            output.save(str(target), garbage=3, deflate=True)\n\n'
+=========================== short test summary info ============================
+SKIPPED [20] tests/test_anl_form_extraction.py:73: PDF sampel tidak tersedia
+SKIPPED [11] tests/test_anl_reference_layouts.py:46: PDF sampel tidak tersedia
+SKIPPED [2] tests/test_anl_reference_layouts.py:120: PDF sampel tidak tersedia
+SKIPPED [4] tests/test_anl_zone_layout_183620.py:22: Optional real SWB sample not available
+SKIPPED [1] tests/test_annotation_editor_183660.py:56: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_auto_profile_183630.py:33: Optional real GSL PDFs
+SKIPPED [1] tests/test_cnc_si_xls_18366.py:28: Four user samples are not bundled in source archive
+SKIPPED [1] tests/test_cnc_si_xls_18366.py:39: Four user samples are not bundled in source archive
+SKIPPED [1] tests/test_cnc_si_xls_18366.py:65: Four user samples are not bundled in source archive
+SKIPPED [1] tests/test_cnc_si_xls_18366.py:89: Older user source not bundled
+SKIPPED [1] tests/test_cnc_si_xls_18366.py:93: Four user samples are not bundled in source archive
+SKIPPED [1] tests/test_cnc_si_xls_18366.py:132: Four user samples are not bundled in source archive
+SKIPPED [1] tests/test_cnc_si_xls_18366.py:141: Four user samples are not bundled in source archive
+SKIPPED [1] tests/test_compact_inspection_183751.py:71: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_comparison_rules_183662.py:61: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [11] tests/test_cross_carrier_18358.py:25: PDF carrier fixture is not shipped with source
+SKIPPED [1] tests/test_cross_carrier_18358.py:37: letter sample absent
+SKIPPED [1] tests/test_custom_shipping_183752.py:129: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_custom_shipping_183752.py:181: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_evergreen_183625.py:15: Optional real Evergreen sample
+SKIPPED [1] tests/test_evergreen_integration_183628.py:16: Real samples not available
+SKIPPED [1] tests/test_exclusive_marker_switch_18365.py:131: Dokumen 26YA1A asli hanya tersedia saat pengujian internal
+SKIPPED [1] tests/test_functional_safety_18371.py:59: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [4] tests/test_glyph_decoding.py:60: PDF sampel tidak tersedia
+SKIPPED [4] tests/test_glyph_decoding.py:71: PDF sampel tidak tersedia
+SKIPPED [4] tests/test_gsl_layout.py:47: PDF sampel tidak tersedia
+SKIPPED [2] tests/test_gsl_layout.py:72: PDF sampel tidak tersedia
+SKIPPED [2] tests/test_gsl_layout.py:82: PDF sampel tidak tersedia
+SKIPPED [4] tests/test_gsl_stage1_integration.py:142: PDF sampel tidak tersedia
+SKIPPED [1] tests/test_gsl_stage1_integration.py:200: PDF sampel tidak tersedia
+SKIPPED [1] tests/test_launcher_183658.py:34: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_maersk_profile.py:21: Contoh PDF tidak disertakan dalam ZIP agar data dokumen tidak ikut dibagikan
+SKIPPED [1] tests/test_matched_value_switch_18362.py:32: Real sample PDFs not installed with distributable source
+SKIPPED [1] tests/test_matched_value_switch_18362.py:55: Real sample PDFs not installed with distributable source
+SKIPPED [1] tests/test_matched_value_switch_18362.py:71: Real sample PDFs not installed with distributable source
+SKIPPED [1] tests/test_matched_value_switch_18362.py:86: SWB sample missing
+SKIPPED [1] tests/test_matched_value_switch_18362.py:95: Real sample PDFs not installed with distributable source
+SKIPPED [1] tests/test_matched_value_switch_18362.py:169: SWB fixture missing
+SKIPPED [1] tests/test_meratus_profile.py:34: Tambahkan contoh PDF anonim ke tests/fixtures untuk integration test
+SKIPPED [1] tests/test_meratus_profile.py:59: PDF contoh tidak dibundel
+SKIPPED [1] tests/test_msc_profile.py:31: Letakkan sampel MSC anonim di tests/fixtures untuk uji PDF nyata
+SKIPPED [1] tests/test_msc_profile.py:54: PDF contoh tidak dibundel
+SKIPPED [1] tests/test_one_inline_183618.py:34: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_pl_si_reference_18360.py:40: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:49: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:59: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:72: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:82: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:95: Real 26YA1A PDFs are not distributed with source
+SKIPPED [7] tests/test_pl_si_reference_18360.py:106: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:130: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:139: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:145: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:155: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:165: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_pl_si_reference_18360.py:177: Real 26YA1A PDFs are not distributed with source
+SKIPPED [1] tests/test_reference_cargo_note_18356.py:65: ONE fixture not available
+SKIPPED [1] tests/test_reference_cargo_note_18356.py:183: MSC sample was not distributed in the source ZIP
+SKIPPED [1] tests/test_reference_cargo_note_18356.py:199: Meratus sample was not distributed in the source ZIP
+SKIPPED [1] tests/test_template_detection_18372.py:158: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_foundation_183659.py:60: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_management_183664.py:86: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_multi_validation_18374.py:131: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_ui_patcher_183753.py:98: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_ui_patcher_183753.py:122: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_validation_183663.py:65: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [4] tests/test_universal_reference.py:38: carrier fixture unavailable
+SKIPPED [4] tests/test_universal_reference.py:55: carrier fixture unavailable
+SKIPPED [1] tests/test_universal_reference.py:68: carrier fixture unavailable
+SKIPPED [1] tests/test_visual_field_183661.py:59: could not import 'PySide6': No module named 'PySide6'
+FAILED tests/test_export_match_checks_183631.py::test_both_styles_follow_switch_and_verified_fields - assert 15.039993286132812 > 17
+ +  where 15.039993286132812 = Rect(156.1510009765625, 49.40240478515625, 171.1909942626953, 62.474395751953125).width
+FAILED tests/test_meratus_reference_detection.py::test_letter_that_mentions_meratus_is_still_a_flexible_reference - AssertionError: assert ('' == 'MERATUS KARIMUN'
+  
+  - MERATUS KARIMUN)
+FAILED tests/test_one_inline_183618.py::test_one_shipper_prefers_upper_reference_space - assert (44.003997802734375 > 290)
+ +  where 44.003997802734375 = Rect(44.003997802734375, 35.32500076293945, 164.00399780273438, 102.92500076293945).x0
+FAILED tests/test_ordered_right_lane_183613.py::test_correction_lane_is_strictly_top_to_bottom_independent_of_input_order - AttributeError: 'Callout' object has no attribute 'right_lane'
+FAILED tests/test_ordered_right_lane_183613.py::test_agent_is_not_cargo_but_is_retained_separately - KeyError: 'auxiliary_sections'
+FAILED tests/test_review_navigation_source.py::test_notes_export_remains_non_destructive - assert 'page.show_pdf_page(' in 'self, target, *, include_unchecked=False, allow_empty=False):\n        """Numbered highlights without connector lines...ak diubah\')\n            output.set_metadata(meta)\n            output.save(str(target), garbage=3, deflate=True)\n\n'
+6 failed, 490 passed, 139 skipped in 106.94s (0:01:46)

@@ -1,0 +1,40 @@
+..........ss.....................s...s............s..............s...... [ 25%]
+.s.................................s...........s............s........... [ 51%]
+......s.......................................s......................... [ 77%]
+.............................s......s.......................sF.          [100%]
+=================================== FAILURES ===================================
+_________________ test_selected_shipper_only_in_both_pdf_modes _________________
+tests/test_stage1_selection_183613.py:27: in test_selected_shipper_only_in_both_pdf_modes
+    if mode=='margin':_writer()(host,target,include_unchecked=True,allow_empty=True)
+                      ^^^^^^^^^
+test_review_pdf_writer.py:16: in _writer
+    tree = ast.parse((ROOT / 'docmatch.py').read_text(encoding='utf-8'))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/pathlib/_local.py:548: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/pathlib/_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.13/pathlib/_local.py:539: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/data/docmatch.py'
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_template_ui_patcher_183753.py:98: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_ui_patcher_183753.py:122: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_custom_shipping_183752.py:129: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_custom_shipping_183752.py:181: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_foundation_183659.py:60: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_annotation_editor_183660.py:56: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_visual_field_183661.py:59: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_comparison_rules_183662.py:61: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_validation_183663.py:65: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_management_183664.py:86: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_functional_safety_18371.py:59: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_detection_18372.py:158: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_multi_validation_18374.py:131: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_compact_inspection_183751.py:71: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_launcher_183658.py:34: could not import 'PySide6': No module named 'PySide6'
+FAILED tests/test_stage1_selection_183613.py::test_selected_shipper_only_in_both_pdf_modes - FileNotFoundError: [Errno 2] No such file or directory: '/mnt/data/docmatch.py'
+1 failed, 263 passed, 15 skipped in 16.19s

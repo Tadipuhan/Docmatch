@@ -1,0 +1,11 @@
+# Checklist Windows (belum dijalankan)
+- [ ] Buat .venv baru, instal dependensi, preflight --imports.
+- [ ] Patcher, hover, navigasi dan Template Manager.
+- [ ] Custom shipping line tambah/hapus/restore; katalog lama tetap terbaca.
+- [ ] ANL/CNC/CMA, Evergreen, GSL, ONE, Maersk, Meratus, MSC: bandingkan sampel asli.
+- [ ] GSL OCR, `runtime/tesseract/tesseract.exe --list-langs` berisi eng.
+- [ ] SI + PL, file PDF/Word/XLS yang didukung.
+- [ ] Pilih sebagian parameter, ekspor PDF catatan ON dan OFF.
+- [ ] Preview worker, ceklis, drag, edit, simpan sesi dan buka ulang.
+- [ ] Build portable, jalankan EXE dari komputer tanpa Python dan tanpa internet.
+- [ ] Bandingkan hasil PDF sebelum/sesudah pada dokumen yang sama.

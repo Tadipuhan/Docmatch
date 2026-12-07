@@ -1,0 +1,5 @@
+PySide6
+PyMuPDF
+python-docx
+pyinstaller
+xlrd==2.0.2

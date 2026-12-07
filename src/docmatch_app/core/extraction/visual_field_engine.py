@@ -1,0 +1,91 @@
+"""Draft-only spatial extraction. No writes to PDF or production presets."""
+from __future__ import annotations
+import math
+import pymupdf as fitz
+
+
+def validate_pdf(doc):
+    if doc.needs_pass or not 1 <= len(doc) <= 10:
+        raise ValueError('Pilih PDF tanpa password dengan 1–10 halaman.')
+    if any(p.rotation or not (150 <= p.rect.width <= 2000 and 150 <= p.rect.height <= 2000) for p in doc):
+        raise ValueError('Halaman harus tanpa rotasi dan berukuran 150–2000 pt.')
+
+
+def normalize_rect(page_no, rect, width, height):
+    if type(page_no) is not int or not 0 <= page_no < 1000 or not all(math.isfinite(v) and v > 0 for v in (width,height)):
+        raise ValueError('Ukuran atau halaman tidak valid.')
+    r=fitz.Rect(rect)
+    if not all(math.isfinite(v) for v in r):raise ValueError('Koordinat tidak valid.')
+    r.normalize();r &= fitz.Rect(0,0,width,height)
+    if r.width < 2 or r.height < 2:raise ValueError('Area terlalu kecil (minimum 2 pt).')
+    return [page_no,r.x0/width,r.y0/height,r.x1/width,r.y1/height]
+
+
+def page_rect(region,width,height):
+    n,a,b,c,d=region
+    if type(n) is not int or n<0 or not all(math.isfinite(v) and 0<=v<=1 for v in (a,b,c,d)) or not (a<c and b<d):
+        raise ValueError('Region tidak valid.')
+    return fitz.Rect(a*width,b*height,c*width,d*height)
+
+
+def moved_rect(rect,dx,dy,width,height):
+    r=fitz.Rect(rect);dx=max(-r.x0,min(dx,width-r.x1));dy=max(-r.y0,min(dy,height-r.y1))
+    return fitz.Rect(r.x0+dx,r.y0+dy,r.x1+dx,r.y1+dy)
+
+
+def page_words(page,profile):
+    type3=any(f[2]=='Type3' for f in page.get_fonts())
+    if type3:
+        if profile=='waybill_evergreen':
+            from docmatch_app.carriers.evergreen.evergreen_form import value_words
+            words=value_words(page);method='Evergreen Type3'
+        elif profile=='waybill_msc':
+            from docmatch_app.carriers.msc.msc_form import value_words,is_msc_type3
+            if not is_msc_type3(page.parent[0]):raise ValueError('Template MSC Type3 tidak terverifikasi.')
+            words=value_words(page);method='MSC Type3'
+        elif profile=='waybill_gsl':
+            from docmatch_app.carriers.gsl.gsl_font_recovery import recover_page_words
+            words=recover_page_words(page.parent,page.number);method='GSL Type3'
+        else:raise ValueError('Font Type3 belum didukung untuk profil ini. Periksa manual.')
+        return words,method
+    words=[{'word':w[4],'rect':fitz.Rect(w[:4]),'page':page.number} for w in page.get_text('words')]
+    return words,'Native text'
+
+
+def line_text(words):
+    rows=[]
+    for w in sorted(words,key=lambda w:(fitz.Rect(w['rect']).y0,fitz.Rect(w['rect']).x0)):
+        r=fitz.Rect(w['rect']);cy=(r.y0+r.y1)/2
+        row=next((row for row in reversed(rows[-4:]) if abs(row[0]-cy)<=max(2,min(4,r.height*.35))),None)
+        if row is None:row=[cy,[]];rows.append(row)
+        row[1].append(w)
+    return '\n'.join(' '.join(w['word'] for w in sorted(row[1],key=lambda w:fitz.Rect(w['rect']).x0)) for row in rows)
+
+
+def test_field(doc,profile,regions,cache=None):
+    """Only read words centered within explicitly drawn regions, in region order.
+    Report missing regions/unknown glyphs; never infer from SI/PL or call production extraction.
+    """
+    cache={} if cache is None else cache
+    reports=[];seen=set();all_words=[];texts=[]
+    for region in regions:
+        n=region[0]
+        if not 0<=n<len(doc):
+            reports.append(dict(page=n,text='',status='missing_page',method='—',words=[]));continue
+        page=doc[n];rect=page_rect(region,page.rect.width,page.rect.height)
+        try:
+            if n not in cache:cache[n]=page_words(page,profile)
+            words,method=cache[n]
+        except (ValueError,RuntimeError) as exc:
+            reports.append(dict(page=n,text='',status='unsupported',method=str(exc),words=[]));continue
+        selected=[w for w in words if rect.contains((fitz.Rect(w['rect']).tl+fitz.Rect(w['rect']).br)*.5)]
+        text=line_text(selected)
+        bad=any('\ufffd' in w['word'] or any(ord(c)<32 for c in w['word']) or any(0xe000<=ord(c)<=0xf8ff for c in w['word']) for w in selected)
+        status='unknown_glyph' if bad else 'read' if text.strip() else 'empty'
+        reports.append(dict(page=n,text=text,status=status,method=method,words=selected))
+        unique=[]
+        for w in selected:
+            key=(n,w['word'],tuple(round(v,3) for v in w['rect']))
+            if key not in seen:seen.add(key);unique.append(w);all_words.append(w)
+        if unique:texts.append(line_text(unique))
+    return dict(text='\n'.join(texts),words=all_words,regions=reports,read=bool(reports) and all(r['status']=='read' for r in reports))

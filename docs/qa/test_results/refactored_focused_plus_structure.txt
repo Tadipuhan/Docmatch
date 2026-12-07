@@ -1,0 +1,21 @@
+..........ss.....................s...s............s..............s...... [ 25%]
+.s.................................s...........s............s........... [ 50%]
+......s.......................................s......................... [ 76%]
+.............................s......s.......................s.......     [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_template_ui_patcher_183753.py:99: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_ui_patcher_183753.py:123: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_custom_shipping_183752.py:129: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_custom_shipping_183752.py:181: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_foundation_183659.py:61: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_annotation_editor_183660.py:56: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_visual_field_183661.py:59: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_comparison_rules_183662.py:61: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_validation_183663.py:65: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_management_183664.py:86: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_functional_safety_18371.py:59: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_detection_18372.py:158: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_template_multi_validation_18374.py:131: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_compact_inspection_183751.py:71: could not import 'PySide6': No module named 'PySide6'
+SKIPPED [1] tests/test_launcher_183658.py:34: could not import 'PySide6': No module named 'PySide6'
+269 passed, 15 skipped in 24.31s

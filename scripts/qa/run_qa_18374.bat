@@ -1,0 +1,11 @@
+@echo off
+setlocal
+cd /d "%~dp0..\.."
+set "PY=python"
+if exist ".venv-build\Scripts\python.exe" set "PY=.venv-build\Scripts\python.exe"
+if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
+"%PY%" -m pytest -q -rs tests/test_template_multi_validation_18374.py tests/test_template_reusability_18373.py tests/test_template_detection_18372.py tests/test_functional_safety_18371.py tests/test_launcher_183658.py tests/test_template_foundation_183659.py tests/test_annotation_editor_183660.py tests/test_visual_field_183661.py tests/test_comparison_rules_183662.py tests/test_template_validation_183663.py tests/test_template_management_183664.py tests/test_full_integration_18370.py tests/test_stage1_selection_183613.py tests/test_matched_results_panel_18363.py tests/test_review_pdf_writer.py tests/test_auto_profile_183630.py tests/test_pl_si_ui_source_18360.py tests/test_responsive_workspace_18364.py
+set "RESULT=%ERRORLEVEL%"
+echo.
+echo Exit code: %RESULT%. Periksa juga jumlah skipped; GUI belum teruji jika PySide6 tidak tersedia.
+exit /b %RESULT%
