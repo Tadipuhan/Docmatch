@@ -1,0 +1,6595 @@
+{
+  "schema_version": 1,
+  "saved_at": "2026-12-02T07:40:54.976019+00:00",
+  "documents": {
+    "reference": {
+      "path": "C:\\Users\\tata.dico\\Downloads\\SI_26BY2MY1A.pdf",
+      "bytes": 263375,
+      "sha256": "aeb002ca9aa6b1459382f2281c305f5f418a87e1218ee2fc49320e7fff1045bb"
+    },
+    "examined": {
+      "path": "C:\\Users\\tata.dico\\Documents\\SWB\\EVG_SWB 26BX2MY2A (FINAL).pdf",
+      "bytes": 255628,
+      "sha256": "dec5defc02a2558d7b3f0098c5575294a58aa088910727545a908d532b193123"
+    },
+    "reference_mode": "pl_si",
+    "packing_list": {
+      "path": "C:\\Users\\tata.dico\\Downloads\\PL 26BY2MY1A.pdf",
+      "bytes": 95279,
+      "sha256": "0c241f3922da9baaf44112e77be633cbd329615a221a4457c110857b95641895"
+    }
+  },
+  "comparison": {
+    "waybill_mode": true,
+    "preset": "waybill_evergreen",
+    "reference_profile_selection": "auto",
+    "pl_si_metadata": {
+      "si": "C:\\Users\\tata.dico\\Downloads\\SI_26BY2MY1A.pdf",
+      "pl": "C:\\Users\\tata.dico\\Downloads\\PL 26BY2MY1A.pdf",
+      "pl_date": "October 28, 2026",
+      "invoice_pl": "26BY2MY1A",
+      "invoice_si": "26BY2MY1A",
+      "container": "EGSU6502276\nTXGU5746290",
+      "seal": "EMCHVA9955\nEMCHVA9855",
+      "conflicting_invoice": false,
+      "invoice_on_swb_forbidden": false,
+      "si_xls": null,
+      "extra_review": [
+        "HS Code: nilai SI/PL tidak tersedia",
+        "Net Weight: nilai SI/PL tidak tersedia"
+      ]
+    },
+    "reference_profile_detected": "pl_si",
+    "reference_field_map": {
+      "Notify Party": "SI:Notify Party",
+      "Voyage Number": "SI:Voyage Number",
+      "Shipper": "SI:Shipper",
+      "Cargo Description": "SI:Cargo Description",
+      "Port of Discharge": "SI:Port of Discharge",
+      "Port of Loading": "SI:Port of Loading",
+      "Weight & Measurement": "SI:Weight & Measurement",
+      "Container & Seal": "PL:Container & Seal",
+      "Vessel": "SI:Vessel",
+      "Consignee": "SI:Consignee"
+    },
+    "fields": [
+      "Cargo Description",
+      "Consignee",
+      "Container & Seal",
+      "HS Code",
+      "Invoice Number",
+      "Net Weight",
+      "Notify Party",
+      "Port of Discharge",
+      "Port of Loading",
+      "Shipper",
+      "Vessel",
+      "Voyage Number",
+      "Weight & Measurement"
+    ],
+    "diffs": [
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "PT. BRIDGESTONE TIRE INDONESIA\nKAWASAN INDUSTRI SURYACIPTA,\nJl. SURYA UTAMA KAV. 8-13,\nKEL. KUTAMEKAR, KEC. CIAMPEL,\nKAB. KARAWANG\nPROP. JAWA BARAT 41363\nTIN No. : 001.000.118.8-092.000\nON BEHALF OF BRIDGESTONE\nASIA PACIFIC PTE LTD",
+        "examined_text": "PT. BRIDGESTONE TIRE INDONESIA KAWASAN INDUSTRI SURYACIPTA, JL. SURYA UTAMA KAV. 8-13, KEL. KUTAMEKAR, KEC. CIAMPEL, KAB. KARAWANG PROP. JAWA BARAT 41363 *",
+        "detail": "Cross-carrier: Shipper (A) ↔ Shipper (B); Perubahan",
+        "apply": true,
+        "field": "Shipper"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "BRIDGESTONE TYRE SALES (MALAYSIA) SDN.BHD.\n9TH FLOOR, WEST WING & CENTRELINK,\nWISMA CONSPLANT 2, NO.7, JALAN SS16/1,\n47500 SUBANG JAYA,\nSELANGOR DARUL EHSAN, MALAYSIA",
+        "examined_text": "BRIDGESTONE TYRE SALES (MALAYSIA) SDN.BHD. 9TH FLOOR, WEST WING & CENTRELINK, WISMA CONSPLANT 2, NO.7, JALAN SS16/1, 47500 SUBANG **",
+        "detail": "Cross-carrier: Consignee (A) ↔ Consignee (B); Perubahan",
+        "apply": true,
+        "field": "Consignee"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "(1) BRIDGESTONE TYRE SALES (MALAYSIA) SDN.BHD.\nATTN: MR MICHAEL CHUNG\nTEL:603-56210270\nFAX:603-56210320\n(2) CEVA MALAYSIA (AIR & OCEAN) SDN BHD\nLOT 9A, JALAN TIANG U8/92\nSECTION U8, BUKIT JELUTONG\nIND. PARK\n40160 SHAH ALAM, SELANGOR, MALAYSIA\nTEL : +60 3 5036 8000 H/P: +6012 670 5171\nPIC : LEONARDO CHUA (LEO)",
+        "examined_text": "BRIDGESTONE TYRE SALES (MALAYSIA) SDN.BHD. ATTN: MR MICHAEL CHUNG TEL:603-56210270 FAX:603-56210320",
+        "detail": "Cross-carrier: Notify Party (A) ↔ Notify Party (B); Perubahan",
+        "apply": true,
+        "field": "Notify Party"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "EVER OCEAN",
+        "examined_text": "EVER ORIGIN",
+        "detail": "Cross-carrier: Vessel (A) ↔ Vessel (B); Perubahan",
+        "apply": true,
+        "field": "Vessel"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "0529-109N",
+        "examined_text": "0525-064N",
+        "detail": "Cross-carrier: Voyage Number (A) ↔ Voyage Number (B); Perubahan",
+        "apply": true,
+        "field": "Voyage Number"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "14,320.500 KGS / 141.000 M3",
+        "examined_text": "281.8930 CBM 32,165.299 KGS",
+        "detail": "Cross-carrier: Weight & Measurement (A) ↔ Weight & Measurement (B); Perubahan",
+        "apply": true,
+        "field": "Weight & Measurement"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "EGSU6502276 / EMCHVA9955\nTXGU5746290 / EMCHVA9855",
+        "examined_text": "EITU9702660/40H/EMCHVL7305/ EGSU6410626/40H/EMCHVL7385/ EGSU6096541/40H/EMCHVL6585/ EITU9515588/40H/EMCHVL7395/ 4 X 40H N/M, N/N",
+        "detail": "Cross-carrier: Container & Seal (A) ↔ Container & Seal (B); Perubahan",
+        "apply": true,
+        "field": "Container & Seal"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "1,500 PIECES\nBRIDGESTONE BRAND TIRES, MADE IN INDONESIA\nINVOICE NO. 26BY2MY1A\nFREIGHT PREPAID AT SINGAPORE",
+        "examined_text": "870 PCS 7540.275 KGS 71.5000 CBM 957 PCS 7908.324 KGS 71.4100 CBM 792 PCS 8786.568 KGS 71.4120 CBM 952 PCS 7930.132 KGS 67.5710 CBM BRIDGESTONE BRAND TIRES, MADE IN INDONESIA INVOICE NO. 26BX2MY2A FREIGHT PREPAID AT SINGAPORE * ON BEHALF OF THAI-MC COMPANY LIMITED",
+        "detail": "Cross-carrier: Cargo Description (A) ↔ Cargo Description (B); Perubahan",
+        "apply": true,
+        "field": "Cargo Description"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "26BY2MY1A",
+        "examined_text": "26BX2MY2A",
+        "detail": "Rujukan PL: Invoice Number; Perubahan",
+        "apply": true,
+        "field": "Invoice Number"
+      }
+    ],
+    "baseline_diffs": [
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "PT. BRIDGESTONE TIRE INDONESIA\nKAWASAN INDUSTRI SURYACIPTA,\nJl. SURYA UTAMA KAV. 8-13,\nKEL. KUTAMEKAR, KEC. CIAMPEL,\nKAB. KARAWANG\nPROP. JAWA BARAT 41363\nTIN No. : 001.000.118.8-092.000\nON BEHALF OF BRIDGESTONE\nASIA PACIFIC PTE LTD",
+        "examined_text": "PT. BRIDGESTONE TIRE INDONESIA KAWASAN INDUSTRI SURYACIPTA, JL. SURYA UTAMA KAV. 8-13, KEL. KUTAMEKAR, KEC. CIAMPEL, KAB. KARAWANG PROP. JAWA BARAT 41363 *",
+        "detail": "Cross-carrier: Shipper (A) ↔ Shipper (B); Perubahan",
+        "apply": false,
+        "field": "Shipper"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "BRIDGESTONE TYRE SALES (MALAYSIA) SDN.BHD.\n9TH FLOOR, WEST WING & CENTRELINK,\nWISMA CONSPLANT 2, NO.7, JALAN SS16/1,\n47500 SUBANG JAYA,\nSELANGOR DARUL EHSAN, MALAYSIA",
+        "examined_text": "BRIDGESTONE TYRE SALES (MALAYSIA) SDN.BHD. 9TH FLOOR, WEST WING & CENTRELINK, WISMA CONSPLANT 2, NO.7, JALAN SS16/1, 47500 SUBANG **",
+        "detail": "Cross-carrier: Consignee (A) ↔ Consignee (B); Perubahan",
+        "apply": false,
+        "field": "Consignee"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "(1) BRIDGESTONE TYRE SALES (MALAYSIA) SDN.BHD.\nATTN: MR MICHAEL CHUNG\nTEL:603-56210270\nFAX:603-56210320\n(2) CEVA MALAYSIA (AIR & OCEAN) SDN BHD\nLOT 9A, JALAN TIANG U8/92\nSECTION U8, BUKIT JELUTONG\nIND. PARK\n40160 SHAH ALAM, SELANGOR, MALAYSIA\nTEL : +60 3 5036 8000 H/P: +6012 670 5171\nPIC : LEONARDO CHUA (LEO)",
+        "examined_text": "BRIDGESTONE TYRE SALES (MALAYSIA) SDN.BHD. ATTN: MR MICHAEL CHUNG TEL:603-56210270 FAX:603-56210320",
+        "detail": "Cross-carrier: Notify Party (A) ↔ Notify Party (B); Perubahan",
+        "apply": false,
+        "field": "Notify Party"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "EVER OCEAN",
+        "examined_text": "EVER ORIGIN",
+        "detail": "Cross-carrier: Vessel (A) ↔ Vessel (B); Perubahan",
+        "apply": false,
+        "field": "Vessel"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "0529-109N",
+        "examined_text": "0525-064N",
+        "detail": "Cross-carrier: Voyage Number (A) ↔ Voyage Number (B); Perubahan",
+        "apply": false,
+        "field": "Voyage Number"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "14,320.500 KGS / 141.000 M3",
+        "examined_text": "281.8930 CBM 32,165.299 KGS",
+        "detail": "Cross-carrier: Weight & Measurement (A) ↔ Weight & Measurement (B); Perubahan",
+        "apply": false,
+        "field": "Weight & Measurement"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "EGSU6502276 / EMCHVA9955\nTXGU5746290 / EMCHVA9855",
+        "examined_text": "EITU9702660/40H/EMCHVL7305/ EGSU6410626/40H/EMCHVL7385/ EGSU6096541/40H/EMCHVL6585/ EITU9515588/40H/EMCHVL7395/ 4 X 40H N/M, N/N",
+        "detail": "Cross-carrier: Container & Seal (A) ↔ Container & Seal (B); Perubahan",
+        "apply": false,
+        "field": "Container & Seal"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "1,500 PIECES\nBRIDGESTONE BRAND TIRES, MADE IN INDONESIA\nINVOICE NO. 26BY2MY1A\nFREIGHT PREPAID AT SINGAPORE",
+        "examined_text": "870 PCS 7540.275 KGS 71.5000 CBM 957 PCS 7908.324 KGS 71.4100 CBM 792 PCS 8786.568 KGS 71.4120 CBM 952 PCS 7930.132 KGS 67.5710 CBM BRIDGESTONE BRAND TIRES, MADE IN INDONESIA INVOICE NO. 26BX2MY2A FREIGHT PREPAID AT SINGAPORE * ON BEHALF OF THAI-MC COMPANY LIMITED",
+        "detail": "Cross-carrier: Cargo Description (A) ↔ Cargo Description (B); Perubahan",
+        "apply": false,
+        "field": "Cargo Description"
+      },
+      {
+        "kind": "Perubahan",
+        "reference_index": null,
+        "examined_index": null,
+        "reference_text": "26BY2MY1A",
+        "examined_text": "26BX2MY2A",
+        "detail": "Rujukan PL: Invoice Number; Perubahan",
+        "apply": false,
+        "field": "Invoice Number"
+      }
+    ],
+    "ref_marks": [
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          219.09620666503906,
+          35.08457946777344,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          37.8885612487793,
+          219.09620666503906,
+          107.90191650390625,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          110.61976623535156,
+          219.09620666503906,
+          132.20944213867188,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          135.0229949951172,
+          219.09620666503906,
+          188.05935668945312,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          231.81556701660156,
+          69.29695892333984,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          71.8616943359375,
+          231.81556701660156,
+          116.90718078613281,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          119.61546325683594,
+          231.81556701660156,
+          183.51364135742188,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          244.296630859375,
+          30.969528198242188,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          33.67781066894531,
+          244.296630859375,
+          67.19158172607422,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          69.3735122680664,
+          244.296630859375,
+          103.55717468261719,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          105.93051147460938,
+          244.296630859375,
+          128.2953643798828,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          131.003662109375,
+          244.296630859375,
+          152.88999938964844,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          256.89447021484375,
+          41.97490310668945,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          44.87458038330078,
+          256.89447021484375,
+          108.29427337646484,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          111.00254821777344,
+          256.89447021484375,
+          133.6544952392578,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          136.45848083496094,
+          256.89447021484375,
+          181.7910614013672,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          269.6185302734375,
+          43.314693450927734,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          46.11867141723633,
+          269.6185302734375,
+          102.93514251708984,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          282.0948791503906,
+          50.01361846923828,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          52.91329574584961,
+          282.0948791503906,
+          80.68512725830078,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          83.15415954589844,
+          282.0948791503906,
+          115.8832015991211,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          118.4670639038086,
+          282.0948791503906,
+          144.84165954589844,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          294.69744873046875,
+          35.706626892089844,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          38.36705780029297,
+          294.69744873046875,
+          53.650177001953125,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          56.54985809326172,
+          294.69744873046875,
+          59.73663330078125,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          62.38749694824219,
+          294.69744873046875,
+          161.3019256591797,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          307.173828125,
+          34.7496337890625,
+          317.8538513183594
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          37.41006851196289,
+          307.173828125,
+          75.68964385986328,
+          317.8538513183594
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          78.36920928955078,
+          307.173828125,
+          91.7670669555664,
+          317.8538513183594
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          94.54232788085938,
+          307.173828125,
+          164.5556640625,
+          317.8538513183594
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          319.8984069824219,
+          42.88404846191406,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          45.161685943603516,
+          319.8984069824219,
+          83.07760620117188,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          85.83373260498047,
+          319.8984069824219,
+          104.26535034179688,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          107.07889556884766,
+          319.8984069824219,
+          125.47222900390625,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          143.49964904785156,
+          376.9696044921875,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          379.5918273925781,
+          143.49964904785156,
+          404.9137878417969,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          407.53594970703125,
+          143.49964904785156,
+          439.0783386230469,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          441.7005310058594,
+          143.49964904785156,
+          497.1389465332031,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          499.8855285644531,
+          143.49964904785156,
+          545.88818359375,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9534606933594,
+          156.21900939941406,
+          324.8683166503906,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          327.4330749511719,
+          156.21900939941406,
+          363.76995849609375,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          366.4782409667969,
+          156.21900939941406,
+          394.0395812988281,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          396.6234436035156,
+          156.21900939941406,
+          422.7205505371094,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          425.6202087402344,
+          156.21900939941406,
+          432.5296630859375,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          435.19012451171875,
+          156.21900939941406,
+          499.18414306640625,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          168.81687927246094,
+          339.99151611328125,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          342.3648986816406,
+          168.81687927246094,
+          401.31549072265625,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          403.89935302734375,
+          168.81687927246094,
+          412.00506591796875,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          414.71337890625,
+          168.81687927246094,
+          439.6620788574219,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          442.5617980957031,
+          168.81687927246094,
+          473.68310546875,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          476.4392395019531,
+          168.81687927246094,
+          510.3836364746094,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          181.2979278564453,
+          333.4266662597656,
+          191.97792053222656
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          335.953125,
+          181.2979278564453,
+          377.0749816894531,
+          191.97792053222656
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          379.87896728515625,
+          181.2979278564453,
+          407.31585693359375,
+          191.97792053222656
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          194.0172882080078,
+          360.7582702636719,
+          204.69728088378906
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          363.514404296875,
+          194.0172882080078,
+          396.4348449707031,
+          204.69728088378906
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          399.1144104003906,
+          194.0172882080078,
+          434.8771057128906,
+          204.69728088378906
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          437.6811218261719,
+          194.0172882080078,
+          486.8895568847656,
+          204.69728088378906
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          292.5434875488281,
+          219.09620666503906,
+          304.2474365234375,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9939880371094,
+          219.09620666503906,
+          376.91168212890625,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          379.5338439941406,
+          219.09620666503906,
+          404.8558044433594,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          407.4779968261719,
+          219.09620666503906,
+          439.1160888671875,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          441.73828125,
+          219.09620666503906,
+          497.0810546875,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          499.92327880859375,
+          219.09620666503906,
+          545.9258422851562,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9940185546875,
+          231.81556701660156,
+          334.9668273925781,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          337.80908203125,
+          231.81556701660156,
+          352.75726318359375,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          355.3219909667969,
+          231.81556701660156,
+          398.57794189453125,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          401.25750732421875,
+          231.81556701660156,
+          436.1589050292969,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9940185546875,
+          244.296630859375,
+          389.54412841796875,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9940185546875,
+          256.89447021484375,
+          390.4054260253906,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          292.5434875488281,
+          269.6185302734375,
+          304.2474365234375,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9939880371094,
+          269.6185302734375,
+          333.4260559082031,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          335.7994079589844,
+          269.6185302734375,
+          385.0078125,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          387.47686767578125,
+          269.6185302734375,
+          406.82720947265625,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          409.3919372558594,
+          269.6185302734375,
+          416.3013916015625,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          418.9618225097656,
+          269.6185302734375,
+          456.3131408691406,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          459.1554260253906,
+          269.6185302734375,
+          479.1756286621094,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          481.9317626953125,
+          269.6185302734375,
+          502.5262145996094,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.99395751953125,
+          282.0948791503906,
+          326.1337890625,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          328.7176513671875,
+          282.0948791503906,
+          343.0437927246094,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          345.8478088378906,
+          282.0948791503906,
+          377.0647888183594,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          379.6295471191406,
+          282.0948791503906,
+          409.0761413574219,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          411.975830078125,
+          282.0948791503906,
+          437.39349365234375,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9939880371094,
+          294.69744873046875,
+          349.4078063964844,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          352.0682373046875,
+          294.69744873046875,
+          366.87286376953125,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          369.5811767578125,
+          294.69744873046875,
+          398.6736755371094,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          401.3532409667969,
+          294.69744873046875,
+          453.1933898925781,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          307.41619873046875,
+          326.06732177734375,
+          318.0962219238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          328.7756652832031,
+          307.41619873046875,
+          355.4947814941406,
+          318.0962219238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9939880371094,
+          319.8984069824219,
+          333.3686828613281,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          335.9908752441406,
+          319.8984069824219,
+          362.71002197265625,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          365.5618591308594,
+          319.8984069824219,
+          395.1997985839844,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          397.9081115722656,
+          319.8984069824219,
+          454.4374694824219,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          457.2414855957031,
+          319.8984069824219,
+          506.44989013671875,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          332.49456787109375,
+          324.75628662109375,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          327.43585205078125,
+          332.49456787109375,
+          330.62261962890625,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          333.36920166015625,
+          332.49456787109375,
+          349.6954345703125,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          352.317626953125,
+          332.49456787109375,
+          357.63848876953125,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          360.3563537597656,
+          332.49456787109375,
+          381.6589660644531,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          384.3768310546875,
+          332.49456787109375,
+          405.48809814453125,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          408.2059631347656,
+          332.49456787109375,
+          427.27874755859375,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          429.92962646484375,
+          332.49456787109375,
+          456.87847900390625,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          459.5963439941406,
+          332.49456787109375,
+          475.635498046875,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          478.3533630371094,
+          332.49456787109375,
+          499.4644775390625,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          345.21624755859375,
+          322.8614501953125,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          325.42620849609375,
+          345.21624755859375,
+          328.61297607421875,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          331.4552307128906,
+          345.21624755859375,
+          385.6878967285156,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          388.58758544921875,
+          345.21624755859375,
+          415.9765930175781,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          418.4456481933594,
+          345.21624755859375,
+          444.5044860839844,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 4,
+        "page": 0,
+        "rect": [
+          400.874755859375,
+          357.6955261230469,
+          426.8283386230469,
+          368.37554931640625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 4,
+        "page": 0,
+        "rect": [
+          429.39306640625,
+          357.6955261230469,
+          463.57672119140625,
+          368.37554931640625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 5,
+        "page": 0,
+        "rect": [
+          466.4285583496094,
+          357.6955261230469,
+          513.5314331054688,
+          368.37554931640625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 1,
+        "rect": [
+          476.039794921875,
+          147.41796875,
+          529.8042602539062,
+          155.4190216064453
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 1,
+        "rect": [
+          476.039794921875,
+          159.65802001953125,
+          528.4842529296875,
+          167.65907287597656
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 2,
+        "rect": [
+          476.0400085449219,
+          147.417724609375,
+          529.444580078125,
+          155.4187774658203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 2,
+        "rect": [
+          476.0400085449219,
+          159.65777587890625,
+          528.4844970703125,
+          167.65882873535156
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          89.9207534790039,
+          508.77301025390625,
+          113.90292358398438,
+          519.4530029296875
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          125.52079010009766,
+          508.77301025390625,
+          160.41261291503906,
+          519.4530029296875
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          125.52075958251953,
+          521.6144409179688,
+          195.5341033935547,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          198.15625,
+          521.6144409179688,
+          232.24423217773438,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          235.00035095214844,
+          521.6144409179688,
+          265.5953369140625,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          268.30364990234375,
+          521.6144409179688,
+          296.30511474609375,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          298.9272766113281,
+          521.6144409179688,
+          308.4206237792969,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          311.0810546875,
+          521.6144409179688,
+          364.308837890625,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          125.52075958251953,
+          534.2105712890625,
+          164.9104461669922,
+          544.8905639648438
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          167.4368896484375,
+          534.2105712890625,
+          184.44259643554688,
+          544.8905639648438
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          190.69175720214844,
+          534.2105712890625,
+          246.40765380859375,
+          544.8905639648438
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          125.52075958251953,
+          546.6927490234375,
+          167.43690490722656,
+          557.3727416992188
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          169.92507934570312,
+          546.6927490234375,
+          212.14744567871094,
+          557.3727416992188
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          214.71217346191406,
+          546.6927490234375,
+          227.1530303955078,
+          557.3727416992188
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          229.83261108398438,
+          546.6927490234375,
+          286.9266052246094,
+          557.3727416992188
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          139.9993438720703,
+          584.4899291992188,
+          188.0018768310547,
+          595.169921875
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          190.67828369140625,
+          584.4899291992188,
+          211.40667724609375,
+          595.169921875
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          153.39720153808594,
+          597.2145385742188,
+          187.8105010986328,
+          607.89453125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          190.71974182128906,
+          597.2145385742188,
+          204.07933044433594,
+          607.89453125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 9,
+        "page": 1,
+        "rect": [
+          476.039794921875,
+          123.29803466796875,
+          522.731201171875,
+          131.29908752441406
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      }
+    ],
+    "exam_marks": [
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          73.19720458984375,
+          39.80000305175781,
+          84.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          46.400001525878906,
+          73.19720458984375,
+          118.99998474121094,
+          84.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          125.59998321533203,
+          73.19720458984375,
+          152.0,
+          84.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          158.60000610351562,
+          73.19720458984375,
+          218.00006103515625,
+          84.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          82.04119873046875,
+          66.19999694824219,
+          93.04119873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          72.79999542236328,
+          82.04119873046875,
+          125.59998321533203,
+          93.04119873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          82.04119873046875,
+          204.800048828125,
+          93.04119873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          90.88519287109375,
+          39.80000305175781,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          46.400001525878906,
+          90.88519287109375,
+          79.39999389648438,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          85.99999237060547,
+          90.88519287109375,
+          118.99998474121094,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          125.59998321533203,
+          90.88519287109375,
+          152.0,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          158.60000610351562,
+          90.88519287109375,
+          191.60003662109375,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          99.72930908203125,
+          46.400001525878906,
+          110.72930908203125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          53.0,
+          99.72930908203125,
+          118.99998474121094,
+          110.72930908203125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          125.59998321533203,
+          99.72930908203125,
+          152.0,
+          110.72930908203125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          158.60000610351562,
+          99.72930908203125,
+          211.40005493164062,
+          110.72930908203125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          108.57330322265625,
+          46.400001525878906,
+          119.57330322265625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          53.0,
+          108.57330322265625,
+          105.79998779296875,
+          119.57330322265625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          117.41729736328125,
+          53.0,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          59.599998474121094,
+          117.41729736328125,
+          85.99999237060547,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          92.59999084472656,
+          117.41729736328125,
+          125.59998321533203,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          117.41729736328125,
+          165.20001220703125,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          171.80001831054688,
+          117.41729736328125,
+          178.4000244140625,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          144.19732666015625,
+          92.59999084472656,
+          155.19732666015625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          99.19998931884766,
+          144.19732666015625,
+          125.59998321533203,
+          155.19732666015625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          144.19732666015625,
+          165.20001220703125,
+          155.19732666015625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          171.80001831054688,
+          144.19732666015625,
+          237.80007934570312,
+          155.19732666015625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          153.04132080078125,
+          72.79999542236328,
+          164.04132080078125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          161.88531494140625,
+          39.80000305175781,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          46.400001525878906,
+          161.88531494140625,
+          85.99999237060547,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          92.59999084472656,
+          161.88531494140625,
+          118.99998474121094,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          125.59998321533203,
+          161.88531494140625,
+          152.0,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          158.60000610351562,
+          161.88531494140625,
+          165.20001220703125,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          171.80001831054688,
+          161.88531494140625,
+          244.40008544921875,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          170.72943115234375,
+          53.0,
+          181.72943115234375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          179.57342529296875,
+          79.39999389648438,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          85.99999237060547,
+          179.57342529296875,
+          99.19998931884766,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          105.79998779296875,
+          179.57342529296875,
+          138.79998779296875,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          145.39999389648438,
+          179.57342529296875,
+          178.4000244140625,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          185.00003051757812,
+          179.57342529296875,
+          231.2000732421875,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          188.41741943359375,
+          53.0,
+          199.41741943359375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          59.599998474121094,
+          188.41741943359375,
+          99.19998931884766,
+          199.41741943359375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          105.79998779296875,
+          188.41741943359375,
+          118.99998474121094,
+          199.41741943359375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          207.19744873046875,
+          92.59999084472656,
+          218.19744873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          99.19998931884766,
+          207.19744873046875,
+          125.59998321533203,
+          218.19744873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          207.19744873046875,
+          165.20001220703125,
+          218.19744873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          171.80001831054688,
+          207.19744873046875,
+          237.80007934570312,
+          218.19744873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          216.04144287109375,
+          72.79999542236328,
+          227.04144287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          224.88543701171875,
+          53.0,
+          235.88543701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          59.599998474121094,
+          224.88543701171875,
+          72.79999542236328,
+          235.88543701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          79.39999389648438,
+          224.88543701171875,
+          125.59998321533203,
+          235.88543701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          224.88543701171875,
+          165.20001220703125,
+          235.88543701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          233.72955322265625,
+          125.59998321533203,
+          244.72955322265625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          242.57354736328125,
+          125.59998321533203,
+          253.57354736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 4,
+        "page": 0,
+        "rect": [
+          20.0,
+          312.19769287109375,
+          46.400001525878906,
+          323.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 4,
+        "page": 0,
+        "rect": [
+          53.0,
+          312.19769287109375,
+          92.59999084472656,
+          323.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 5,
+        "page": 0,
+        "rect": [
+          99.19998931884766,
+          312.19769287109375,
+          158.60000610351562,
+          323.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          403.19720458984375,
+          198.20004272460938,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          412.69720458984375,
+          198.20004272460938,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          422.19720458984375,
+          198.20004272460938,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          431.69720458984375,
+          198.20004272460938,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          152.0,
+          441.19720458984375,
+          158.60000610351562,
+          452.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          165.20001220703125,
+          441.19720458984375,
+          171.80001831054688,
+          452.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          178.4000244140625,
+          441.19720458984375,
+          198.20004272460938,
+          452.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          450.69720458984375,
+          46.400001525878906,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          53.0,
+          450.69720458984375,
+          72.79999542236328,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          218.00006103515625,
+          403.19720458984375,
+          237.80007934570312,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          244.40008544921875,
+          403.19720458984375,
+          264.2001037597656,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          297.20013427734375,
+          403.19720458984375,
+          350.00018310546875,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          356.6001892089844,
+          403.19720458984375,
+          376.40020751953125,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          383.0002136230469,
+          403.19720458984375,
+          429.20025634765625,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          435.8002624511719,
+          403.19720458984375,
+          455.60028076171875,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          218.00006103515625,
+          412.69720458984375,
+          237.80007934570312,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          244.40008544921875,
+          412.69720458984375,
+          264.2001037597656,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          297.20013427734375,
+          412.69720458984375,
+          350.00018310546875,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          356.6001892089844,
+          412.69720458984375,
+          376.40020751953125,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          383.0002136230469,
+          412.69720458984375,
+          429.20025634765625,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          435.8002624511719,
+          412.69720458984375,
+          455.60028076171875,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          218.00006103515625,
+          422.19720458984375,
+          237.80007934570312,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          244.40008544921875,
+          422.19720458984375,
+          264.2001037597656,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          297.20013427734375,
+          422.19720458984375,
+          350.00018310546875,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          356.6001892089844,
+          422.19720458984375,
+          376.40020751953125,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          383.0002136230469,
+          422.19720458984375,
+          429.20025634765625,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          435.8002624511719,
+          422.19720458984375,
+          455.60028076171875,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          218.00006103515625,
+          431.69720458984375,
+          237.80007934570312,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          244.40008544921875,
+          431.69720458984375,
+          264.2001037597656,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          297.20013427734375,
+          431.69720458984375,
+          350.00018310546875,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          356.6001892089844,
+          431.69720458984375,
+          376.40020751953125,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          383.0002136230469,
+          431.69720458984375,
+          429.20025634765625,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          435.8002624511719,
+          431.69720458984375,
+          455.60028076171875,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          450.69720458984375,
+          282.6000671386719,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          289.2000732421875,
+          450.69720458984375,
+          322.2001037597656,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          328.80010986328125,
+          450.69720458984375,
+          368.400146484375,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          460.19720458984375,
+          236.4000244140625,
+          471.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          243.00003051757812,
+          460.19720458984375,
+          256.2000427246094,
+          471.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          460.19720458984375,
+          322.2001037597656,
+          471.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          469.69720458984375,
+          256.2000427246094,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          469.69720458984375,
+          282.6000671386719,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          289.2000732421875,
+          469.69720458984375,
+          348.6001281738281,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          479.19720458984375,
+          256.2000427246094,
+          490.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          479.19720458984375,
+          309.0000915527344,
+          490.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          315.60009765625,
+          479.19720458984375,
+          328.80010986328125,
+          490.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          335.4001159667969,
+          479.19720458984375,
+          394.8001708984375,
+          490.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          488.69720458984375,
+          216.60000610351562,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          223.20001220703125,
+          488.69720458984375,
+          236.4000244140625,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          243.00003051757812,
+          488.69720458984375,
+          282.6000671386719,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          289.2000732421875,
+          488.69720458984375,
+          302.40008544921875,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          309.0000915527344,
+          488.69720458984375,
+          355.20013427734375,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          498.19720458984375,
+          256.2000427246094,
+          509.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          498.19720458984375,
+          309.0000915527344,
+          509.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          496.2000427246094,
+          376.19769287109375,
+          548.9999389648438,
+          387.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          555.5999145507812,
+          376.19769287109375,
+          575.3998413085938,
+          387.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          483.0000305175781,
+          385.04168701171875,
+          548.9999389648438,
+          396.04168701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          555.5999145507812,
+          385.04168701171875,
+          575.3998413085938,
+          396.04168701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 9,
+        "page": 0,
+        "rect": [
+          210.0,
+          469.69720458984375,
+          256.2000427246094,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 9,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          469.69720458984375,
+          282.6000671386719,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 9,
+        "page": 0,
+        "rect": [
+          289.2000732421875,
+          469.69720458984375,
+          348.6001281738281,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      }
+    ],
+    "ref_match_marks": [
+      {
+        "field": "Port of Loading",
+        "page": 0,
+        "rect": [
+          125.54879760742188,
+          357.6955261230469,
+          172.6039581298828,
+          368.37554931640625
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Loading",
+        "page": 0,
+        "rect": [
+          175.31224060058594,
+          357.6955261230469,
+          228.5399932861328,
+          368.37554931640625
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Discharge",
+        "page": 0,
+        "rect": [
+          125.52075958251953,
+          383.01336669921875,
+          152.12506103515625,
+          393.6933898925781
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Discharge",
+        "page": 0,
+        "rect": [
+          154.7089385986328,
+          383.01336669921875,
+          188.1748504638672,
+          393.6933898925781
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Discharge",
+        "page": 0,
+        "rect": [
+          191.0745391845703,
+          383.01336669921875,
+          193.72540283203125,
+          393.6933898925781
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Discharge",
+        "page": 0,
+        "rect": [
+          196.43368530273438,
+          383.01336669921875,
+          245.73779296875,
+          393.6933898925781
+        ],
+        "kind": "Sama"
+      }
+    ],
+    "exam_match_marks": [
+      {
+        "field": "Port of Loading",
+        "page": 0,
+        "rect": [
+          187.0,
+          312.19769287109375,
+          239.800048828125,
+          323.19769287109375
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Loading",
+        "page": 0,
+        "rect": [
+          246.40005493164062,
+          312.19769287109375,
+          305.80010986328125,
+          323.19769287109375
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Discharge",
+        "page": 0,
+        "rect": [
+          20.0,
+          335.19769287109375,
+          46.400001525878906,
+          346.19769287109375
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Discharge",
+        "page": 0,
+        "rect": [
+          53.0,
+          335.19769287109375,
+          92.59999084472656,
+          346.19769287109375
+        ],
+        "kind": "Sama"
+      },
+      {
+        "field": "Port of Discharge",
+        "page": 0,
+        "rect": [
+          99.19998931884766,
+          335.19769287109375,
+          152.0,
+          346.19769287109375
+        ],
+        "kind": "Sama"
+      }
+    ],
+    "matched_fields": [
+      "Port of Discharge",
+      "Port of Loading"
+    ],
+    "verified_matches": [
+      {
+        "field": "Port of Loading",
+        "reference_text": "JAKARTA, INDONESIA",
+        "examined_text": "JAKARTA, INDONESIA",
+        "ref_page": 0,
+        "exam_page": 0
+      },
+      {
+        "field": "Port of Discharge",
+        "reference_text": "PORT KLANG , MALAYSIA",
+        "examined_text": "PORT KLANG, MALAYSIA",
+        "ref_page": 0,
+        "exam_page": 0
+      }
+    ],
+    "baseline_ref_marks": [
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          219.09620666503906,
+          35.08457946777344,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          37.8885612487793,
+          219.09620666503906,
+          107.90191650390625,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          110.61976623535156,
+          219.09620666503906,
+          132.20944213867188,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          135.0229949951172,
+          219.09620666503906,
+          188.05935668945312,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          231.81556701660156,
+          69.29695892333984,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          71.8616943359375,
+          231.81556701660156,
+          116.90718078613281,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          119.61546325683594,
+          231.81556701660156,
+          183.51364135742188,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          244.296630859375,
+          30.969528198242188,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          33.67781066894531,
+          244.296630859375,
+          67.19158172607422,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          69.3735122680664,
+          244.296630859375,
+          103.55717468261719,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          105.93051147460938,
+          244.296630859375,
+          128.2953643798828,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          131.003662109375,
+          244.296630859375,
+          152.88999938964844,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          256.89447021484375,
+          41.97490310668945,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          44.87458038330078,
+          256.89447021484375,
+          108.29427337646484,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          111.00254821777344,
+          256.89447021484375,
+          133.6544952392578,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          136.45848083496094,
+          256.89447021484375,
+          181.7910614013672,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          269.6185302734375,
+          43.314693450927734,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          46.11867141723633,
+          269.6185302734375,
+          102.93514251708984,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          282.0948791503906,
+          50.01361846923828,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          52.91329574584961,
+          282.0948791503906,
+          80.68512725830078,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          83.15415954589844,
+          282.0948791503906,
+          115.8832015991211,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          118.4670639038086,
+          282.0948791503906,
+          144.84165954589844,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          294.69744873046875,
+          35.706626892089844,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          38.36705780029297,
+          294.69744873046875,
+          53.650177001953125,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          56.54985809326172,
+          294.69744873046875,
+          59.73663330078125,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          62.38749694824219,
+          294.69744873046875,
+          161.3019256591797,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          307.173828125,
+          34.7496337890625,
+          317.8538513183594
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          37.41006851196289,
+          307.173828125,
+          75.68964385986328,
+          317.8538513183594
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          78.36920928955078,
+          307.173828125,
+          91.7670669555664,
+          317.8538513183594
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          94.54232788085938,
+          307.173828125,
+          164.5556640625,
+          317.8538513183594
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.27995491027832,
+          319.8984069824219,
+          42.88404846191406,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          45.161685943603516,
+          319.8984069824219,
+          83.07760620117188,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          85.83373260498047,
+          319.8984069824219,
+          104.26535034179688,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          107.07889556884766,
+          319.8984069824219,
+          125.47222900390625,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          143.49964904785156,
+          376.9696044921875,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          379.5918273925781,
+          143.49964904785156,
+          404.9137878417969,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          407.53594970703125,
+          143.49964904785156,
+          439.0783386230469,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          441.7005310058594,
+          143.49964904785156,
+          497.1389465332031,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          499.8855285644531,
+          143.49964904785156,
+          545.88818359375,
+          154.1796417236328
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9534606933594,
+          156.21900939941406,
+          324.8683166503906,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          327.4330749511719,
+          156.21900939941406,
+          363.76995849609375,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          366.4782409667969,
+          156.21900939941406,
+          394.0395812988281,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          396.6234436035156,
+          156.21900939941406,
+          422.7205505371094,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          425.6202087402344,
+          156.21900939941406,
+          432.5296630859375,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          435.19012451171875,
+          156.21900939941406,
+          499.18414306640625,
+          166.8990020751953
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          168.81687927246094,
+          339.99151611328125,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          342.3648986816406,
+          168.81687927246094,
+          401.31549072265625,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          403.89935302734375,
+          168.81687927246094,
+          412.00506591796875,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          414.71337890625,
+          168.81687927246094,
+          439.6620788574219,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          442.5617980957031,
+          168.81687927246094,
+          473.68310546875,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          476.4392395019531,
+          168.81687927246094,
+          510.3836364746094,
+          179.4968719482422
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          181.2979278564453,
+          333.4266662597656,
+          191.97792053222656
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          335.953125,
+          181.2979278564453,
+          377.0749816894531,
+          191.97792053222656
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          379.87896728515625,
+          181.2979278564453,
+          407.31585693359375,
+          191.97792053222656
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          194.0172882080078,
+          360.7582702636719,
+          204.69728088378906
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          363.514404296875,
+          194.0172882080078,
+          396.4348449707031,
+          204.69728088378906
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          399.1144104003906,
+          194.0172882080078,
+          434.8771057128906,
+          204.69728088378906
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          437.6811218261719,
+          194.0172882080078,
+          486.8895568847656,
+          204.69728088378906
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          292.5434875488281,
+          219.09620666503906,
+          304.2474365234375,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9939880371094,
+          219.09620666503906,
+          376.91168212890625,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          379.5338439941406,
+          219.09620666503906,
+          404.8558044433594,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          407.4779968261719,
+          219.09620666503906,
+          439.1160888671875,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          441.73828125,
+          219.09620666503906,
+          497.0810546875,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          499.92327880859375,
+          219.09620666503906,
+          545.9258422851562,
+          229.7761993408203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9940185546875,
+          231.81556701660156,
+          334.9668273925781,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          337.80908203125,
+          231.81556701660156,
+          352.75726318359375,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          355.3219909667969,
+          231.81556701660156,
+          398.57794189453125,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          401.25750732421875,
+          231.81556701660156,
+          436.1589050292969,
+          242.4955596923828
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9940185546875,
+          244.296630859375,
+          389.54412841796875,
+          254.97662353515625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9940185546875,
+          256.89447021484375,
+          390.4054260253906,
+          267.5744934082031
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          292.5434875488281,
+          269.6185302734375,
+          304.2474365234375,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9939880371094,
+          269.6185302734375,
+          333.4260559082031,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          335.7994079589844,
+          269.6185302734375,
+          385.0078125,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          387.47686767578125,
+          269.6185302734375,
+          406.82720947265625,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          409.3919372558594,
+          269.6185302734375,
+          416.3013916015625,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          418.9618225097656,
+          269.6185302734375,
+          456.3131408691406,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          459.1554260253906,
+          269.6185302734375,
+          479.1756286621094,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          481.9317626953125,
+          269.6185302734375,
+          502.5262145996094,
+          280.2985534667969
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.99395751953125,
+          282.0948791503906,
+          326.1337890625,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          328.7176513671875,
+          282.0948791503906,
+          343.0437927246094,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          345.8478088378906,
+          282.0948791503906,
+          377.0647888183594,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          379.6295471191406,
+          282.0948791503906,
+          409.0761413574219,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          411.975830078125,
+          282.0948791503906,
+          437.39349365234375,
+          292.77490234375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9939880371094,
+          294.69744873046875,
+          349.4078063964844,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          352.0682373046875,
+          294.69744873046875,
+          366.87286376953125,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          369.5811767578125,
+          294.69744873046875,
+          398.6736755371094,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          401.3532409667969,
+          294.69744873046875,
+          453.1933898925781,
+          305.3774719238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          307.41619873046875,
+          326.06732177734375,
+          318.0962219238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          328.7756652832031,
+          307.41619873046875,
+          355.4947814941406,
+          318.0962219238281
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9939880371094,
+          319.8984069824219,
+          333.3686828613281,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          335.9908752441406,
+          319.8984069824219,
+          362.71002197265625,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          365.5618591308594,
+          319.8984069824219,
+          395.1997985839844,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          397.9081115722656,
+          319.8984069824219,
+          454.4374694824219,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          457.2414855957031,
+          319.8984069824219,
+          506.44989013671875,
+          330.57843017578125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          332.49456787109375,
+          324.75628662109375,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          327.43585205078125,
+          332.49456787109375,
+          330.62261962890625,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          333.36920166015625,
+          332.49456787109375,
+          349.6954345703125,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          352.317626953125,
+          332.49456787109375,
+          357.63848876953125,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          360.3563537597656,
+          332.49456787109375,
+          381.6589660644531,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          384.3768310546875,
+          332.49456787109375,
+          405.48809814453125,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          408.2059631347656,
+          332.49456787109375,
+          427.27874755859375,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          429.92962646484375,
+          332.49456787109375,
+          456.87847900390625,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          459.5963439941406,
+          332.49456787109375,
+          475.635498046875,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          478.3533630371094,
+          332.49456787109375,
+          499.4644775390625,
+          343.1745910644531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          306.9562683105469,
+          345.21624755859375,
+          322.8614501953125,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          325.42620849609375,
+          345.21624755859375,
+          328.61297607421875,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          331.4552307128906,
+          345.21624755859375,
+          385.6878967285156,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          388.58758544921875,
+          345.21624755859375,
+          415.9765930175781,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          418.4456481933594,
+          345.21624755859375,
+          444.5044860839844,
+          355.8962707519531
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 4,
+        "page": 0,
+        "rect": [
+          400.874755859375,
+          357.6955261230469,
+          426.8283386230469,
+          368.37554931640625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 4,
+        "page": 0,
+        "rect": [
+          429.39306640625,
+          357.6955261230469,
+          463.57672119140625,
+          368.37554931640625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 5,
+        "page": 0,
+        "rect": [
+          466.4285583496094,
+          357.6955261230469,
+          513.5314331054688,
+          368.37554931640625
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 1,
+        "rect": [
+          476.039794921875,
+          147.41796875,
+          529.8042602539062,
+          155.4190216064453
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 1,
+        "rect": [
+          476.039794921875,
+          159.65802001953125,
+          528.4842529296875,
+          167.65907287597656
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 2,
+        "rect": [
+          476.0400085449219,
+          147.417724609375,
+          529.444580078125,
+          155.4187774658203
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 2,
+        "rect": [
+          476.0400085449219,
+          159.65777587890625,
+          528.4844970703125,
+          167.65882873535156
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          89.9207534790039,
+          508.77301025390625,
+          113.90292358398438,
+          519.4530029296875
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          125.52079010009766,
+          508.77301025390625,
+          160.41261291503906,
+          519.4530029296875
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          125.52075958251953,
+          521.6144409179688,
+          195.5341033935547,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          198.15625,
+          521.6144409179688,
+          232.24423217773438,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          235.00035095214844,
+          521.6144409179688,
+          265.5953369140625,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          268.30364990234375,
+          521.6144409179688,
+          296.30511474609375,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          298.9272766113281,
+          521.6144409179688,
+          308.4206237792969,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          311.0810546875,
+          521.6144409179688,
+          364.308837890625,
+          532.29443359375
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          125.52075958251953,
+          534.2105712890625,
+          164.9104461669922,
+          544.8905639648438
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          167.4368896484375,
+          534.2105712890625,
+          184.44259643554688,
+          544.8905639648438
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          190.69175720214844,
+          534.2105712890625,
+          246.40765380859375,
+          544.8905639648438
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          125.52075958251953,
+          546.6927490234375,
+          167.43690490722656,
+          557.3727416992188
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          169.92507934570312,
+          546.6927490234375,
+          212.14744567871094,
+          557.3727416992188
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          214.71217346191406,
+          546.6927490234375,
+          227.1530303955078,
+          557.3727416992188
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          229.83261108398438,
+          546.6927490234375,
+          286.9266052246094,
+          557.3727416992188
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          139.9993438720703,
+          584.4899291992188,
+          188.0018768310547,
+          595.169921875
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          190.67828369140625,
+          584.4899291992188,
+          211.40667724609375,
+          595.169921875
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          153.39720153808594,
+          597.2145385742188,
+          187.8105010986328,
+          607.89453125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          190.71974182128906,
+          597.2145385742188,
+          204.07933044433594,
+          607.89453125
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 9,
+        "page": 1,
+        "rect": [
+          476.039794921875,
+          123.29803466796875,
+          522.731201171875,
+          131.29908752441406
+        ],
+        "side": "ref",
+        "kind": "Perubahan"
+      }
+    ],
+    "baseline_exam_marks": [
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          73.19720458984375,
+          39.80000305175781,
+          84.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          46.400001525878906,
+          73.19720458984375,
+          118.99998474121094,
+          84.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          125.59998321533203,
+          73.19720458984375,
+          152.0,
+          84.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          158.60000610351562,
+          73.19720458984375,
+          218.00006103515625,
+          84.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          82.04119873046875,
+          66.19999694824219,
+          93.04119873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          72.79999542236328,
+          82.04119873046875,
+          125.59998321533203,
+          93.04119873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          82.04119873046875,
+          204.800048828125,
+          93.04119873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          90.88519287109375,
+          39.80000305175781,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          46.400001525878906,
+          90.88519287109375,
+          79.39999389648438,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          85.99999237060547,
+          90.88519287109375,
+          118.99998474121094,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          125.59998321533203,
+          90.88519287109375,
+          152.0,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          158.60000610351562,
+          90.88519287109375,
+          191.60003662109375,
+          101.88519287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          99.72930908203125,
+          46.400001525878906,
+          110.72930908203125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          53.0,
+          99.72930908203125,
+          118.99998474121094,
+          110.72930908203125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          125.59998321533203,
+          99.72930908203125,
+          152.0,
+          110.72930908203125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          158.60000610351562,
+          99.72930908203125,
+          211.40005493164062,
+          110.72930908203125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          108.57330322265625,
+          46.400001525878906,
+          119.57330322265625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          53.0,
+          108.57330322265625,
+          105.79998779296875,
+          119.57330322265625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          20.0,
+          117.41729736328125,
+          53.0,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          59.599998474121094,
+          117.41729736328125,
+          85.99999237060547,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          92.59999084472656,
+          117.41729736328125,
+          125.59998321533203,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          117.41729736328125,
+          165.20001220703125,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 1,
+        "page": 0,
+        "rect": [
+          171.80001831054688,
+          117.41729736328125,
+          178.4000244140625,
+          128.41729736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          144.19732666015625,
+          92.59999084472656,
+          155.19732666015625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          99.19998931884766,
+          144.19732666015625,
+          125.59998321533203,
+          155.19732666015625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          144.19732666015625,
+          165.20001220703125,
+          155.19732666015625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          171.80001831054688,
+          144.19732666015625,
+          237.80007934570312,
+          155.19732666015625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          153.04132080078125,
+          72.79999542236328,
+          164.04132080078125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          161.88531494140625,
+          39.80000305175781,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          46.400001525878906,
+          161.88531494140625,
+          85.99999237060547,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          92.59999084472656,
+          161.88531494140625,
+          118.99998474121094,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          125.59998321533203,
+          161.88531494140625,
+          152.0,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          158.60000610351562,
+          161.88531494140625,
+          165.20001220703125,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          171.80001831054688,
+          161.88531494140625,
+          244.40008544921875,
+          172.88531494140625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          170.72943115234375,
+          53.0,
+          181.72943115234375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          179.57342529296875,
+          79.39999389648438,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          85.99999237060547,
+          179.57342529296875,
+          99.19998931884766,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          105.79998779296875,
+          179.57342529296875,
+          138.79998779296875,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          145.39999389648438,
+          179.57342529296875,
+          178.4000244140625,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          185.00003051757812,
+          179.57342529296875,
+          231.2000732421875,
+          190.57342529296875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          20.0,
+          188.41741943359375,
+          53.0,
+          199.41741943359375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          59.599998474121094,
+          188.41741943359375,
+          99.19998931884766,
+          199.41741943359375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 2,
+        "page": 0,
+        "rect": [
+          105.79998779296875,
+          188.41741943359375,
+          118.99998474121094,
+          199.41741943359375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          207.19744873046875,
+          92.59999084472656,
+          218.19744873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          99.19998931884766,
+          207.19744873046875,
+          125.59998321533203,
+          218.19744873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          207.19744873046875,
+          165.20001220703125,
+          218.19744873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          171.80001831054688,
+          207.19744873046875,
+          237.80007934570312,
+          218.19744873046875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          216.04144287109375,
+          72.79999542236328,
+          227.04144287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          224.88543701171875,
+          53.0,
+          235.88543701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          59.599998474121094,
+          224.88543701171875,
+          72.79999542236328,
+          235.88543701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          79.39999389648438,
+          224.88543701171875,
+          125.59998321533203,
+          235.88543701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          132.19998168945312,
+          224.88543701171875,
+          165.20001220703125,
+          235.88543701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          233.72955322265625,
+          125.59998321533203,
+          244.72955322265625
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 3,
+        "page": 0,
+        "rect": [
+          20.0,
+          242.57354736328125,
+          125.59998321533203,
+          253.57354736328125
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 4,
+        "page": 0,
+        "rect": [
+          20.0,
+          312.19769287109375,
+          46.400001525878906,
+          323.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 4,
+        "page": 0,
+        "rect": [
+          53.0,
+          312.19769287109375,
+          92.59999084472656,
+          323.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 5,
+        "page": 0,
+        "rect": [
+          99.19998931884766,
+          312.19769287109375,
+          158.60000610351562,
+          323.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          403.19720458984375,
+          198.20004272460938,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          412.69720458984375,
+          198.20004272460938,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          422.19720458984375,
+          198.20004272460938,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          431.69720458984375,
+          198.20004272460938,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          152.0,
+          441.19720458984375,
+          158.60000610351562,
+          452.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          165.20001220703125,
+          441.19720458984375,
+          171.80001831054688,
+          452.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          178.4000244140625,
+          441.19720458984375,
+          198.20004272460938,
+          452.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          20.0,
+          450.69720458984375,
+          46.400001525878906,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 7,
+        "page": 0,
+        "rect": [
+          53.0,
+          450.69720458984375,
+          72.79999542236328,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          218.00006103515625,
+          403.19720458984375,
+          237.80007934570312,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          244.40008544921875,
+          403.19720458984375,
+          264.2001037597656,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          297.20013427734375,
+          403.19720458984375,
+          350.00018310546875,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          356.6001892089844,
+          403.19720458984375,
+          376.40020751953125,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          383.0002136230469,
+          403.19720458984375,
+          429.20025634765625,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          435.8002624511719,
+          403.19720458984375,
+          455.60028076171875,
+          414.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          218.00006103515625,
+          412.69720458984375,
+          237.80007934570312,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          244.40008544921875,
+          412.69720458984375,
+          264.2001037597656,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          297.20013427734375,
+          412.69720458984375,
+          350.00018310546875,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          356.6001892089844,
+          412.69720458984375,
+          376.40020751953125,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          383.0002136230469,
+          412.69720458984375,
+          429.20025634765625,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          435.8002624511719,
+          412.69720458984375,
+          455.60028076171875,
+          423.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          218.00006103515625,
+          422.19720458984375,
+          237.80007934570312,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          244.40008544921875,
+          422.19720458984375,
+          264.2001037597656,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          297.20013427734375,
+          422.19720458984375,
+          350.00018310546875,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          356.6001892089844,
+          422.19720458984375,
+          376.40020751953125,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          383.0002136230469,
+          422.19720458984375,
+          429.20025634765625,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          435.8002624511719,
+          422.19720458984375,
+          455.60028076171875,
+          433.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          218.00006103515625,
+          431.69720458984375,
+          237.80007934570312,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          244.40008544921875,
+          431.69720458984375,
+          264.2001037597656,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          297.20013427734375,
+          431.69720458984375,
+          350.00018310546875,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          356.6001892089844,
+          431.69720458984375,
+          376.40020751953125,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          383.0002136230469,
+          431.69720458984375,
+          429.20025634765625,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          435.8002624511719,
+          431.69720458984375,
+          455.60028076171875,
+          442.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          450.69720458984375,
+          282.6000671386719,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          289.2000732421875,
+          450.69720458984375,
+          322.2001037597656,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          328.80010986328125,
+          450.69720458984375,
+          368.400146484375,
+          461.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          460.19720458984375,
+          236.4000244140625,
+          471.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          243.00003051757812,
+          460.19720458984375,
+          256.2000427246094,
+          471.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          460.19720458984375,
+          322.2001037597656,
+          471.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          469.69720458984375,
+          256.2000427246094,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          469.69720458984375,
+          282.6000671386719,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          289.2000732421875,
+          469.69720458984375,
+          348.6001281738281,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          479.19720458984375,
+          256.2000427246094,
+          490.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          479.19720458984375,
+          309.0000915527344,
+          490.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          315.60009765625,
+          479.19720458984375,
+          328.80010986328125,
+          490.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          335.4001159667969,
+          479.19720458984375,
+          394.8001708984375,
+          490.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          488.69720458984375,
+          216.60000610351562,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          223.20001220703125,
+          488.69720458984375,
+          236.4000244140625,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          243.00003051757812,
+          488.69720458984375,
+          282.6000671386719,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          289.2000732421875,
+          488.69720458984375,
+          302.40008544921875,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          309.0000915527344,
+          488.69720458984375,
+          355.20013427734375,
+          499.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          210.0,
+          498.19720458984375,
+          256.2000427246094,
+          509.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 8,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          498.19720458984375,
+          309.0000915527344,
+          509.19720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          496.2000427246094,
+          376.19769287109375,
+          548.9999389648438,
+          387.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          555.5999145507812,
+          376.19769287109375,
+          575.3998413085938,
+          387.19769287109375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          483.0000305175781,
+          385.04168701171875,
+          548.9999389648438,
+          396.04168701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 6,
+        "page": 0,
+        "rect": [
+          555.5999145507812,
+          385.04168701171875,
+          575.3998413085938,
+          396.04168701171875
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 9,
+        "page": 0,
+        "rect": [
+          210.0,
+          469.69720458984375,
+          256.2000427246094,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 9,
+        "page": 0,
+        "rect": [
+          262.800048828125,
+          469.69720458984375,
+          282.6000671386719,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      },
+      {
+        "id": 9,
+        "page": 0,
+        "rect": [
+          289.2000732421875,
+          469.69720458984375,
+          348.6001281738281,
+          480.69720458984375
+        ],
+        "side": "exam",
+        "kind": "Perubahan"
+      }
+    ],
+    "ref_pages": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "7": 1,
+      "8": 0,
+      "6": 0,
+      "9": 1
+    },
+    "exam_pages": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "7": 0,
+      "8": 0,
+      "6": 0,
+      "9": 0
+    },
+    "baseline_ref_pages": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "7": 1,
+      "8": 0,
+      "6": 0,
+      "9": 1
+    },
+    "baseline_exam_pages": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "7": 0,
+      "8": 0,
+      "6": 0,
+      "9": 0
+    },
+    "reference": [],
+    "examined": [],
+    "reference_raw": [],
+    "active_scope": [],
+    "uncertain": [],
+    "mode": "waybill",
+    "rule_groups": {},
+    "editor_text": null,
+    "note_overrides": {},
+    "inline_manual_ops": [],
+    "inline_manual_layouts": {},
+    "manual_match_checks": []
+  },
+  "stage2": {
+    "records": {},
+    "annotations": {},
+    "visibility": {}
+  },
+  "viewer": {
+    "ref_page": 0,
+    "exam_page": 0,
+    "ref_zoom": 0.6551098488238799,
+    "exam_zoom": 0.653781512605042,
+    "show_matches": true,
+    "inline_correction_notes": true,
+    "manual_check_mode": false
+  },
+  "audit": [
+    {
+      "at": "2026-12-02T07:26:59.866399+00:00",
+      "action": "comparison_completed",
+      "detail": {
+        "findings": 9,
+        "mode": "waybill_evergreen"
+      }
+    },
+    {
+      "at": "2026-12-02T07:27:03.939550+00:00",
+      "action": "matched_value_visibility",
+      "detail": {
+        "enabled": false,
+        "matched_fields": 2
+      }
+    },
+    {
+      "at": "2026-12-02T07:27:05.064085+00:00",
+      "action": "bulk_toggle_stage1",
+      "detail": {
+        "indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "apply": true,
+        "filter": "Semua"
+      }
+    },
+    {
+      "at": "2026-12-02T07:27:06.457330+00:00",
+      "action": "matched_value_visibility",
+      "detail": {
+        "enabled": true,
+        "matched_fields": 2
+      }
+    }
+  ]
+}
