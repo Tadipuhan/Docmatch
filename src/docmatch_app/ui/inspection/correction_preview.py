@@ -928,6 +928,7 @@ class CorrectionPreview(QWidget):
                 'rect': list(item.get('rect') or []),
                 'body_rect': list(rect),
                 'display_zoom': display_zoom,
+                'layout_schema': item.get('layout_schema'),
             })
             edit.moved.connect(self._inline_box_moved)
             edit.show()
@@ -980,6 +981,8 @@ class CorrectionPreview(QWidget):
                         height=max(26., rect.height + float(payload.get('dy_px', 0))/zoom))
         else:
             data.update(x0=new_x0, y0=new_y0)
+        if payload.get('layout_schema'):
+            data['layout_schema'] = payload['layout_schema']
         layouts[map_key] = data
         if self.host.ref_path and self.host.exam_path:
             self.host.autosave_timer.start()

@@ -1,3 +1,40 @@
+## 1.8.37.6.4.10A
+- Restore approved pre-clean Meratus hybrid routing and bounded local layout.
+- Nine-group render verified; Windows GUI and ten-group regression pending.
+
+## 1.8.37.6.4.10A
+- Meratus hybrid leader routing; safe fallback; individual numeric anchor.
+
+## v1.8.37.6.4.7
+- Meratus ON: remove value outlines; prioritize Quantity connector from precise strike geometry.
+
+## v1.8.37.6.4.7 — Meratus selective strikes
+
+- Preserve unchanged words and mark only changed glyphs or words in selected Meratus values.
+- Use conservative whole-word OCR fallback; never invent glyph coordinates.
+- Apply selective strikes to Meratus OFF export without changing its layout.
+
+## v1.8.37.6.4.5 — Meratus local annotation routing
+
+- Route Meratus correction groups to the actual carrier layout.
+- Prefer nearby text-free space; use side fallback only when needed.
+- Ignore legacy manual coordinates for Meratus local layout.
+
+## v1.8.37.6.4.4 — Meratus legacy layout reset
+
+- Ignore unversioned Meratus manual coordinates; constrain new overrides to the correction rail without overlaps.
+- Regression test for legacy off-page coordinates.
+
+## v1.8.37.6.4.3 — Meratus Annotation ON
+
+- Enable safe leader routing for Meratus correction rail; retain numbered marker fallback and outline corrected fragments.
+- Preserve original document and existing OFF path.
+
+## v1.8.37.6.4.2 — Meratus annotation side rail
+
+- Keep original page scale; place Meratus correction cards in a dedicated right rail with numbered markers, avoiding bottom overflow and covering source text.
+- Automatic rail takes precedence over template placement settings for Meratus; manual overrides remain available. Windows GUI and actual engine anchor accuracy require validation.
+
 ## v1.8.37.6.4.1 — Meratus extraction correction (partial)
 
 - Correct native SWB Final Destination, Invoice Number, Net Weight and continuation bounds.

@@ -351,7 +351,7 @@ def full_line_correction(pdf, page_no, examined_fragment, reference_fragment, ki
 
 class Window(QMainWindow):
     def __init__(self):
-        super().__init__();self.setWindowTitle('DocMatch v1.8.37.6.4 — Pemeriksaan (Offline)');self.resize(1100,740)
+        super().__init__();self.setWindowTitle('DocMatch v1.8.37.6.4.8 — Pemeriksaan (Offline)');self.resize(1100,740)
         self.setWindowIcon(app_icon())
         self.tmp=tempfile.TemporaryDirectory(prefix='docmatch_v03_');self.work=Path(self.tmp.name)
         self.ref_path=None;self.exam_path=None;self.reference_mode='swb';self.si_path=None;self.pl_path=None;self.si_xls_path=None;self._pl_si_records={};self._pl_si_meta={};self.reference=[];self.examined=[];self.diffs=[];self.ref_pages={};self.exam_pages={};self.ref_match_marks=[];self.exam_match_marks=[];self.matched_fields=set();self.verified_matches=[];self._difference_filter="Semua";self.checks=[];self.scope=set();self.uncertain=[];self.mode="hybrid";self.rule_groups={};self.reference_raw=[];self.waybill_fields={name for name,_ in FIELDS};self.waybill_mode=False;self.hybrid_stage2_records={};self.stage2_annotations={};self.stage2_visibility={};self._stage1_baseline=None;self.audit_events=[];self._session_file=None;self._restoring_session=False;self.has_compared=False
@@ -672,7 +672,7 @@ class Window(QMainWindow):
                   available.y()+max(0,(available.height()-self.height())//2))
         self.document_split.setSizes([540,540])
         split.setSizes(responsive_split_widths(self.width()-30,360))
-        self.status=QLabel('v1.8.37.6.4 · Pemeriksaan · 100% Offline')
+        self.status=QLabel('v1.8.37.6.4.8 · Pemeriksaan · 100% Offline')
         main.addWidget(self.status)
         for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.manual_check_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
             button.setEnabled(False)
@@ -2677,6 +2677,8 @@ class Window(QMainWindow):
                                      'old': getattr(approved[n], 'examined_text', ''),
                                      'new': getattr(approved[n], 'reference_text', ''),
                                      'address': is_address_field(item['field']),
+                                     'quantity': item['field'].casefold() == 'quantity',
+                                     'field': item['field'],
                                      'full_reference': reference_values.get(item['field'], '')}
                                     for n in item['numbers']]
             group_key = f'group:{item["page"]}:{item["field"].casefold()}'
@@ -2720,7 +2722,7 @@ class Window(QMainWindow):
                 item['text'] = re.sub(r'^\s*KOREKSI SESUAI RUJUKAN\s*:\s*\n?', '', item['text'], flags=re.IGNORECASE)
                 item['text'] = re.split(r'\n\s*PENJELASAN PERUBAHAN\s*:', item['text'], maxsplit=1, flags=re.IGNORECASE)[0].strip()
             item['anchor'] = min(item['rectangles'], key=lambda r: (r.y0, r.x0))
-            if self.waybill_mode and (is_custom(self.rule_mode.currentData()) or self.rule_mode.currentData() in ('waybill_one', 'waybill_anl', 'waybill', 'waybill_evergreen', 'waybill_msc', 'waybill_maersk')):
+            if self.waybill_mode and (is_custom(self.rule_mode.currentData()) or self.rule_mode.currentData() in ('waybill_one', 'waybill_anl', 'waybill', 'waybill_evergreen', 'waybill_msc', 'waybill_maersk', 'waybill_meratus')):
                 item['profile'] = ('waybill_anl' if self.rule_mode.currentData() == 'waybill' else self.rule_mode.currentData())
             if (self.waybill_mode and self.rule_mode.currentData() == 'waybill_gsl'
                     and item['page'] == 0 and self.exam_view.pdf and not overridden):
@@ -2808,6 +2810,13 @@ class Window(QMainWindow):
                         shape.finish(color=rgb, fill=rgb, fill_opacity=0.24,
                                      stroke_opacity=0.60, width=0.4)
                         shape.commit(overlay=True)
+                if self.waybill_mode and self.rule_mode.currentData() == 'waybill_meratus':
+                    from docmatch_app.annotations.selective_strikes import strike_rects
+                    for item in page_notes:
+                        scoped = [m for m in self.exam_marks if m['page']==pno and m.get('id') in item['numbers']]
+                        for r in strike_rects(original, item.get('strike_pairs', []), scoped, meratus=True):
+                            y = r.y0 + r.height * .54
+                            page.draw_line((r.x0,y),(r.x1,y),color=(.77,.05,.14),width=.85,overlay=True)
                 if not measured:
                     from docmatch_app.annotations.matched_values import draw_match_checks, draw_manual_checks
                     auto_boxes = draw_match_checks(page, original, [c for c in matching_checks if c.get('kind')=='Sama'])

@@ -1420,7 +1420,115 @@ def _one_dense_layout(page, groups, protected_marks=(), cancel_check=None):
     return placed,max(H,y if pending else H)
 
 
+def _meratus_side_layout(page, groups, cancel_check=None):
+    """Keep the original form untouched; numbered notes occupy a right rail."""
+    W,H=page.rect.width,page.rect.height
+    width=180.
+    y=12.
+    placements=[]
+    for g in sorted(groups,key=lambda g:(fitz.Rect(g.get('outline') or g['anchor']).y0,
+                                         fitz.Rect(g.get('outline') or g['anchor']).x0)):
+        if cancel_check and cancel_check(): raise InterruptedError('Cancelled')
+        anchor=fitz.Rect(g.get('outline') or g['anchor']) & page.rect
+        font=7.; lead=font*1.275
+        lines=wrap_lines(str(g.get('text','')),width,size=font)
+        h=BODY_BASELINE+len(lines)*lead+5
+        rect=fitz.Rect(W+12,y,W+12+width,y+h)
+        placements.append(Callout(dict(g,_draft_leader='elbow',_meratus_side=True),rect,lines,anchor,False,font,lead))
+        y=rect.y1+6
+    return placements,max(H,y+6)
+
+
+
+def _meratus_geometry(page, group, marks):
+    from docmatch_app.annotations.selective_strikes import strike_rects
+    import re
+    g=dict(group)
+    precise=strike_rects(page,g.get('strike_pairs',[]),marks,meratus=True)
+    field=g.get('field','').casefold()
+    ws=page.get_text('words')
+    if field=='container count':
+        hits=[w for w in ws if re.fullmatch(r'\d+[xX]\d+',w[4])]
+        if len(hits)==1:
+            w=hits[0]; r=fitz.Rect(w[:4]); token=re.match(r'\d+',w[4]).group()
+            r.x1=r.x0+r.width*len(token)/len(w[4])
+            precise=[r]
+    if field=='quantity':
+        hits=[w for w in ws if w[4].isdigit() and any(v[4].upper() in ('PIECES','PCS') and abs(v[1]-w[1])<3 and 0<=v[0]-w[2]<12 for v in ws)]
+        if len(hits)==1: precise=[fitz.Rect(hits[0][:4])]
+    if field=='cargo description':
+        hits=[w for w in ws if w[4].upper()=='TIRES' and any(v[4].upper()=='BRAND' and abs(v[1]-w[1])<3 and 0<=w[0]-v[2]<12 for v in ws)]
+        if len(hits)==1:
+            g['anchor']=fitz.Rect(hits[0][:4])
+            reference=re.search(r'(?i)\\b(BRIDGESTONE\\s+BRAND\\s+[^\\n]*?TIRES)\\b',str(g.get('text','')))
+            if reference and not g.get('manual_note'):
+                g['text']=reference.group(1)
+                line=[w for w in ws if abs(w[1]-hits[0][1])<3 and w[0]<=hits[0][0] and w[0]>=hits[0][0]-150]
+                import difflib
+                old=[w[4].casefold() for w in line]
+                new=reference.group(1).casefold().split()
+                precise=[fitz.Rect(line[j][:4]) for tag,i,k,_,_ in difflib.SequenceMatcher(None,old,new).get_opcodes() if tag in ('replace','delete') for j in range(i,k)]
+            else:
+                precise=[r for r in precise if abs(fitz.Rect(r).y0-hits[0][1])<3]
+    if precise:
+        g['anchor']=fitz.Rect(precise[0])
+    g['_meratus_precise']=precise
+    return g
+
+
+def _meratus_local_layout(page, groups, cancel_check=None, protected_marks=()):
+    W,H=page.rect.width,page.rect.height
+    words=[fitz.Rect(w[:4]) for w in page.get_text("words")]
+    from docmatch_app.carriers.meratus.meratus_visual import is_visual_meratus, words as meratus_words
+    if is_visual_meratus(page):
+        words.extend(fitz.Rect(w["rect"]) for w in meratus_words(page))
+    anchors=[fitz.Rect(g["anchor"]) & page.rect for g in groups]
+    ink=_BoxIndex(words+anchors+list(protected_marks))
+    placed=[]; leaders=[]
+    for g,a in sorted(zip(groups,anchors),key=lambda pair:(0 if pair[0].get('field','').casefold()=='quantity' else 1,pair[1].y0,pair[1].x0)):
+        if cancel_check and cancel_check(): raise InterruptedError("Cancelled")
+        occupied=_BoxIndex(q.rect for q in placed)
+        candidates=[]
+        for w in (100.,120.,145.,170.,195.,220.):
+            font=7.; lead=font*1.275
+            if fitz.get_text_length(str(g.get("field","")),fontname=BOLD,fontsize=TITLE_SIZE)+30>w: continue
+            lines=wrap_lines(str(g.get("text","")),w,size=font)
+            h=BODY_BASELINE+len(lines)*lead+5
+            for x in (a.x1+5,a.x0-w-5,a.x0,a.x1-w,*range(6,int(W-w-5),8)):
+                for y in (a.y0,a.y1+5,a.y0-h-5,*range(6,max(7,int(H-h-5)),8)):
+                    r=fitz.Rect(x,y,x+w,y+h)
+                    if r.x0<6 or r.y0<6 or r.x1>W-6 or r.y1>H-6: continue
+                    if ink.intersects(r,1) or occupied.intersects(r,4): continue
+                    if any(_segment_hits_rect(u,v,r) for u,v in leaders):continue
+                    score=_distance_to_rect(a,r)*4+abs((r.y0+r.y1-a.y0-a.y1)/2)+len(lines)*10
+                    candidates.append((score,r,lines,font,lead))
+        hard=[q.rect for q in placed]+[r for r in anchors if r!=a and not r.intersects(a)]
+        text=[r for r in words if not r.intersects(a)]
+        chosen=None
+        for _,r,lines,font,lead in sorted(candidates,key=lambda c:c[0])[:80]:
+            q=Callout(dict(g,_meratus_local=True),r,lines,a,False,font,lead)
+            path=_meratus_variant_route(q,hard+text,leaders)
+            if path:
+                chosen=q;break
+        if chosen is None:
+            for _,r,lines,font,lead in sorted(candidates,key=lambda c:c[0])[:80]:
+                q=Callout(dict(g,_meratus_local=True),r,lines,a,False,font,lead)
+                path=_meratus_variant_route(q,hard,leaders)
+                if path:chosen=q;break
+        if chosen is None:
+            if not candidates: raise ValueError("Meratus: ruang catatan tidak cukup pada halaman asli.")
+            _,r,lines,font,lead=min(candidates,key=lambda c:c[0])
+            chosen=Callout(dict(g,_meratus_local=True),r,lines,a,False,font,lead)
+            path=[]
+        chosen.group['_meratus_route']=[list(pt) for pt in path]
+        leaders.extend(zip(path,path[1:]))
+        placed.append(chosen)
+    return placed,H
+
+
 def layout_callouts(page, groups: list[dict], *, cancel_check=None, protected_marks=()):
+    if groups and all(g.get("profile")=="waybill_meratus" for g in groups):
+        return _meratus_local_layout(page,groups,cancel_check,protected_marks)
     if len(groups)>=3 and all(g.get("profile")=="waybill_one" for g in groups):
         return _one_dense_layout(page,groups,protected_marks,cancel_check)
     placements,height=_base_layout_callouts(page,groups,cancel_check=cancel_check,protected_marks=protected_marks)
@@ -1541,6 +1649,32 @@ def _leader_path(placement, obstacles, leaders):
     return []
 
 
+MERATUS_LEADER_STYLE = 'hybrid'
+
+def _meratus_variant_route(placement, obstacles, leaders):
+    base = _leader_path(placement, obstacles, leaders)
+    if not base:
+        return []
+    if MERATUS_LEADER_STYLE == "hybrid":
+        return base
+    # Sample cubic Bezier segments so preview metadata and PDF share geometry.
+    a,b=base[0],base[-1]
+    delta=b-a
+    normal=fitz.Point(-delta.y,delta.x)
+    length=abs(delta)
+    if length<1:return base
+    normal=normal*(1/length)
+    for offset in (min(18,length*.25),-min(18,length*.25),min(8,length*.12),-min(8,length*.12)):
+        c=a+delta*.33+normal*offset
+        d=a+delta*.67+normal*offset
+        count=max(8,min(40,int(length/3)))
+        path=[a*(1-t)**3+c*(3*(1-t)**2*t)+d*(3*(1-t)*t*t)+b*t**3 for t in (i/count for i in range(count+1))]
+        if _leader_geometry_safe(path,placement.anchor,placement.rect,obstacles,leaders):
+            return path
+    # Safe polyline fallback is preferable to a curve crossing printed content.
+    return base
+
+
 def _paint(page, placement: Callout, marks: list[dict], *, leader_path):
     box, anchor, group = placement.rect,placement.anchor,placement.group
     for a,b in zip(leader_path,leader_path[1:]):
@@ -1552,7 +1686,7 @@ def _paint(page, placement: Callout, marks: list[dict], *, leader_path):
         page.draw_line((r.x0, yy), (r.x1, yy), color=RED, width=.85, overlay=True)
     page.draw_rect(box,color=RED,fill=PAPER,width=.9,overlay=True)
     n=group.get('numbers') or []
-    code=marker_label(n) if n else '#'
+    code=group.get('_meratus_label') or (marker_label(n) if n else '#')
     title=f'{code}  {group.get("field", "Koreksi")}'
     # Header is burgundy, body text bright red.
     page.insert_text((box.x0+BOX_PADDING,box.y0+TITLE_BASELINE),title,fontname=BOLD,fontsize=TITLE_SIZE,color=RED,overlay=True)
@@ -1662,6 +1796,10 @@ def _apply_manual_layouts(placements, overrides, pno, page_width, page_height):
         data = overrides.get(key)
         if not data:
             continue
+        if placement.group.get('_meratus_local'):
+            continue
+        if placement.group.get('_meratus_side') and data.get('layout_schema') != 'meratus_rail_v2':
+            continue
         try:
             x0 = float(data.get('x0'))
             y0 = float(data.get('y0'))
@@ -1701,7 +1839,17 @@ def _apply_manual_layouts(placements, overrides, pno, page_width, page_height):
         x0 = min(max(6., x0), max_x)
         max_y = max(float(page_height), rect.y1)-height-6.
         y0 = min(max(6., y0), max(6., max_y))
-        placement.rect = fitz.Rect(x0, y0, x0+width, y0+height)
+        candidate = fitz.Rect(x0, y0, x0+width, y0+height)
+        if placement.group.get('_meratus_side'):
+            rail_left = float(page_width) - 192.
+            if (candidate.x0 < rail_left - .01 or candidate.y1 > page_height - 6.
+                    or any(candidate.intersects(q.rect) for q in placements if q is not placement)):
+                # Restore automatic text metrics if a resize was rejected.
+                placement.font_size = 7.
+                placement.line_height = 7.*1.275
+                placement.lines = wrap_lines(str(placement.group.get('text','')), rect.width, size=7.)
+                continue
+        placement.rect = candidate
         placement.overflow = False
         page_height = max(page_height, placement.rect.y1 + 8.0)
     return placements, page_height
@@ -1743,26 +1891,31 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
             if selected and all(g.get("profile")=="waybill_one" for g in selected):
                 active_ids={n for g in selected for n in g.get("numbers",[])}
                 page_marks=[m for m in page_marks if m.get("id") in active_ids]
+            if selected and all(g.get('profile')=='waybill_meratus' for g in selected):
+                selected=[_meratus_geometry(original,g,[m for m in page_marks if m.get('id') in g.get('numbers',[])]) for g in selected]
+                for index,g in enumerate(sorted(selected,key=lambda g:(g['anchor'].y0,g['anchor'].x0)),1):
+                    g['_meratus_label']=f'#{index:02d}'
             protection=[fitz.Rect(m['rect']) for m in page_marks + [m for m in (match_checks or []) if m.get('page')==pno]]
             extra_protection=[fitz.Rect(r) for r in (protected_regions or {}).get(pno,(protected_regions or {}).get(str(pno),[]))]
             protection.extend(extra_protection)
             protection.extend(fitz.Rect(r) for g in selected for r in g.get('protected_rects',[]))
-            if annotation_settings is not None and selected:
+            if annotation_settings is not None and selected and not all(g.get("profile")=="waybill_meratus" for g in selected):
                 from docmatch_app.annotations.annotation_layout_engine import plan_layout
                 placements,height=plan_layout(original,selected,annotation_settings,protection,cancel_check)
             else:
-                placements,height=layout_callouts(original,selected,cancel_check=cancel_check,protected_marks=protection)
-            placements,height=_apply_manual_layouts(placements, layout_overrides, pno, float(original.rect.width), height)
+                placements,height=layout_callouts(original,selected,cancel_check=cancel_check,protected_marks=extra_protection if selected and all(g.get('profile')=='waybill_meratus' for g in selected) else protection)
+            source_width=float(original.rect.width)
+            width=max([source_width]+[p.rect.x1+12 for p in placements if p.group.get("_meratus_side")])
+            placements,height=_apply_manual_layouts(placements, layout_overrides, pno, width, height)
             manual_placements,height=_manual_op_layout(
                 original,operations_by_page.get(pno,[]),placements,height)
-            if selected and all(g.get("profile")=="waybill_one" for g in selected) and not operations_by_page.get(pno):
+            if selected and all(g.get("profile") in ("waybill_one","waybill_meratus") for g in selected) and not operations_by_page.get(pno):
                 height=max([original.rect.height]+[p.rect.y1+8 for p in placements if p.overflow or p.rect.y1>original.rect.height])
             if annotation_settings is not None and not operations_by_page.get(pno):
                 height=max([original.rect.height]+[p.rect.y1+8 for p in placements if p.rect.y1>original.rect.height])
-            width=float(original.rect.width)
             page=output.new_page(width=width,height=height)
             from docmatch_app.carriers.meratus.meratus_visual import show_original
-            show_original(page,fitz.Rect(0,0,width,float(original.rect.height)),source,pno)
+            show_original(page,fitz.Rect(0,0,source_width,float(original.rect.height)),source,pno)
             ids={n for g in selected for n in g.get('numbers',[])}
             selected_marks=[m for m in mark_map.get(pno,[]) if m.get('id') in ids]
             source_text_boxes=[fitz.Rect(w[:4]) for w in original.get_text('words')]
@@ -1780,12 +1933,24 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
             family_images=[fitz.Rect(i['bbox']) for i in original.get_image_info()] if any(g.get('profile') in ('waybill_anl','waybill_evergreen') for g in selected) else []
             leaders=[]
             maersk_badges=[]
-            for placement in placements:
+            for placement in sorted(placements, key=lambda p: 0 if p.group.get('profile')=='waybill_meratus' and p.group.get('field','').casefold()=='quantity' else 1):
                 matching=[m for m in selected_marks if m.get('id') in placement.group.get('numbers',[])]
+                from docmatch_app.annotations.selective_strikes import strike_rects
+                meratus = placement.group.get('profile')=='waybill_meratus'
+                precise = strike_rects(original, placement.group.get('strike_pairs', []), matching, evergreen=placement.group.get('profile')=='waybill_evergreen', meratus=meratus)
+                quantity = meratus and placement.group.get('field','').casefold()=='quantity'
+                if meratus and '_meratus_precise' in placement.group:
+                    precise=placement.group['_meratus_precise']
+                elif meratus and precise:
+                    placement.anchor = fitz.Rect(precise[0])
+                    if placement.group.get('field','').casefold() in ('quantity','container count'):
+                        placement.anchor = min((fitz.Rect(r) for r in precise), key=lambda r: (r.y0,r.x0))
+                    else:
+                        for r in precise[1:]: placement.anchor |= r
                 obstacles=[q.rect for q in placements if q is not placement] + family_images
                 obstacles += [r for r in source_text_boxes + extra_protection if not r.intersects(placement.anchor)]
                 # Start outside the selected text envelope, not through its letters.
-                if matching and not placement.group.get('_msc_address_anchor') and not placement.group.get('_evergreen_dense') and not placement.group.get('_right_address') and not placement.group.get('_one_dense'):
+                if matching and not meratus and not placement.group.get('_msc_address_anchor') and not placement.group.get('_evergreen_dense') and not placement.group.get('_right_address') and not placement.group.get('_one_dense'):
                     envelope = fitz.Rect(placement.anchor)
                     for m in matching:
                         mr=fitz.Rect(m['rect'])
@@ -1808,22 +1973,26 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
                     from docmatch_app.annotations.annotation_layout_engine import configured_leader
                     path=configured_leader(placement,obstacles,leaders)
                 else:
-                    path=_leader_path(placement,obstacles,leaders)
+                    path=(_meratus_variant_route if meratus else _leader_path)(placement,obstacles,leaders)
                     # Dense forms may use non-corrected whitespace/text corridors,
                     # but must never cross another correction, match or connector.
                     if not path and not placement.overflow:
-                        path=_leader_path(placement,hard,leaders)
+                        path=(_meratus_variant_route if meratus else _leader_path)(placement,hard,leaders)
+                if meratus:
+                    hard=[q.rect for q in placements if q is not placement]+[q.anchor for q in placements if q is not placement and not q.anchor.intersects(placement.anchor)]
+                if meratus and placement.group.get('_meratus_route'):
+                    path=[fitz.Point(pt) for pt in placement.group['_meratus_route']]
                 if not _leader_geometry_safe(path,placement.anchor,placement.rect,hard,leaders):path=[]
                 long_path=path if sum(abs(u-v) for u,v in zip(path,path[1:]))>_leader_distance_limit(placement.group) else []
-                if long_path and '_draft_leader' not in placement.group:path=[]
+                if long_path and not meratus and '_draft_leader' not in placement.group:path=[]
                 badge=None
-                if not path:
+                if not path or placement.group.get('_meratus_side'):
                     from docmatch_app.annotations.correction_markers import marker_rect
                     code=marker_label(placement.group.get('numbers') or [])
                     # Try actual corrected fragments if the full address envelope
                     # has no safe space. No forced label over printed content.
                     for anchor in [placement.anchor]+[fitz.Rect(m['rect']) for m in matching]:
-                        badge=marker_rect(anchor,code,width,original.rect.height,text_boxes=source_text_boxes,
+                        badge=marker_rect(anchor,code,source_width,original.rect.height,text_boxes=source_text_boxes,
                             occupied=[q.rect for q in placements]+maersk_badges+[r for _,r,*_ in manual_placements if r is not None],
                             protected=protection+family_images,min_width=18,font_size=6,badge_height=10)
                         if badge is not None and not any(_segment_hits_rect(u,v,badge) for u,v in leaders):break
@@ -1831,16 +2000,15 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
                     if badge is not None:
                         maersk_badges.append(badge);page.draw_rect(badge,color=RED,fill=RED,overlay=True)
                         page.insert_text((badge.x0+2,badge.y1-3),code,fontsize=6,fontname=BOLD,color=(1,1,1),overlay=True)
-                    elif long_path and not explicit_marker:
+                    elif not path and long_path and not explicit_marker:
                         path=long_path
                 link_status='leader' if path else 'marker' if badge is not None else 'unlinked'
                 leaders.extend(zip(path,path[1:]))
-                from docmatch_app.annotations.selective_strikes import strike_rects
-                precise = strike_rects(original, placement.group.get("strike_pairs", []), matching, evergreen=placement.group.get("profile")=="waybill_evergreen")
                 _paint(page,placement,precise,leader_path=path)
                 rect = placement.rect
                 editable_positions.append({
                     'page': pno,
+                    'layout_schema': 'meratus_local_v5' if placement.group.get('_meratus_local') else ('meratus_rail_v2' if placement.group.get('_meratus_side') else None),
                     'key': str(placement.group.get('key', '')),
                     'field': str(placement.group.get('field', '')),
                     'numbers': list(placement.group.get('numbers', [])),

@@ -5,7 +5,7 @@ import re
 import pymupdf as fitz
 
 
-def changed_tokens(old, new):
+def changed_tokens(old, new, *, meratus=False):
     a, b = old.split(), new.split()
     x, y = [s.lower() for s in a], [s.lower() for s in b]
     # Treat spacing around a hyphen as layout, not replacement.
@@ -25,7 +25,7 @@ def changed_tokens(old, new):
             else: unmatched.append(idx)
         # Preserve words moved elsewhere in the same field rather than guessing.
         for idx in unmatched:
-            if x[idx] in y: continue
+            if x[idx] in y and (not meratus or x.count(x[idx]) <= y.count(x[idx])): continue
             if any("".join(x[start:start+3]) in joined_hyphens and x[start+1]=="-" for start in range(max(0,idx-2),min(idx+1,len(x)-2))): continue
             candidate = max(remaining, key=lambda v: SequenceMatcher(None,x[idx],y[v],autojunk=False).ratio(),default=None)
             if candidate is None:
@@ -37,9 +37,12 @@ def changed_tokens(old, new):
             changed = [n for tag,p,q,_,_ in sm.get_opcodes() if tag in ('replace','delete') for n in range(p,q)]
             # PT -> PT. (missing punctuation) has no glyph to strike. Mark PT
             # as requested; ordinary missing letters/words stay in the note.
-            if not changed and x[idx] == 'pt' and y[candidate] == 'pt.':
+            if not meratus and not changed and x[idx] == 'pt' and y[candidate] == 'pt.':
                 changed = list(range(len(a[idx])))
-            if changed: result[idx] = changed
+            if changed:
+                # For Meratus, changed alphabetic words are struck as words;
+                # identifiers and numbers retain character-level precision.
+                result[idx] = list(range(len(a[idx]))) if meratus and a[idx].isalpha() else changed
     return a,result
 
 
@@ -71,7 +74,7 @@ def _decoded_strikes(page, pairs, marks, words):
     return list({tuple(round(v,3) for v in r):r for r in out}.values())
 
 
-def strike_rects(page, pairs, marks, *, evergreen=False):
+def strike_rects(page, pairs, marks, *, evergreen=False, meratus=False):
     """Only native characters with verified word text and in selected marks.
 
     Unknown glyphs, ambiguous repeats, and unlocated words get no automatic strike.
@@ -85,6 +88,30 @@ def strike_rects(page, pairs, marks, *, evergreen=False):
     if decoded and any('�' not in w['word'] for w in decoded):
         return _decoded_strikes(page,pairs,marks,decoded)
     words = page.get_text('words')
+    if meratus and not words:
+        # OCR supplies word rectangles, not verified individual glyphs.
+        # Strike only entire changed words with high confidence, never guess
+        # partial character positions from proportional word widths.
+        from docmatch_app.carriers.meratus.meratus_visual import words as ocr_words
+        from docmatch_app.ocr.gsl_ocr import OCRError
+        try:
+            observed = ocr_words(page)
+        except OCRError:
+            return []
+        result = []
+        for pair in pairs:
+            if pair.get('kind') not in ('Perubahan','Berlebih'): continue
+            old,new = pair.get('old',''),pair.get('new','')
+            if not old or (not new and pair['kind']!='Berlebih'): continue
+            tokens, changed = changed_tokens(old,new,meratus=True)
+            if pair.get('quantity'): changed={i:v for i,v in changed.items() if any(c.isdigit() for c in tokens[i])}
+            scope = [fitz.Rect(m['rect']) for m in marks if m.get('id')==pair.get('id') and m.get('kind') in ('Perubahan','Berlebih')]
+            for w in observed:
+                token=w['word']; r=fitz.Rect(w['rect'])
+                if w.get('confidence',0)<85 or not any(q.contains((r.tl+r.br)*.5) for q in scope): continue
+                hits=[i for i,t in enumerate(tokens) if t.casefold()==token.casefold()]
+                if hits and all(changed.get(i)==list(range(len(tokens[i]))) for i in hits): result.append(r)
+        return list({tuple(r):r for r in result}.values())
     chars_by_line = {(block.get('number', bi), li): [c for span in line.get('spans',[]) for c in span.get('chars',[]) if not c['c'].isspace()]
                      for bi,block in enumerate(page.get_text('rawdict').get('blocks',[])) for li,line in enumerate(block.get('lines',[]))}
     by_id = defaultdict(list)
@@ -95,8 +122,12 @@ def strike_rects(page, pairs, marks, *, evergreen=False):
     for pair in pairs:
         if pair.get('kind') not in ('Perubahan','Berlebih'): continue
         old,new = pair.get('old',''),pair.get('new','')
+        if meratus and pair.get('full_reference'): new=pair['full_reference']
         if not old or (not new and pair['kind']!='Berlebih') or '\ufffd' in old+new: continue
-        tokens, changed = changed_tokens(old,new)
+        if meratus and pair.get('field','').casefold()=='cargo description':
+            old=re.split(r'(?im)\s*(?:\bHS\s*:|\*?\s*ON BEHALF OF\b)',old,maxsplit=1)[0].strip()
+        tokens, changed = changed_tokens(old,new,meratus=meratus)
+        if meratus and pair.get('quantity'): changed={i:v for i,v in changed.items() if any(c.isdigit() for c in tokens[i])}
         if not changed: continue
         # The comparison may supply a full field but mark only selected words,
         # or a field may continue onto another page. Locate exact token text.
@@ -116,7 +147,7 @@ def strike_rects(page, pairs, marks, *, evergreen=False):
                 if observed[pos] in {'sh>', 'cn>', 'np>', '*', '**', '***'}: continue
                 indices = [i for i in indices if tokens[hits[0]][i] != '*']
                 if not indices: continue
-                if observed[pos] in str(pair.get('full_reference','')).lower().split(): continue
+                if not meratus and observed[pos] in str(pair.get('full_reference','')).lower().split(): continue
             wr = fitz.Rect(w[:4])
             wc = [c for line_chars in chars_by_line.values() for c in line_chars if wr.contains((fitz.Rect(c['bbox']).tl+fitz.Rect(c['bbox']).br)*.5)]
             if ''.join(c['c'] for c in wc).lower()!=observed[pos]: continue
