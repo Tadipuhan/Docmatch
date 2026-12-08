@@ -102,7 +102,7 @@ class MetadataDialog(QDialog):
 
 class TemplateWorkspace(QDialog):
     def __init__(self,parent=None,path=None):
-        super().__init__(parent);self.setWindowTitle('DocMatch v1.8.37.6.2.1 — Template Manager (Offline)');self.resize(1100,740);self.setMinimumSize(780,520)
+        super().__init__(parent);self.setWindowTitle('DocMatch v1.8.37.6.4 — Template Manager (Offline)');self.resize(1100,740);self.setMinimumSize(780,520)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
         self.setStyleSheet(STYLE);self.path=Path(path) if path is not None else default_path();self.builtins=default_catalog();self.data=self.load_catalog_or_recover()
         self.current=None

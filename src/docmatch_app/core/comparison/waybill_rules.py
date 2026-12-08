@@ -235,7 +235,7 @@ MERATUS_SWB_CELLS = {
  'Pre-Carriage': [(0,.053,.402,.233,.422)],
  'Vessel': [(0,.237,.401,.400,.421)],
  'Voyage Number': [(0,.406,.401,.485,.421)],
- 'Final Destination': [(0,.504,.402,.722,.421)],
+ 'Final Destination': [(0,.504,.410,.722,.425)],
  'Term': [(0,.727,.401,.801,.421)],
  'Reference Number': [(0,.801,.401,.95,.421)],
  'Place of Receipt': [(0,.053,.439,.226,.460)],
@@ -253,7 +253,9 @@ MERATUS_SWB_CELLS = {
  'Original Bills': [(0,.296,.813,.575,.836)],
  'Shipped on Board Date': [(0,.053,.848,.325,.870)],
  'Place & Date of Issue': [(0,.326,.848,.730,.870)],
- 'Attached List - Description of Goods': [(1,.443,.284,.745,.365)],
+ 'Invoice Number': [(0,.500,.562,.690,.573)],
+ 'Net Weight': [(0,.503,.577,.690,.588)],
+ 'Attached List - Description of Goods': [(1,.429,.280,.680,.390)],
 }
 MERATUS_FIELD_GROUPS = {
  'Halaman 1 - Identitas': ['Waybill Number','Shipper','Consignee','Notify Party'],
@@ -266,7 +268,8 @@ MERATUS_FIELD_GROUPS = {
 MERATUS_CELLS = dict(MERATUS_BL_CELLS)
 MERATUS_CELLS.update(MERATUS_SWB_CELLS)
 # Additional fields on visual Meratus documents.
-MERATUS_CELLS.update({"Invoice Number":[], "Net Weight":[]})
+MERATUS_CELLS.setdefault("Invoice Number", [])
+MERATUS_CELLS.setdefault("Net Weight", [])
 
 def meratus_layout(page):
     """Use native-text headings and first-page geometry, never the filename."""
@@ -512,6 +515,10 @@ def extract(path,chosen=None,profile='waybill_anl'):
             for page_no,*bounds in regions:
                 if page_no>=len(doc):continue
                 page=doc[page_no]
+                if profile == 'waybill_meratus' and page_no > 0:
+                    continuation = page.get_text().upper()
+                    if not all(label in continuation for label in ('DESCRIPTION OF GOODS', 'TOTAL NO. OF PACKAGES', 'B/L NO.')):
+                        continue
                 region=_rect(page,bounds)
                 if profile in ('waybill_one','waybill_maersk','waybill_meratus','waybill_msc'):
                     if page_no not in page_cache:

@@ -8,6 +8,7 @@ from __future__ import annotations
 from docmatch_app.utils.performance import measure as _perf_measure
 
 from pathlib import Path
+from docmatch_app.utils.preview_cache import PreviewCache
 from docmatch_app.app.paths import project_root
 import json
 import sys
@@ -253,6 +254,7 @@ class CorrectionPreview(QWidget):
         super().__init__(host)
         self.host = host
         self.pdf = None
+        self._raster_cache = PreviewCache()
         self.groups = []
         self.page_index = 0
         self.zoom = 1.0
@@ -552,6 +554,7 @@ class CorrectionPreview(QWidget):
         self._inline_pending = False
         self._dispose_editors()
         if self.pdf is not None:
+            self._raster_cache.clear()
             self.pdf.close()
             self.pdf = None
         self.groups = []
@@ -580,6 +583,7 @@ class CorrectionPreview(QWidget):
         self._dispose_editors()
         self._inline_layout = []
         if self.pdf is not None:
+            self._raster_cache.clear()
             self.pdf.close()
             self.pdf = None
         self._preview_mode = None
@@ -678,6 +682,7 @@ class CorrectionPreview(QWidget):
             self._inline_layout = json.loads(layout_file.read_text(encoding='utf-8'))
             layout_file.unlink(missing_ok=True)
             if self.pdf is not None:
+                self._raster_cache.clear()
                 self.pdf.close()
                 self.pdf = None
             produced.replace(self._file)
@@ -768,6 +773,7 @@ class CorrectionPreview(QWidget):
         self._dispose_editors()
         self._inline_layout = []
         if self.pdf is not None:
+            self._raster_cache.clear()
             self.pdf.close()
             self.pdf = None
         try:
@@ -988,10 +994,14 @@ class CorrectionPreview(QWidget):
         render_scale = display_zoom * 2.0
         self._dispose_editors()
         try:
-            pix = page.get_pixmap(matrix=fitz.Matrix(render_scale, render_scale),
-                                  colorspace=fitz.csRGB, alpha=False)
-            image = QImage(pix.samples_mv, pix.width, pix.height, pix.stride,
-                           QImage.Format.Format_RGB888).copy()
+            key = (self.page_index, render_scale)
+            image = self._raster_cache.get(key)
+            if image is None:
+                pix = page.get_pixmap(matrix=fitz.Matrix(render_scale, render_scale),
+                                      colorspace=fitz.csRGB, alpha=False)
+                image = QImage(pix.samples_mv, pix.width, pix.height, pix.stride,
+                                QImage.Format.Format_RGB888).copy()
+                self._raster_cache.put(key, image)
             pm = QPixmap.fromImage(image)
             pm.setDevicePixelRatio(2.0)
             # Overlay editors assume PDF coordinates start at the canvas origin.

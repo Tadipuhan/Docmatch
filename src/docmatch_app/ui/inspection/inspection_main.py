@@ -1,5 +1,6 @@
 """DocMatch v0.4: local desktop visual document comparison."""
 from __future__ import annotations
+from docmatch_app.utils.preview_cache import PreviewCache
 from docmatch_app.utils.performance import measure as _perf_measure
 import sys, tempfile, shutil, json, difflib, re, io, zipfile, copy, logging, traceback, uuid
 from datetime import datetime, timezone
@@ -92,7 +93,7 @@ def fragments(text:str):
 
 class Paper(QWidget):
     def __init__(self,title):
-        super().__init__(); self.pdf=None; self.page=0; self.zoom=1.15; self.marks=[]; self.stage2_marks=[]; self.hidden_stage2_fields=set(); self.mark_field_map={}; self.title=title; self.highlights=True; self.show_matches=False; self.match_marks=[]; self._page_cache=OrderedDict(); self._page_cache_limit=3; self._match_badge_cache={}; self.fit_mode=True
+        super().__init__(); self.pdf=None; self.page=0; self.zoom=1.15; self.marks=[]; self.stage2_marks=[]; self.hidden_stage2_fields=set(); self.mark_field_map={}; self.title=title; self.highlights=True; self.show_matches=False; self.match_marks=[]; self._page_cache=PreviewCache(); self._match_badge_cache={}; self.fit_mode=True
         self.setObjectName('paperPanel')
         lay=QVBoxLayout(self); lay.setContentsMargins(6,4,6,5); lay.setSpacing(3)
         # Two compact toolbar rows prevent the long document title plus seven
@@ -169,16 +170,12 @@ class Paper(QWidget):
         p=self.pdf[self.page]
         # Render at 2x the visible resolution, then let Qt downsample smoothly.
         scale=self.zoom*RENDER_QUALITY
-        key=(self.page, round(scale,3))
+        key=(self.page, scale)
         img=self._page_cache.get(key)
         if img is None:
             pix=p.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False,colorspace=fitz.csRGB)
             img=QImage(pix.samples,pix.width,pix.height,pix.stride,QImage.Format.Format_RGB888).copy()
-            self._page_cache[key]=img
-            while len(self._page_cache)>self._page_cache_limit:
-                self._page_cache.popitem(last=False)
-        else:
-            self._page_cache.move_to_end(key)
+            self._page_cache.put(key,img)
         # Exclusive switch: ON = green matches only; OFF = differences only.
         # Stage-2 correction overlays are also differences and must stay hidden
         # while inspecting matching values. Underlying findings remain intact.
@@ -354,7 +351,7 @@ def full_line_correction(pdf, page_no, examined_fragment, reference_fragment, ki
 
 class Window(QMainWindow):
     def __init__(self):
-        super().__init__();self.setWindowTitle('DocMatch v1.8.37.6.2.1 — Pemeriksaan (Offline)');self.resize(1100,740)
+        super().__init__();self.setWindowTitle('DocMatch v1.8.37.6.4 — Pemeriksaan (Offline)');self.resize(1100,740)
         self.setWindowIcon(app_icon())
         self.tmp=tempfile.TemporaryDirectory(prefix='docmatch_v03_');self.work=Path(self.tmp.name)
         self.ref_path=None;self.exam_path=None;self.reference_mode='swb';self.si_path=None;self.pl_path=None;self.si_xls_path=None;self._pl_si_records={};self._pl_si_meta={};self.reference=[];self.examined=[];self.diffs=[];self.ref_pages={};self.exam_pages={};self.ref_match_marks=[];self.exam_match_marks=[];self.matched_fields=set();self.verified_matches=[];self._difference_filter="Semua";self.checks=[];self.scope=set();self.uncertain=[];self.mode="hybrid";self.rule_groups={};self.reference_raw=[];self.waybill_fields={name for name,_ in FIELDS};self.waybill_mode=False;self.hybrid_stage2_records={};self.stage2_annotations={};self.stage2_visibility={};self._stage1_baseline=None;self.audit_events=[];self._session_file=None;self._restoring_session=False;self.has_compared=False
@@ -675,7 +672,7 @@ class Window(QMainWindow):
                   available.y()+max(0,(available.height()-self.height())//2))
         self.document_split.setSizes([540,540])
         split.setSizes(responsive_split_widths(self.width()-30,360))
-        self.status=QLabel('v1.8.37.6.2.1 · Pemeriksaan · 100% Offline')
+        self.status=QLabel('v1.8.37.6.4 · Pemeriksaan · 100% Offline')
         main.addWidget(self.status)
         for button in (self.apply_btn,self.pdf_btn,self.report_btn,self.editor_btn,self.manual_check_btn,self.notes_btn,self.hybrid_btn,self.inspector_validation_btn):
             button.setEnabled(False)
@@ -1428,13 +1425,21 @@ class Window(QMainWindow):
                     proceed,template=self._choose_validated_template(exampdf)
                     if not proceed:return
                 matched=[]
-                self.diffs,locations=compare_waybills(
-                    refpdf, exampdf,
-                    self.waybill_fields & set(profile_field_names(self.rule_mode.currentData())),
-                    profile=self.rule_mode.currentData(),
-                    reference_profile=self.reference_profile_combo.currentData(),
-                    reference_records=(self._pl_si_records if self.reference_mode=='pl_si' else None),
-                    matched_locations=matched,template_override=template)
+                from docmatch_app.ui.inspection.background_comparison import compare_in_background, ComparisonCancelled
+                try:
+                    self.diffs,locations,matched,diagnostics=compare_in_background(
+                        self, (refpdf, exampdf,
+                        self.waybill_fields & set(profile_field_names(self.rule_mode.currentData()))),
+                        dict(profile=self.rule_mode.currentData(),
+                             reference_profile=self.reference_profile_combo.currentData(),
+                             reference_records=(self._pl_si_records if self.reference_mode=='pl_si' else None),
+                             template_override=template))
+                except ComparisonCancelled:
+                    self.reset_comparison()
+                    self.status.setText('Pemeriksaan dibatalkan.')
+                    return
+                for name,value in diagnostics.items():
+                    setattr(swb_rules,name,value)
                 if template:
                     from docmatch_app.templates.template_integration import protected_words
                     self._active_template=template

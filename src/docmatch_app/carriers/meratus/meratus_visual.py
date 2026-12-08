@@ -13,7 +13,7 @@ ZONES = {'Waybill Number':(410,77,520,90),'Shipper':(55,40,305,96),
  'Place of Receipt':(55,330,181,341),'Place of Delivery':(438,330,559,341),
  'Container & Seal':(55,388,179,400),'Container Count':(349,375,405,386),
  'Quantity':(188,388,244,400),'Cargo Description':(273,406,428,415),
- 'Invoice Number':(326,414,428,424),'Freight & Charges':(273,423,430,433),
+ 'Invoice Number':(326,414,428,424),'Net Weight':(327,432,371,441),'Freight & Charges':(273,423,430,433),
  'Gross Weight':(434,564,500,576),'Gross Measurement':(514,564,563,576),
  'Freight Payable At':(55,711,210,722),'Term':(440,292,490,310),
  'Original Bills':(225,711,370,723),'Shipped on Board Date':(378,440,430,451)}
@@ -26,7 +26,7 @@ def words(page):
     key=hashlib.sha256(page.get_pixmap(matrix=fitz.Matrix(1,1),alpha=False).samples).digest()
     if key not in _cache:
         if len(_cache)>=8:_cache.clear()
-        _cache[key]=PageOCR(page.parent,300).words(page.number)
+        _cache[key]=PageOCR(page.parent,300,annots=False).words(page.number)
     return _cache[key]
 
 def region(page, zone):

@@ -25,7 +25,19 @@ def test_reference_button_opens_type_selection_modal():
 
 def test_comparison_reuses_original_swb_engine_with_composite_records():
     run=ast.get_source_segment(SRC,method('run'))
-    assert 'compare_waybills(' in run
+    calls = [node for node in ast.walk(method('run'))
+             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+             and node.func.id == 'compare_in_background']
+    assert len(calls) == 1
+    kwargs = calls[0].args[2]
+    assert isinstance(kwargs, ast.Call) and isinstance(kwargs.func, ast.Name)
+    assert kwargs.func.id == 'dict'
+    assert any(k.arg == 'reference_records' for k in kwargs.keywords)
+    root = SOURCE.parents[4]
+    bridge = (SOURCE.parent / 'background_comparison.py').read_text(encoding='utf-8')
+    worker = (root / 'src/docmatch_app/core/comparison/background_worker.py').read_text(encoding='utf-8')
+    assert 'pickle.dump((args, kwargs), stream)' in bridge
+    assert 'rules.compare_waybills(*args, **kwargs, matched_locations=matched)' in worker
     assert "reference_records=(self._pl_si_records if self.reference_mode=='pl_si' else None)" in run
     assert 'additional_claims(' in run
     assert 'self.show_step(1)' in run

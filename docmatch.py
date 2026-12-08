@@ -6,6 +6,9 @@ if not getattr(sys, 'frozen', False):
     sys.path.insert(0, str(Path(__file__).resolve().parent / 'src'))
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--comparison-worker":
+        from docmatch_app.core.comparison.background_worker import main as worker_main
+        return worker_main(sys.argv[2])
     if len(sys.argv) == 3 and sys.argv[1] == '--inline-worker':
         from docmatch_app.annotations.inline_correction_callouts import run_inline_worker
         try:

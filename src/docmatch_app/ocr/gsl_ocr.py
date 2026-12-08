@@ -44,15 +44,16 @@ def _ocr_key(exe, tessdata, image, dpi):
         return None
 
 class PageOCR:
-    def __init__(self, doc, dpi=300):
+    def __init__(self, doc, dpi=300, *, annots=True):
         self.doc=doc
         self.dpi=dpi
+        self.annots=annots
         self.cache={}
 
     def words(self, page_no):
         if page_no in self.cache: return self.cache[page_no]
         page=self.doc[page_no]
-        pix=page.get_pixmap(matrix=fitz.Matrix(self.dpi/72,self.dpi/72),alpha=False)
+        pix=page.get_pixmap(matrix=fitz.Matrix(self.dpi/72,self.dpi/72),alpha=False,annots=self.annots)
         image=pix.tobytes("png")
         exe=tesseract_path()
         env=os.environ.copy()
