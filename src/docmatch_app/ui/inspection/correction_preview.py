@@ -255,7 +255,7 @@ class CorrectionPreview(QWidget):
         super().__init__(host)
         self.host = host
         self.pdf = None
-        self._raster_cache = PreviewCache()
+        self._raster_cache = PreviewCache(max_bytes=24*1024*1024, max_entries=3)
         self._move_refresh_timer = QTimer(self)
         self._move_refresh_timer.setSingleShot(True)
         self._move_refresh_timer.setInterval(120)
@@ -575,8 +575,8 @@ class CorrectionPreview(QWidget):
         self._move_refresh_timer.stop()
         self._inline_pending = False
         self._dispose_editors()
+        self._raster_cache.clear()
         if self.pdf is not None:
-            self._raster_cache.clear()
             self.pdf.close()
             self.pdf = None
         self.groups = []
@@ -584,6 +584,8 @@ class CorrectionPreview(QWidget):
         self.page_index = 0
         self._preview_mode = None
         self._render_token += 1  # invalidate any in-flight asynchronous preview
+        if self._inline_process is not None and self._inline_process.state() != QProcess.ProcessState.NotRunning:
+            self._inline_process.kill()
         self.canvas.setPixmap(QPixmap())
         self.canvas.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.canvas.setMinimumSize(250, 330)
@@ -596,6 +598,9 @@ class CorrectionPreview(QWidget):
     def _shutdown_process(self):
         # PDF work runs in another PROCESS, not another thread: PyMuPDF is
         # explicitly not thread-safe. Kill the subprocess before Qt closes.
+        self._inline_pending = False
+        self._move_refresh_timer.stop()
+        self._render_token += 1
         process = self._inline_process
         if process is not None and process.state() != QProcess.ProcessState.NotRunning:
             process.kill()
@@ -604,8 +609,8 @@ class CorrectionPreview(QWidget):
     def _show_generating(self):
         self._dispose_editors()
         self._inline_layout = []
+        self._raster_cache.clear()
         if self.pdf is not None:
-            self._raster_cache.clear()
             self.pdf.close()
             self.pdf = None
         self._preview_mode = None
@@ -796,8 +801,8 @@ class CorrectionPreview(QWidget):
         self._inline_pending = False
         self._dispose_editors()
         self._inline_layout = []
+        self._raster_cache.clear()
         if self.pdf is not None:
-            self._raster_cache.clear()
             self.pdf.close()
             self.pdf = None
         try:
@@ -1030,6 +1035,7 @@ class CorrectionPreview(QWidget):
                                       colorspace=fitz.csRGB, alpha=False)
                 image = QImage(pix.samples_mv, pix.width, pix.height, pix.stride,
                                 QImage.Format.Format_RGB888).copy()
+                del pix  # QImage.copy owns its pixels; release native raster before QPixmap
                 self._raster_cache.put(key, image)
             pm = QPixmap.fromImage(image)
             pm.setDevicePixelRatio(pixel_ratio)

@@ -36,9 +36,9 @@ Tidak ada perubahan algoritma pembandingan, ekstraksi atau anotasi yang disengaj
 ### v1.8.37.6.2
 See `docs/qa/PERFORMANCE_OPTIMIZATION_183762.md` for cache limits and benchmark. No new dependencies.
 
-### Meratus leader style (v1.8.37.6.4.15)
+### Meratus leader style (v1.8.37.6.4.16)
 In Correction Preview, enable Anotasi Langsung and select Hybrid or Curved. The preference persists across launches and is shared by PDF export. Other carriers are unchanged.
 
 
-### Incremental rendering v1.8.37.6.4.15
+### Incremental rendering v1.8.37.6.4.16
 Unchanged inline preview pages reuse cached vector PDF and layout metadata. Changed pages are recomputed; final PDF assembly and GUI rasterization still run. Export is not cached.

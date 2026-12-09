@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QMainWindow, QWidget, QPushButton, QLabel, QVBoxL
                                QHBoxLayout, QCheckBox, QGraphicsOpacityEffect, QDialog,
                                QPlainTextEdit, QMessageBox, QDialogButtonBox, QSizePolicy)
 
-VERSION = '1.8.37.6.4.15'
+VERSION = '1.8.37.6.4.16'
 PATCHER_VERSION = '1.0.0'
 
 

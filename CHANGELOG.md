@@ -1,3 +1,10 @@
+## v1.8.37.6.4.16 — Memory Management
+
+- Raster cache budgets: 16 MiB per main viewer, 24 MiB correction preview.
+- Release native pixmaps after copying; avoid unnecessary image copies.
+- Close preview and source PDFs and cancel inline worker on window close.
+- Windows GUI validation pending.
+
 ## v1.8.37.6.4.15 — Adaptive Render Resolution
 
 - Correction Preview uses display-aware raster density (1.25–2.5 preferred), with an 8 megapixel page budget.

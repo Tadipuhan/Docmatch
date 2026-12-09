@@ -93,7 +93,7 @@ def fragments(text:str):
 
 class Paper(QWidget):
     def __init__(self,title):
-        super().__init__(); self.pdf=None; self.page=0; self.zoom=1.15; self.marks=[]; self.stage2_marks=[]; self.hidden_stage2_fields=set(); self.mark_field_map={}; self.title=title; self.highlights=True; self.show_matches=False; self.match_marks=[]; self._page_cache=PreviewCache(); self._match_badge_cache={}; self.fit_mode=True
+        super().__init__(); self.pdf=None; self.page=0; self.zoom=1.15; self.marks=[]; self.stage2_marks=[]; self.hidden_stage2_fields=set(); self.mark_field_map={}; self.title=title; self.highlights=True; self.show_matches=False; self.match_marks=[]; self._page_cache=PreviewCache(max_bytes=16*1024*1024, max_entries=2); self._match_badge_cache={}; self.fit_mode=True
         self.setObjectName('paperPanel')
         lay=QVBoxLayout(self); lay.setContentsMargins(6,4,6,5); lay.setSpacing(3)
         # Two compact toolbar rows prevent the long document title plus seven
@@ -148,6 +148,7 @@ class Paper(QWidget):
 
     def load(self,path,marks):
         if self.pdf:self.pdf.close()
+        self.pdf=None
         self._page_cache.clear(); self._match_badge_cache.clear()
         self.pdf=fitz.open(path);self.marks=marks;self.stage2_marks=[];self.page=0;self.render();QTimer.singleShot(0,self.fit_width)
     def clear(self, message='Pilih dokumen lalu klik Bandingkan'):
@@ -174,13 +175,14 @@ class Paper(QWidget):
         img=self._page_cache.get(key)
         if img is None:
             pix=p.get_pixmap(matrix=fitz.Matrix(scale,scale),alpha=False,colorspace=fitz.csRGB)
-            img=QImage(pix.samples,pix.width,pix.height,pix.stride,QImage.Format.Format_RGB888).copy()
+            img=QImage(pix.samples_mv,pix.width,pix.height,pix.stride,QImage.Format.Format_RGB888).copy()
+            del pix
             self._page_cache.put(key,img)
         # Exclusive switch: ON = green matches only; OFF = differences only.
         # Stage-2 correction overlays are also differences and must stay hidden
         # while inspecting matching values. Underlying findings remain intact.
-        img=img.copy()
         if self.show_matches or self.highlights:
+            img=img.copy()
             painter=QPainter(img)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing,True)
             if self.show_matches:
@@ -3341,6 +3343,11 @@ class Window(QMainWindow):
         if self.ref_path and self.exam_path and (self.diffs or self.hybrid_stage2_records):
             self.autosave_timer.stop(); self._autosave()
         super().closeEvent(event)
+        if event.isAccepted():
+            self.correction_preview._shutdown_process()
+            self.correction_preview.clear()
+            self.ref_view.clear()
+            self.exam_view.clear()
 
     def export_report(self):
         if not self.diffs and not self.hybrid_stage2_records:
@@ -3395,8 +3402,6 @@ def main():
                 super().closeEvent(event)
                 if event.isAccepted():
                     # Stop the active PDF worker before the inspection window is destroyed.
-                    self.correction_preview._inline_pending=False
-                    self.correction_preview._shutdown_process()
                     self._on_return()
 
         w=LauncherWindow(LauncherInspection,asset_path('docmatch_logo.png').parent)
