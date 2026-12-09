@@ -10,6 +10,8 @@ FORMATS=('dot','comma')
 VALIDATORS=('none','identifier','hs_code')
 STRICT_FIELDS={'booking number','waybill number','document number','invoice number','container & seal','container no.','seal no.','hs code','service contract number','reference number','shipper reference','export references','voyage number','vessel / voyage'}
 
+from docmatch_app.utils.performance import measure as _perf_measure
+
 def strict_field(field):
     f=field.casefold()
     return f in STRICT_FIELDS or 'container & seal' in f or 'cont & seal' in f or 'seal.no' in f or 'container details' in f
@@ -97,6 +99,7 @@ def _format_valid(value,validator):
     if validator=='hs_code':return all(6<=len(re.sub(r'[.-]','',v.strip()))<=10 and re.fullmatch(r'(?:[0-9]{6,10}|[0-9]{4}(?:[.-][0-9]{2,3}){1,3}|[0-9]{2}(?:[.-][0-9]{2}){2,4})',v.strip()) for v in value.split(','))
     return True
 
+@_perf_measure("comparison.comparison_settings.compare_values")
 def compare_values(field,rule,reference,examined):
     validate_rule(rule,field)
     result=dict(status='invalid',reference='',examined='',difference=None,unit='',message='')

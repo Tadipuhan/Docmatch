@@ -14,6 +14,8 @@ import unicodedata
 import pymupdf as fitz
 
 
+from docmatch_app.utils.performance import measure as _perf_measure
+
 def norm_label(text):
     text = unicodedata.normalize('NFKC', str(text)).casefold().replace('&', 'and')
     return re.sub(r'[^a-z0-9]+', '', text)
@@ -97,6 +99,8 @@ def _possible_labels(lines, targets):
             nxt = lines[i+1]
             if abs(nxt['rect'].x0 - line['rect'].x0) < 5 and 5 < nxt['rect'].y0 - line['rect'].y0 < 19:
                 next_cleaned = norm_label(line['text'] + ' ' + nxt['text'])
+        inline_match = None
+        inline_checked = False
         for field, aliases in targets.items():
             if field in claimed: continue
             if cleaned in aliases or next_cleaned in aliases:
@@ -105,8 +109,12 @@ def _possible_labels(lines, targets):
                 break
             # A single text line may contain "Port of Loading: JAKARTA".
             # Only accept an explicit separator, never a substring of prose.
-            match = re.match(r'^\s*([^:：]{2,75})\s*[:：]\s*(.+?)\s*$',line['text'])
-            if match and norm_label(match.group(1)) in aliases:
+            if not inline_checked:
+                inline_match = re.match(r'^\s*([^:：]{2,75})\s*[:：]\s*(.+?)\s*$',line['text'])
+                inline_key = norm_label(inline_match.group(1)) if inline_match else None
+                inline_checked = True
+            match = inline_match
+            if match and inline_key in aliases:
                 inline = dict(line, inline_value=match.group(2).strip())
                 found.append((i,inline,field))
                 claimed.add(field)
@@ -197,6 +205,7 @@ def _is_carrier_form(lines, page):
     return False
 
 
+@_perf_measure("comparison.flexible_reference.detect_flexible_pdf")
 def detect_flexible_pdf(path, fields=None):
     """Decide whether PDF A is a labelled reference rather than an SWB carrier form.
 
@@ -271,16 +280,17 @@ def _value_from_label(lines, labels, index, label, page, tall=False):
     return rows
 
 
-def _word_boxes(page, rows, page_no, all_words=None):
+def _word_boxes(page, rows, page_no, all_words=None, *, word_centers=None):
     """Kata individual (teks + kotak) di dalam baris-baris nilai; cadangan: kotak baris."""
     if all_words is None:
         all_words = page.get_text('words', sort=True)
+    if word_centers is None:
+        word_centers = [(w, (fitz.Rect(w[:4]).tl + fitz.Rect(w[:4]).br) * .5) for w in all_words if str(w[4]).strip()]
     out = []
     for line in rows:
         box = fitz.Rect(line['rect'])
         box = fitz.Rect(box.x0 - .6, box.y0 - .6, box.x1 + .6, box.y1 + .6)
-        inside = [w for w in all_words if str(w[4]).strip() and
-                  box.contains((fitz.Rect(w[:4]).tl + fitz.Rect(w[:4]).br) * .5)]
+        inside = [w for w, center in word_centers if box.contains(center)]
         inside.sort(key=lambda w: w[0])
         if inside:
             out.extend({'word': str(w[4]).strip(), 'rect': fitz.Rect(w[:4]), 'page': page_no} for w in inside)
@@ -312,6 +322,7 @@ def _extract_flexible(path, fields, word_level=False, extra_aliases=None, *, sna
             lines = _lines(page,pno)
             labels = _possible_labels(lines,targets)
             all_words = None
+            word_centers = None
             for idx,label,field in labels:
                 if result[field]['valid']: continue
                 rows = _value_from_label(lines,labels,idx,label,page,tall=word_level)
@@ -320,8 +331,9 @@ def _extract_flexible(path, fields, word_level=False, extra_aliases=None, *, sna
                 if not value: continue
                 if word_level and all_words is None:
                     all_words = page.get_text('words', sort=True)
+                    word_centers = [(w, (fitz.Rect(w[:4]).tl + fitz.Rect(w[:4]).br) * .5) for w in all_words if str(w[4]).strip()]
                 result[field]={'text':value,
-                               'words':(_word_boxes(page,rows,pno,all_words) if word_level else
+                               'words':(_word_boxes(page,rows,pno,all_words,word_centers=word_centers) if word_level else
                                         [{'word':line['text'],'rect':line['rect'],'page':pno} for line in rows]),
                                'valid':True,'source':'Flexible labels'}
     return result
@@ -333,6 +345,7 @@ _CACHE_LIMIT = 8
 _MAX_PDF_BYTES = 16 * 1024 * 1024
 _MAX_RESULT_WORDS = 20000
 
+@_perf_measure("comparison.flexible_reference.extract_flexible")
 def extract_flexible(path, fields, word_level=False, extra_aliases=None):
     """Cache small, deterministic native PDF extractions; return independent results."""
     if not isinstance(fields, (list, tuple, dict)) or not all(isinstance(f, str) for f in fields):

@@ -5,6 +5,9 @@ from pathlib import Path
 DIAGNOSTICS = ("GSL_SKIPPED_FIELDS", "GSL_DIAGNOSTICS", "REFERENCE_NEEDS_REVIEW",
                "REFERENCE_EXTRACTION_DIAGNOSTICS")
 
+from docmatch_app.utils.performance import measure as _perf_measure
+
+@_perf_measure("comparison.background_worker.execute")
 def execute(request):
     from docmatch_app.core.comparison import waybill_rules as rules
     matched = []

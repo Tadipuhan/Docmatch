@@ -1,3 +1,7 @@
+# v1.8.37.6.5.6 — Comparison Engine Full Pack
+
+Bounded in-process normalization caches; reference field membership reuse; flexible PDF word-center reuse and inline-label regex reuse. Profiling retained. Focused tests: 44 passed, 12 skipped. Synthetic normalization microbenchmark only; Windows and end-to-end benchmark pending. Run `run_comparison_benchmark.bat` with the project Python environment active.
+
 # v1.8.37.6.4.17 — Performance Benchmarking
 
 Run `run_benchmark.bat --repeats 10` for synthetic engine timings and `run_qa.bat` for regression tests. Results are written to benchmark_results.json. Windows GUI, CPU and process RAM require separate measurement. Fixed list-anchor sorting in Meratus export; updated obsolete layout schema assertion to v5; included optimization tests in QA runner.
@@ -46,3 +50,6 @@ In Correction Preview, enable Anotasi Langsung and select Hybrid or Curved. The 
 
 ### Incremental rendering v1.8.37.6.4.16
 Unchanged inline preview pages reuse cached vector PDF and layout metadata. Changed pages are recomputed; final PDF assembly and GUI rasterization still run. Export is not cached.
+
+## v1.8.37.6.5.1 — Comparison Engine Profiling
+Opt-in aggregate timing for comparison, extraction, profile detection, normalization, mapping and worker execution. Run run_performance.bat; reports in performance_reports. Timings are inclusive and may overlap. No comparison rules changed. Focused tests: 4 passed; Windows QA pending.

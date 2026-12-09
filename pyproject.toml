@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docmatch-desktop"
-version = "1.8.37.6.4.17"
+version = "1.8.37.6.5.6"
 description = "Offline desktop document comparison"
 requires-python = ">=3.10"
 dynamic = ["dependencies"]

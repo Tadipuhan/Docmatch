@@ -39,6 +39,7 @@ def _rect(page,bounds):
 def _norm(word):
     return re.sub(r'\s+','',word).casefold()
 
+@_perf_measure("comparison.waybill_rules.extract")
 def extract(path,chosen=None):
     """Ekstraksi formulir ANL/CNC/CMA CGM (v1.8.33.2: anl_form, tanpa caption, jangkar footer)."""
     with fitz.open(path) as doc:
@@ -436,6 +437,7 @@ def _readable_ratio(words):
 
 _extract_anl=extract
 
+@_perf_measure("comparison.waybill_rules.extract")
 def extract(path,chosen=None,profile='waybill_anl'):
     from docmatch_app.carriers.custom.custom_shipping import is_custom
     if is_custom(profile):raise ValueError('Shipping line custom memerlukan template tervalidasi; tidak ada ekstraksi preset bawaan.')
@@ -584,6 +586,7 @@ def extract(path,chosen=None,profile='waybill_anl'):
 # True = tandai SELURUH isi field (perilaku v1.8.29); False = hanya kata yang berbeda.
 GSL_MARK_WHOLE_FIELD = False
 
+@_perf_measure("comparison.waybill_rules._gsl_changed_hits")
 def _gsl_changed_hits(a,b,kind):
     """Penanda per kata untuk satu field GSL. Satu perbedaan per field tetap dipertahankan."""
     if GSL_MARK_WHOLE_FIELD or kind!='Perubahan' or not a or not b:
@@ -597,6 +600,7 @@ def _gsl_changed_hits(a,b,kind):
     hb=[{'page':b[j]['page'],'rect':b[j]['rect'],'kind':kind} for j in ib] or _hits(b,0,len(b),kind)
     return ha,hb
 
+@_perf_measure("comparison.waybill_rules.compare_waybills")
 def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_anl',reference_profile='same', reference_records=None, matched_locations=None, template_override=None):
     """Compare PDF B fields against independently extracted PDF A.
 
