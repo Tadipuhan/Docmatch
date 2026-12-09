@@ -1,3 +1,7 @@
+# v1.8.37.6.6 — Final Performance & Stability (RC)
+
+Atomic comparison worker result publication; repeated ANL fixture benchmark and release validation checklist. Run `run_final_stability.bat --repeats 20` and `run_qa.bat`. Windows validation pending. See `docs/qa/FINAL_STABILITY_183766.md`.
+
 # v1.8.37.6.5.6 — Comparison Engine Full Pack
 
 Bounded in-process normalization caches; reference field membership reuse; flexible PDF word-center reuse and inline-label regex reuse. Profiling retained. Focused tests: 44 passed, 12 skipped. Synthetic normalization microbenchmark only; Windows and end-to-end benchmark pending. Run `run_comparison_benchmark.bat` with the project Python environment active.

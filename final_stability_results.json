@@ -1,0 +1,30 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.13.5",
+  "repeats": 5,
+  "direct_ms": [
+    46.74846099987917,
+    45.80989900023269,
+    30.717652999555867,
+    27.742924999984098,
+    32.06724299980124
+  ],
+  "median_ms": 32.06724299980124,
+  "cpu_ms": [
+    46.596932000000145,
+    45.81249700000001,
+    30.719753000000072,
+    27.65027200000003,
+    32.070249
+  ],
+  "rss_bytes": [
+    133189632,
+    133255168,
+    133263360,
+    133263360,
+    133263360
+  ],
+  "worker_ms": 4391.010385999834,
+  "equivalent": true,
+  "scope": "ANL fixture pair, comparison engine and one worker invocation; no GUI or OCR stability claim"
+}

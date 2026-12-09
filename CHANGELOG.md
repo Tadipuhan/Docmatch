@@ -1,3 +1,9 @@
+# v1.8.37.6.6 — Final Performance & Stability
+
+- Atomic worker result publication and temporary-file cleanup.
+- Added repeated comparison benchmark, optional RSS sampling, and worker equivalence check.
+- Added recovery regression tests and Windows release checklist.
+
 # v1.8.37.6.5.6 — Comparison Engine Full Pack
 
 Bounded in-process normalization caches; reference field membership reuse; flexible PDF word-center reuse and inline-label regex reuse. Profiling retained. Focused tests: 44 passed, 12 skipped. Synthetic normalization microbenchmark only; Windows and end-to-end benchmark pending. Run `run_comparison_benchmark.bat` with the project Python environment active.

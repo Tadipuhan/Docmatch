@@ -1,5 +1,7 @@
 """Isolated Waybill comparison process. Internal trusted IPC only."""
 import pickle
+import os
+import tempfile
 from pathlib import Path
 
 DIAGNOSTICS = ("GSL_SKIPPED_FIELDS", "GSL_DIAGNOSTICS", "REFERENCE_NEEDS_REVIEW",
@@ -17,12 +19,22 @@ def execute(request):
 
 def main(directory):
     directory = Path(directory)
+    target = directory / "result.pkl"
+    target.unlink(missing_ok=True)
     try:
         with (directory / "request.pkl").open("rb") as stream:
             request = pickle.load(stream)
         result = (True, execute(request))
     except Exception as exc:
         result = (False, str(exc))
-    with (directory / "result.pkl").open("wb") as stream:
-        pickle.dump(result, stream)
+    # Publish only complete results; a serialization failure must not leave a partial pickle.
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=directory, prefix=".result-", delete=False) as stream:
+            temporary = Path(stream.name)
+            pickle.dump(result, stream)
+        os.replace(temporary, target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return 0

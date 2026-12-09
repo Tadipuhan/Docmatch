@@ -13,7 +13,11 @@ def test_default_launcher_and_worker_dispatch():
     assert main.index("'--inline-worker'") < main.index('app=QApplication(sys.argv)') < main.index('w=LauncherWindow(')
     assert "if '--inspection' in sys.argv:" in main
     assert 'super().closeEvent(event)' in main
-    assert 'self.correction_preview._shutdown_process()' in main
+    tree = ast.parse(text)
+    window = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'Window')
+    close = next(node for node in window.body if isinstance(node, ast.FunctionDef) and node.name == 'closeEvent')
+    assert 'self.correction_preview._shutdown_process()' in ast.get_source_segment(text, close)
+    assert 'self.correction_preview.clear()' in ast.get_source_segment(text, close)
     assert 'self._on_return()' in main
 
 def test_launcher_is_bundled_and_local():
