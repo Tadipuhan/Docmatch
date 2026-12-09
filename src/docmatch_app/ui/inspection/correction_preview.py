@@ -9,6 +9,7 @@ from docmatch_app.utils.performance import measure as _perf_measure
 
 from pathlib import Path
 from docmatch_app.utils.preview_cache import PreviewCache
+from docmatch_app.utils.render_resolution import preview_pixel_ratio
 from docmatch_app.app.paths import project_root
 import json
 import sys
@@ -1017,9 +1018,11 @@ class CorrectionPreview(QWidget):
             return
         page = self.pdf[self.page_index]
         display_zoom = self.zoom
-        render_scale = display_zoom * 2.0
         self._dispose_editors()
         try:
+            pixel_ratio = preview_pixel_ratio(page.rect.width, page.rect.height,
+                                              display_zoom, self.canvas.devicePixelRatioF())
+            render_scale = display_zoom * pixel_ratio
             key = (self.page_index, render_scale)
             image = self._raster_cache.get(key)
             if image is None:
@@ -1029,7 +1032,7 @@ class CorrectionPreview(QWidget):
                                 QImage.Format.Format_RGB888).copy()
                 self._raster_cache.put(key, image)
             pm = QPixmap.fromImage(image)
-            pm.setDevicePixelRatio(2.0)
+            pm.setDevicePixelRatio(pixel_ratio)
             # Overlay editors assume PDF coordinates start at the canvas origin.
             # A centred pixmap on a min-height QLabel would shift every editor.
             self.canvas.setMinimumSize(1, 1)

@@ -1,3 +1,9 @@
+## v1.8.37.6.4.15 — Adaptive Render Resolution
+
+- Correction Preview uses display-aware raster density (1.25–2.5 preferred), with an 8 megapixel page budget.
+- Preserve logical zoom and annotation geometry; vector export unchanged.
+- Focused policy tests: 10 passed; Windows GUI validation pending.
+
 ## v1.8.37.6.4.14 — Incremental Rendering
 
 - Preview-only page-level vector PDF and layout reuse across workers; SHA-256 source identity and page-specific inputs.
