@@ -1651,8 +1651,9 @@ def _leader_path(placement, obstacles, leaders):
 
 MERATUS_LEADER_STYLE = 'hybrid'
 
-def _meratus_variant_route(placement, obstacles, leaders):
-    base = _leader_path(placement, obstacles, leaders)
+def _meratus_variant_route(placement, obstacles, leaders, base=None):
+    if base is None:
+        base = _leader_path(placement, obstacles, leaders)
     if not base:
         return []
     if placement.group.get("leader_style", MERATUS_LEADER_STYLE) != "curved":
@@ -1979,12 +1980,14 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
                 if '_draft_leader' in placement.group:
                     from docmatch_app.annotations.annotation_layout_engine import configured_leader
                     path=configured_leader(placement,obstacles,leaders)
+                    if path and placement.group.get("leader_style") == "curved":
+                        path=_meratus_variant_route(placement,obstacles,leaders,base=path)
                 else:
-                    path=(_meratus_variant_route if meratus else _leader_path)(placement,obstacles,leaders)
+                    path=(_meratus_variant_route if meratus or placement.group.get("leader_style") in ("hybrid", "curved") else _leader_path)(placement,obstacles,leaders)
                     # Dense forms may use non-corrected whitespace/text corridors,
                     # but must never cross another correction, match or connector.
                     if not path and not placement.overflow:
-                        path=(_meratus_variant_route if meratus else _leader_path)(placement,hard,leaders)
+                        path=(_meratus_variant_route if meratus or placement.group.get("leader_style") in ("hybrid", "curved") else _leader_path)(placement,hard,leaders)
                 if meratus:
                     hard=[q.rect for q in placements if q is not placement]+[q.anchor for q in placements if q is not placement and not q.anchor.intersects(placement.anchor)]
                 if meratus and placement.group.get('_meratus_route'):

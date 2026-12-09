@@ -306,7 +306,7 @@ class CorrectionPreview(QWidget):
         self.leader_style.addItem('Curved', 'curved')
         saved = QSettings('DocMatch', 'DocMatch').value('preview/meratus_leader_style', 'hybrid')
         self.leader_style.setCurrentIndex(1 if saved == 'curved' else 0)
-        self.leader_style.setToolTip('Gaya garis anotasi Meratus')
+        self.leader_style.setToolTip('Gaya garis anotasi SWB')
         self.leader_style.setEnabled(False)
         top.addWidget(self.leader_style)
         self.leader_style.currentIndexChanged.connect(self._leader_style_changed)
@@ -525,7 +525,7 @@ class CorrectionPreview(QWidget):
     def _change_note_style(self, enabled):
         self.inline_switch.setText('Anotasi Langsung: ON' if enabled
                                    else 'Anotasi Langsung: OFF')
-        self.leader_style.setEnabled(enabled and self.host.rule_mode.currentData() == "waybill_meratus")
+        self.leader_style.setEnabled(enabled and self.host.waybill_mode)
         self.select_btn.setEnabled(enabled)
         self._sync_canvas_modes()
         # OFF should return immediately without waiting for obsolete PDF work.
@@ -774,7 +774,7 @@ class CorrectionPreview(QWidget):
         OFF uses the original editable side-note writer. ON starts a
         separate worker process and returns immediately to the UI.
         """
-        self.leader_style.setEnabled(self.inline_switch.isChecked() and self.host.rule_mode.currentData() == "waybill_meratus")
+        self.leader_style.setEnabled(self.inline_switch.isChecked() and self.host.waybill_mode)
         self._render_token += 1
         generation = self._render_token
         viewer = getattr(self.host, 'exam_view', None)

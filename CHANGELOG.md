@@ -1,3 +1,10 @@
+## v1.8.37.6.4.13.1 — All SWB leader styles
+
+- Enable Hybrid/Curved selector for all SWB modes; preserve carrier-specific placement and marker-only settings.
+- Apply selected style to normal routes in preview and export; safe polyline fallback for Curved.
+- Keep Meratus layout cache scope unchanged.
+- Focused tests: 9 passed.
+
 ## v1.8.37.6.4.13 — Annotation Layout Caching Optimization
 
 - Session-local, bounded JSON cache for Meratus preview layout across worker processes.

@@ -2724,7 +2724,7 @@ class Window(QMainWindow):
             item['anchor'] = min(item['rectangles'], key=lambda r: (r.y0, r.x0))
             if self.waybill_mode and (is_custom(self.rule_mode.currentData()) or self.rule_mode.currentData() in ('waybill_one', 'waybill_anl', 'waybill', 'waybill_evergreen', 'waybill_msc', 'waybill_maersk', 'waybill_meratus')):
                 item['profile'] = ('waybill_anl' if self.rule_mode.currentData() == 'waybill' else self.rule_mode.currentData())
-            if item.get('profile') == 'waybill_meratus':
+            if self.waybill_mode:
                 selector = getattr(getattr(self, 'correction_preview', None), 'leader_style', None)
                 item['leader_style'] = selector.currentData() if selector is not None else 'hybrid'
             if (self.waybill_mode and self.rule_mode.currentData() == 'waybill_gsl'
