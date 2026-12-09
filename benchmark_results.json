@@ -1,0 +1,88 @@
+{
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "pymupdf": "1.26.7"
+  },
+  "repeats": 5,
+  "annotation": {
+    "hybrid": {
+      "uncached": {
+        "median_ms": 430.399,
+        "samples_ms": [
+          411.084,
+          447.834,
+          442.795,
+          379.438,
+          430.399
+        ]
+      },
+      "warm_cache": {
+        "median_ms": 2.27,
+        "samples_ms": [
+          3.364,
+          2.262,
+          2.361,
+          2.245,
+          2.27
+        ]
+      },
+      "one_page_changed": {
+        "median_ms": 129.114,
+        "samples_ms": [
+          131.721,
+          126.107,
+          129.114,
+          196.675,
+          123.924
+        ]
+      }
+    },
+    "curved": {
+      "uncached": {
+        "median_ms": 440.486,
+        "samples_ms": [
+          497.207,
+          438.022,
+          431.643,
+          440.486,
+          494.779
+        ]
+      },
+      "warm_cache": {
+        "median_ms": 2.564,
+        "samples_ms": [
+          2.926,
+          4.73,
+          2.46,
+          2.564,
+          2.408
+        ]
+      },
+      "one_page_changed": {
+        "median_ms": 131.558,
+        "samples_ms": [
+          131.558,
+          200.493,
+          128.892,
+          129.809,
+          137.38
+        ]
+      }
+    }
+  },
+  "raster": {
+    "fixed": {
+      "median_ms": 0.355,
+      "pixels": 2122992,
+      "raw_bytes": 6368976
+    },
+    "adaptive": {
+      "median_ms": 0.226,
+      "pixels": 830070,
+      "raw_bytes": 2490210
+    }
+  },
+  "visual_and_metadata_equivalence": true,
+  "scope": "Synthetic three-page Meratus; engine only; not GUI or historical version comparison"
+}

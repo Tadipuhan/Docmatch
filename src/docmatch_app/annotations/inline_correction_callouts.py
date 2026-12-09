@@ -1909,7 +1909,7 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
                 page_marks=[m for m in page_marks if m.get("id") in active_ids]
             if selected and all(g.get('profile')=='waybill_meratus' for g in selected):
                 selected=[_meratus_geometry(original,g,[m for m in page_marks if m.get('id') in g.get('numbers',[])]) for g in selected]
-                for index,g in enumerate(sorted(selected,key=lambda g:(g['anchor'].y0,g['anchor'].x0)),1):
+                for index,g in enumerate(sorted(selected,key=lambda g:(fitz.Rect(g['anchor']).y0,fitz.Rect(g['anchor']).x0)),1):
                     g['_meratus_label']=f'#{index:02d}'
             protection=[fitz.Rect(m['rect']) for m in page_marks + [m for m in (match_checks or []) if m.get('page')==pno]]
             extra_protection=[fitz.Rect(r) for r in (protected_regions or {}).get(pno,(protected_regions or {}).get(str(pno),[]))]

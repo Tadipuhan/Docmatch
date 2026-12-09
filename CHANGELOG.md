@@ -1,3 +1,7 @@
+# v1.8.37.6.4.17 — Performance Benchmarking
+
+Run `run_benchmark.bat --repeats 10` for synthetic engine timings and `run_qa.bat` for regression tests. Results are written to benchmark_results.json. Windows GUI, CPU and process RAM require separate measurement. Fixed list-anchor sorting in Meratus export; updated obsolete layout schema assertion to v5; included optimization tests in QA runner.
+
 ## v1.8.37.6.4.16 — Memory Management
 
 - Raster cache budgets: 16 MiB per main viewer, 24 MiB correction preview.

@@ -1,3 +1,7 @@
+# v1.8.37.6.4.17 — Performance Benchmarking
+
+Run `run_benchmark.bat --repeats 10` for synthetic engine timings and `run_qa.bat` for regression tests. Results are written to benchmark_results.json. Windows GUI, CPU and process RAM require separate measurement. Fixed list-anchor sorting in Meratus export; updated obsolete layout schema assertion to v5; included optimization tests in QA runner.
+
 # DocMatch v1.8.37.5.4
 **Project Structure Refactoring & Cleanup** — aplikasi desktop pemeriksaan dan koreksi dokumen, 100% offline saat digunakan.
 

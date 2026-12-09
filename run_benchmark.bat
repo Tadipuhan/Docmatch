@@ -1,0 +1,8 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+set "PY=python"
+if exist ".venv-build\Scripts\python.exe" set "PY=.venv-build\Scripts\python.exe"
+if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
+"%PY%" scripts\qa\benchmark_preview_18376417.py %*
+exit /b %ERRORLEVEL%

@@ -31,6 +31,6 @@ def test_meratus_legacy_positions_do_not_override_rail(tmp_path):
         positions=json.loads(layout.read_text(encoding="utf-8"))
         assert all(r["rect"][0]>=0 and r["rect"][2]<=641 and r["rect"][3]<828 for r in positions)
         assert all(not fitz.Rect(a["rect"]).intersects(fitz.Rect(b["rect"])) for i,a in enumerate(positions) for b in positions[i+1:])
-        assert all(r["layout_schema"]=="meratus_local_v3" for r in positions)
+        assert all(r["layout_schema"]=="meratus_local_v5" for r in positions)
         with fitz.open(target) as result:
             assert result[0].rect.height==828
