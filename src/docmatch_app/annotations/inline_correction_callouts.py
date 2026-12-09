@@ -1485,7 +1485,7 @@ def _meratus_local_layout(page, groups, cancel_check=None, protected_marks=()):
     anchors=[fitz.Rect(g["anchor"]) & page.rect for g in groups]
     ink=_BoxIndex(words+anchors+list(protected_marks))
     placed=[]; leaders=[]
-    for g,a in sorted(zip(groups,anchors),key=lambda pair:(0 if pair[0].get('field','').casefold()=='quantity' else 1,pair[1].y0,pair[1].x0)):
+    for g,a in sorted(zip(groups,anchors),key=lambda pair:(0 if pair[0].get('field','').casefold()=='container count' else 1 if pair[0].get('field','').casefold()=='quantity' else 2,pair[1].y0,pair[1].x0)):
         if cancel_check and cancel_check(): raise InterruptedError("Cancelled")
         occupied=_BoxIndex(q.rect for q in placed)
         candidates=[]
@@ -1655,7 +1655,7 @@ def _meratus_variant_route(placement, obstacles, leaders):
     base = _leader_path(placement, obstacles, leaders)
     if not base:
         return []
-    if MERATUS_LEADER_STYLE == "hybrid":
+    if placement.group.get("leader_style", MERATUS_LEADER_STYLE) != "curved":
         return base
     # Sample cubic Bezier segments so preview metadata and PDF share geometry.
     a,b=base[0],base[-1]
@@ -1933,7 +1933,7 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
             family_images=[fitz.Rect(i['bbox']) for i in original.get_image_info()] if any(g.get('profile') in ('waybill_anl','waybill_evergreen') for g in selected) else []
             leaders=[]
             maersk_badges=[]
-            for placement in sorted(placements, key=lambda p: 0 if p.group.get('profile')=='waybill_meratus' and p.group.get('field','').casefold()=='quantity' else 1):
+            for placement in sorted(placements, key=lambda p: 0 if p.group.get('profile')=='waybill_meratus' and p.group.get('field','').casefold()=='container count' else 1 if p.group.get('profile')=='waybill_meratus' and p.group.get('field','').casefold()=='quantity' else 2):
                 matching=[m for m in selected_marks if m.get('id') in placement.group.get('numbers',[])]
                 from docmatch_app.annotations.selective_strikes import strike_rects
                 meratus = placement.group.get('profile')=='waybill_meratus'
@@ -1982,13 +1982,20 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
                     hard=[q.rect for q in placements if q is not placement]+[q.anchor for q in placements if q is not placement and not q.anchor.intersects(placement.anchor)]
                 if meratus and placement.group.get('_meratus_route'):
                     path=[fitz.Point(pt) for pt in placement.group['_meratus_route']]
-                if not _leader_geometry_safe(path,placement.anchor,placement.rect,hard,leaders):path=[]
+                if not _leader_geometry_safe(path,placement.anchor,placement.rect,hard,leaders):
+                    path=[]
+                    if meratus:
+                        path=_meratus_variant_route(placement,hard,leaders)
+                        if not path and placement.group.get('field','').casefold()=='container count':
+                            # Preserve card/anchor clearance even when other leaders block the route.
+                            path=_meratus_variant_route(placement,hard,[])
+
                 long_path=path if sum(abs(u-v) for u,v in zip(path,path[1:]))>_leader_distance_limit(placement.group) else []
                 if long_path and not meratus and '_draft_leader' not in placement.group:path=[]
                 badge=None
                 if not path or placement.group.get('_meratus_side'):
                     from docmatch_app.annotations.correction_markers import marker_rect
-                    code=marker_label(placement.group.get('numbers') or [])
+                    code=placement.group.get('_meratus_label') or marker_label(placement.group.get('numbers') or [])
                     # Try actual corrected fragments if the full address envelope
                     # has no safe space. No forced label over printed content.
                     for anchor in [placement.anchor]+[fitz.Rect(m['rect']) for m in matching]:

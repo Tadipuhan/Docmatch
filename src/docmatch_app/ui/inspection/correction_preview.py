@@ -14,12 +14,12 @@ import json
 import sys
 
 import pymupdf as fitz
-from PySide6.QtCore import Qt, QTimer, QEvent, QProcess, Signal, QRect, QPoint
+from PySide6.QtCore import Qt, QTimer, QEvent, QProcess, Signal, QRect, QPoint, QSettings
 from PySide6.QtGui import QImage, QPixmap, QFont
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QScrollArea, QPlainTextEdit, QMessageBox, QFileDialog, QApplication,
-    QRubberBand, QInputDialog, QSizePolicy,
+    QRubberBand, QInputDialog, QSizePolicy, QComboBox,
 )
 
 from docmatch_app.annotations.correction_note_layout import note_box_layout, NOTE_MARGIN
@@ -301,6 +301,16 @@ class CorrectionPreview(QWidget):
         top.addWidget(self.inline_switch)
         self.inline_switch.toggled.connect(self._change_note_style)
 
+        self.leader_style = QComboBox()
+        self.leader_style.addItem('Hybrid', 'hybrid')
+        self.leader_style.addItem('Curved', 'curved')
+        saved = QSettings('DocMatch', 'DocMatch').value('preview/meratus_leader_style', 'hybrid')
+        self.leader_style.setCurrentIndex(1 if saved == 'curved' else 0)
+        self.leader_style.setToolTip('Gaya garis anotasi Meratus')
+        self.leader_style.setEnabled(False)
+        top.addWidget(self.leader_style)
+        self.leader_style.currentIndexChanged.connect(self._leader_style_changed)
+
         selection_info = QLabel('Catatan: sesuai centang Tahap 1')
         top.addWidget(selection_info)
 
@@ -507,9 +517,15 @@ class CorrectionPreview(QWidget):
         except Exception as exc:
             QMessageBox.warning(self,'Gagal menyeleksi PDF',str(exc))
 
+    def _leader_style_changed(self, _index):
+        QSettings('DocMatch', 'DocMatch').setValue('preview/meratus_leader_style', self.leader_style.currentData())
+        if self.inline_switch.isChecked():
+            self.refresh()
+
     def _change_note_style(self, enabled):
         self.inline_switch.setText('Anotasi Langsung: ON' if enabled
                                    else 'Anotasi Langsung: OFF')
+        self.leader_style.setEnabled(enabled and self.host.rule_mode.currentData() == "waybill_meratus")
         self.select_btn.setEnabled(enabled)
         self._sync_canvas_modes()
         # OFF should return immediately without waiting for obsolete PDF work.
@@ -614,7 +630,7 @@ class CorrectionPreview(QWidget):
             groups = []
             for entry in self.groups:
                 clone = {k: entry[k] for k in
-                         ('page', 'field', 'numbers', 'text', 'key') if k in entry}
+                         ('page', 'field', 'numbers', 'text', 'key', 'leader_style') if k in entry}
                 clone['strike_pairs'] = entry.get('strike_pairs', [])
                 if entry.get('profile'):
                     clone['profile'] = entry['profile']
@@ -758,6 +774,7 @@ class CorrectionPreview(QWidget):
         OFF uses the original editable side-note writer. ON starts a
         separate worker process and returns immediately to the UI.
         """
+        self.leader_style.setEnabled(self.inline_switch.isChecked() and self.host.rule_mode.currentData() == "waybill_meratus")
         self._render_token += 1
         generation = self._render_token
         viewer = getattr(self.host, 'exam_view', None)

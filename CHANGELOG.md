@@ -1,8 +1,8 @@
-## 1.8.37.6.4.10A
+## 1.8.37.6.4.11A
 - Restore approved pre-clean Meratus hybrid routing and bounded local layout.
 - Nine-group render verified; Windows GUI and ten-group regression pending.
 
-## 1.8.37.6.4.10A
+## 1.8.37.6.4.11A
 - Meratus hybrid leader routing; safe fallback; individual numeric anchor.
 
 ## v1.8.37.6.4.7
@@ -84,3 +84,6 @@
 - Dokumentasi developer, mapping, audit dan tes struktur ditambahkan.
 - Tiga file tes dengan collection error sebelum refactoring diarsipkan; enam kegagalan lama dalam suite aktif belum diperbaiki.
 - Tidak mengubah algoritma atau UI, kecuali label versi. Performance Optimization belum dimulai.
+
+## v1.8.37.6.4.12
+- Unified Meratus Hybrid/Curved selector, persistent QSettings preference, shared preview/export group style. Existing routing and cache retained.
