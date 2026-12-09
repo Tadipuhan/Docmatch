@@ -1,3 +1,10 @@
+## v1.8.37.6.4.14 — Incremental Rendering
+
+- Preview-only page-level vector PDF and layout reuse across workers; SHA-256 source identity and page-specific inputs.
+- Bounded session cache: 32 MiB, 12 entries, 8 MiB per entry; corrupt entries recomputed.
+- Drag/resize refresh debounce 120 ms. Export remains unchanged.
+- Full Windows GUI QA and performance benchmark pending.
+
 ## v1.8.37.6.4.13.1 — All SWB leader styles
 
 - Enable Hybrid/Curved selector for all SWB modes; preserve carrier-specific placement and marker-only settings.

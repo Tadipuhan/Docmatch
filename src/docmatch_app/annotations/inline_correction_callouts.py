@@ -1855,7 +1855,7 @@ def _apply_manual_layouts(placements, overrides, pno, page_width, page_height):
         page_height = max(page_height, placement.rect.y1 + 8.0)
     return placements, page_height
 def write_inline_corrections(source, groups: list[dict], marks: list[dict], target,
-                             *, cancel_check=None, layout_target=None, manual_ops=None, manual_layouts=None, match_checks=None, manual_checks=None, preview_only=False, annotation_settings=None, protected_regions=None, layout_cache_dir=None, source_digest=None):
+                             *, cancel_check=None, layout_target=None, manual_ops=None, manual_layouts=None, match_checks=None, manual_checks=None, preview_only=False, annotation_settings=None, protected_regions=None, layout_cache_dir=None, source_digest=None, page_cache_dir=None):
     """Export on-page leader-line annotations while preserving original PDF.
 
     `source` is an open fitz.Document (caller retains ownership). Groups follow
@@ -1886,6 +1886,21 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
                 raise InterruptedError('Pembuatan anotasi dibatalkan.')
             selected=by_page.get(pno,[])
             page_marks=mark_map.get(pno,[])
+            from docmatch_app.annotations import page_render_cache
+            cache_key = None
+            if preview_only and page_cache_dir and source_digest:
+                cache_key = page_render_cache.page_key(
+                    source_digest, source.name, pno, selected, page_marks,
+                    operations_by_page.get(pno, []),
+                    {k:v for k,v in layout_overrides.items() if str(k).startswith(f'{pno}|')},
+                    [m for m in (match_checks or []) if m.get('page') == pno],
+                    [m for m in (manual_checks or []) if int(m.get('page', -1)) == pno],
+                    annotation_settings, (protected_regions or {}).get(pno,(protected_regions or {}).get(str(pno),[])))
+                cached = page_render_cache.restore(page_cache_dir, cache_key, output)
+                if cached is not None:
+                    editable_positions.extend(cached)
+                    continue
+            row_start = len(editable_positions)
             if selected and all(g.get('profile')=='waybill_evergreen' for g in selected):
                 active_ids={n for g in selected for n in g.get('numbers',[])}
                 page_marks=[m for m in page_marks if m.get('id') in active_ids]
@@ -2056,6 +2071,8 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
             occupied_boxes = maersk_badges + [p.rect for p in placements] + [r for _,r,*_ in manual_placements if r is not None] + [fitz.Rect(m['rect']) for m in selected_marks]
             auto_boxes = draw_match_checks(page, original, match_checks or [], occupied=occupied_boxes)
             draw_manual_checks(page, original, manual_checks or [], occupied=occupied_boxes + [b['rect'] for b in auto_boxes])
+            if cache_key:
+                page_render_cache.store(page_cache_dir, cache_key, output, editable_positions[row_start:])
         meta=dict(output.metadata or {})
         meta['subject']='DocMatch - koreksi langsung dengan garis penunjuk; dokumen sumber tidak diubah'
         unlinked=sum(p.get('link_status')=='unlinked' for p in editable_positions)
@@ -2076,10 +2093,10 @@ def run_inline_worker(manifest_file):
     with open(manifest_file, 'r', encoding='utf-8') as handle:
         manifest = json.load(handle)
     try:
-        digest=manifest.get('source_sha256')
-        if digest is not None:
-            from docmatch_app.templates.template_validation import file_hash
-            if file_hash(manifest['source'])!=digest:raise ValueError('PDF sumber berubah sebelum preview.')
+        from docmatch_app.templates.template_validation import file_hash
+        expected=manifest.get('source_sha256')
+        digest=file_hash(manifest['source'])
+        if expected is not None and digest!=expected:raise ValueError('PDF sumber berubah sebelum preview.')
         with fitz.open(manifest['source']) as source:
             write_inline_corrections(source, manifest.get('groups', []),
                                      manifest.get('marks', []), manifest['target'],
@@ -2091,7 +2108,8 @@ def run_inline_worker(manifest_file):
                                      annotation_settings=manifest.get('annotation_settings'),
                                      protected_regions=manifest.get('protected_regions'),
                                      layout_cache_dir=Path(manifest_file).parent / 'annotation_layout_cache' if digest else None,
-                                     source_digest=digest)
+                                     source_digest=digest,
+                                     page_cache_dir=Path(manifest_file).parent / "annotation_page_cache" if digest else None)
         if digest is not None and file_hash(manifest['source'])!=digest:
             Path(manifest['target']).unlink(missing_ok=True)
             if manifest.get('layout_target'):Path(manifest['layout_target']).unlink(missing_ok=True)

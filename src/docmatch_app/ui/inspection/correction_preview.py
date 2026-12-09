@@ -255,6 +255,10 @@ class CorrectionPreview(QWidget):
         self.host = host
         self.pdf = None
         self._raster_cache = PreviewCache()
+        self._move_refresh_timer = QTimer(self)
+        self._move_refresh_timer.setSingleShot(True)
+        self._move_refresh_timer.setInterval(120)
+        self._move_refresh_timer.timeout.connect(self.refresh)
         self.groups = []
         self.page_index = 0
         self.zoom = 1.0
@@ -567,6 +571,7 @@ class CorrectionPreview(QWidget):
         self.editors = []
 
     def clear(self, message='Jalankan Bandingkan pada Langkah 2 untuk menampilkan hasil koreksi.'):
+        self._move_refresh_timer.stop()
         self._inline_pending = False
         self._dispose_editors()
         if self.pdf is not None:
@@ -774,6 +779,7 @@ class CorrectionPreview(QWidget):
         OFF uses the original editable side-note writer. ON starts a
         separate worker process and returns immediately to the UI.
         """
+        self._move_refresh_timer.stop()
         self.leader_style.setEnabled(self.inline_switch.isChecked() and self.host.waybill_mode)
         self._render_token += 1
         generation = self._render_token
@@ -1004,7 +1010,7 @@ class CorrectionPreview(QWidget):
         if self.host.ref_path and self.host.exam_path:
             self.host.autosave_timer.start()
         self.info.setText('Posisi atau ukuran kotak diperbarui. Preview sedang dirender ulang…')
-        QTimer.singleShot(0, self.refresh)
+        self._move_refresh_timer.start()
 
     def render(self):
         if self.pdf is None:

@@ -32,6 +32,7 @@ def test_worker_cache_reuse_and_invalidation(tmp_path, monkeypatch):
     group['text']='550 PIECES'
     run(4);assert len(calls)==3
     for p in (tmp_path/'annotation_layout_cache').glob('*.json'):p.write_text('broken')
+    for p in (tmp_path/'annotation_page_cache').glob('*.page'):p.unlink()
     run(5);assert len(calls)==4
     manifest['protected_regions']={'0':[[20,20,40,40]]}
     run(6);assert len(calls)==5
