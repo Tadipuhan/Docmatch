@@ -1854,7 +1854,7 @@ def _apply_manual_layouts(placements, overrides, pno, page_width, page_height):
         page_height = max(page_height, placement.rect.y1 + 8.0)
     return placements, page_height
 def write_inline_corrections(source, groups: list[dict], marks: list[dict], target,
-                             *, cancel_check=None, layout_target=None, manual_ops=None, manual_layouts=None, match_checks=None, manual_checks=None, preview_only=False, annotation_settings=None, protected_regions=None):
+                             *, cancel_check=None, layout_target=None, manual_ops=None, manual_layouts=None, match_checks=None, manual_checks=None, preview_only=False, annotation_settings=None, protected_regions=None, layout_cache_dir=None, source_digest=None):
     """Export on-page leader-line annotations while preserving original PDF.
 
     `source` is an open fitz.Document (caller retains ownership). Groups follow
@@ -1899,11 +1899,18 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
             extra_protection=[fitz.Rect(r) for r in (protected_regions or {}).get(pno,(protected_regions or {}).get(str(pno),[]))]
             protection.extend(extra_protection)
             protection.extend(fitz.Rect(r) for g in selected for r in g.get('protected_rects',[]))
-            if annotation_settings is not None and selected and not all(g.get("profile")=="waybill_meratus" for g in selected):
-                from docmatch_app.annotations.annotation_layout_engine import plan_layout
-                placements,height=plan_layout(original,selected,annotation_settings,protection,cancel_check)
+            def compute_layout():
+                if annotation_settings is not None and selected and not all(g.get("profile")=="waybill_meratus" for g in selected):
+                    from docmatch_app.annotations.annotation_layout_engine import plan_layout
+                    return plan_layout(original,selected,annotation_settings,protection,cancel_check)
+                else:
+                    return layout_callouts(original,selected,cancel_check=cancel_check,protected_marks=extra_protection if selected and all(g.get('profile')=='waybill_meratus' for g in selected) else protection)
+            if selected and all(g.get('profile')=='waybill_meratus' for g in selected):
+                from docmatch_app.annotations.layout_cache import cached_layout
+                placements,height=cached_layout(layout_cache_dir,source_digest,original,selected,
+                    annotation_settings,extra_protection,compute_layout,Callout,cancel_check)
             else:
-                placements,height=layout_callouts(original,selected,cancel_check=cancel_check,protected_marks=extra_protection if selected and all(g.get('profile')=='waybill_meratus' for g in selected) else protection)
+                placements,height=compute_layout()
             source_width=float(original.rect.width)
             width=max([source_width]+[p.rect.x1+12 for p in placements if p.group.get("_meratus_side")])
             placements,height=_apply_manual_layouts(placements, layout_overrides, pno, width, height)
@@ -2079,7 +2086,9 @@ def run_inline_worker(manifest_file):
                                      match_checks=manifest.get('match_checks', []),
                                      manual_checks=manifest.get('manual_checks', []), preview_only=True,
                                      annotation_settings=manifest.get('annotation_settings'),
-                                     protected_regions=manifest.get('protected_regions'))
+                                     protected_regions=manifest.get('protected_regions'),
+                                     layout_cache_dir=Path(manifest_file).parent / 'annotation_layout_cache' if digest else None,
+                                     source_digest=digest)
         if digest is not None and file_hash(manifest['source'])!=digest:
             Path(manifest['target']).unlink(missing_ok=True)
             if manifest.get('layout_target'):Path(manifest['layout_target']).unlink(missing_ok=True)

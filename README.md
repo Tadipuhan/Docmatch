@@ -36,5 +36,5 @@ Tidak ada perubahan algoritma pembandingan, ekstraksi atau anotasi yang disengaj
 ### v1.8.37.6.2
 See `docs/qa/PERFORMANCE_OPTIMIZATION_183762.md` for cache limits and benchmark. No new dependencies.
 
-### Meratus leader style (v1.8.37.6.4.12)
+### Meratus leader style (v1.8.37.6.4.13)
 In Correction Preview, enable Anotasi Langsung and select Hybrid or Curved. The preference persists across launches and is shared by PDF export. Other carriers are unchanged.

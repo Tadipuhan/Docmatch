@@ -1,3 +1,9 @@
+## v1.8.37.6.4.13 — Annotation Layout Caching Optimization
+
+- Session-local, bounded JSON cache for Meratus preview layout across worker processes.
+- Cache key includes verified source digest, page, groups, style and protected geometry.
+- Manual layout and final routing remain live; export remains uncached.
+
 ## 1.8.37.6.4.11A
 - Restore approved pre-clean Meratus hybrid routing and bounded local layout.
 - Nine-group render verified; Windows GUI and ten-group regression pending.
