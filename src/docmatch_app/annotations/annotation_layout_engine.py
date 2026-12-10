@@ -16,10 +16,17 @@ def plan_layout(page, groups, settings, protected_marks=(), cancel_check=None):
     hard_index=_BoxIndex(hard + ([fitz.Rect(0,0,W,H*.075)] if page.number==0 else []))
     text_index=_BoxIndex([fitz.Rect(w[:4]) for w in page.get_text('words')])
     occupied=[]; placed=[]; overflow_y=H+12
-    ordered=sorted(enumerate(groups),key=lambda pair:('manual_offset' not in settings.get(pair[1]['field'],{}),not settings.get(pair[1]['field'],default_settings(pair[1]['field']))['priority'],hard[pair[0]].y0,hard[pair[0]].x0))
+    def config(g):
+        cfg=dict(validate_settings(settings.get(g["field"],default_settings(g["field"]))))
+        if g.get("_instance_position_key"):
+            cfg.pop("manual_offset",None)
+            offset=cfg.get("instance_offsets",{}).get(g["_instance_position_key"])
+            if offset is not None:cfg["manual_offset"]=offset
+        return cfg
+    ordered=sorted(enumerate(groups),key=lambda pair:('manual_offset' not in config(pair[1]),not config(pair[1])['priority'],hard[pair[0]].y0,hard[pair[0]].x0))
     for i,g in ordered:
         if cancel_check and cancel_check():raise InterruptedError('Preview dibatalkan.')
-        a=hard[i]; cfg=validate_settings(settings.get(g['field'],default_settings(g['field'])))
+        a=hard[i]; cfg=config(g)
         font=cfg['font_size']; leading=round(font*1.275,3)
         title=f"{marker_label(g.get('numbers') or [])}  {g['field']}"
         minimum=fitz.get_text_length(title,fontname=BOLD,fontsize=TITLE_SIZE)+2*BOX_PADDING

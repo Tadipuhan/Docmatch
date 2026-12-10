@@ -160,6 +160,18 @@ class Paper(QWidget):
         self.canvas.setText(message)
         self.canvas.resize(240,320)
 
+    def goto_rect(self, page, rect):
+        if not self.pdf or not 0 <= page < len(self.pdf):
+            return
+        self.goto(page)
+        def focus():
+            if not self.pdf or self.page != page:
+                return
+            r = fitz.Rect(rect)
+            self.scroll.ensureVisible(int((r.x0+r.x1)*self.zoom/2),
+                                      int((r.y0+r.y1)*self.zoom/2), 35, 35)
+        QTimer.singleShot(0, focus)
+
     def goto(self,page):
         if self.pdf and 0<=page<len(self.pdf):
             self.page=page
@@ -1904,6 +1916,11 @@ class Window(QMainWindow):
         if self.match_switch.isChecked():
             self._populate_matched_results()
             return
+        from docmatch_app.ui.inspection.parent_child import finding_labels, ordered_locations
+        labels = finding_labels(self.diffs)
+        expanded = {item.data(0,Qt.ItemDataRole.UserRole):item.isExpanded()
+                    for item in (self.list.topLevelItem(i) for i in range(self.list.topLevelItemCount()))
+                    if isinstance(item.data(0,Qt.ItemDataRole.UserRole),tuple)}
         self.list.blockSignals(True)
         self.list.clear()
         # Show only discrepancy categories that actually exist in current findings.
@@ -1927,22 +1944,29 @@ class Window(QMainWindow):
             for field,entries in groups.items():
                 kinds={k:sum(d.kind==k for _,d in entries) for k in categories}
                 summary=' · '.join(f'{count} {kind}' for kind,count in kinds.items() if count)
-                parent=QTreeWidgetItem([f'{field}  ({len(entries)} temuan)  ·  {summary}'])
+                parent=QTreeWidgetItem([f'#{labels[entries[0][0]].split(chr(46))[0]} {field}  ({len(entries)} temuan)  ·  {summary}'])
                 parent.setData(0, Qt.ItemDataRole.UserRole, ('field', field))
                 parent.setFlags(parent.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                 parent.setToolTip(0, f'Centang untuk memilih semua {len(entries)} temuan pada {field}')
                 self.list.addTopLevelItem(parent)
                 for i,d in entries:
                     snippet=(d.examined_text or d.reference_text).replace('\n',' ')[:85]
-                    label=f'#{i+1} · {d.kind}  —  {snippet}'
+                    label=f'#{labels[i]} · {d.kind}  —  {snippet}'
                     item=QTreeWidgetItem([label])
                     item.setData(0,Qt.ItemDataRole.UserRole,i)
                     item.setToolTip(0, f'#{i+1} · {d.kind} — {d.examined_text or d.reference_text}')
                     item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable)
                     parent.addChild(item)
                     item.setCheckState(0,Qt.CheckState.Checked if d.apply else Qt.CheckState.Unchecked)
+                    locations = ordered_locations(self.exam_marks, i+1)
+                    if len(locations)>1:
+                        for ordinal, mark in enumerate(locations,1):
+                            location=QTreeWidgetItem([f'Lokasi {ordinal} · Halaman {mark["page"]+1}'])
+                            location.setData(0,Qt.ItemDataRole.UserRole,('location',i,mark['page'],tuple(mark['rect'])))
+                            location.setToolTip(0,'Navigasi lokasi; pilihan koreksi mengikuti temuan induk.')
+                            item.addChild(location)
                 parent.setCheckState(0, Qt.CheckState(group_check_state(d.apply for _,d in entries)))
-                parent.setExpanded(True)
+                parent.setExpanded(expanded.get(('field',field),True))
         else:
             for i,d in enumerate(self.diffs):
                 if current_filter != 'Semua' and d.kind != current_filter:continue
@@ -1999,16 +2023,26 @@ class Window(QMainWindow):
         index=item.data(0,Qt.ItemDataRole.UserRole)
         if isinstance(index,tuple) and index and index[0]=='matched':
             self._navigate_matched_field(index[1]);return
+        if isinstance(index,tuple) and index and index[0]=='location':
+            _, finding, page, rect = index
+            self.navigate(finding, focus_exam=False)
+            self.exam_view.goto_rect(page,rect)
+            return
         if not isinstance(index,int):
             # The disclosure arrow controls expansion; clicks on the parent
             # should not unexpectedly collapse all of its findings.
             return
         self.navigate(index)
-    def navigate(self,i):
+    def navigate(self,i, *, focus_exam=True):
         if i<0 or i>=len(self.diffs):return
         d=self.diffs[i];n=i+1
         if n in self.ref_pages:self.ref_view.goto(self.ref_pages[n])
         if n in self.exam_pages:self.exam_view.goto(self.exam_pages[n])
+        from docmatch_app.ui.inspection.parent_child import ordered_locations
+        for view, marks in ((self.ref_view,self.ref_marks),(self.exam_view,self.exam_marks)):
+            locations=ordered_locations(marks,n)
+            if locations and (view is not self.exam_view or focus_exam):
+                view.goto_rect(locations[0]['page'],locations[0]['rect'])
         self.detail.setText(f'#{n} · {d.kind}' + (f' · {d.field}' if getattr(d,'field','') else '') +
             f'\n\nRujukan: {d.reference_text[:240] or "(tidak ada)"}\n\nDiperiksa: {d.examined_text[:240] or "(hilang)"}\n\nCatatan: posisi teks hasil ekstraksi PDF perlu diverifikasi manual.')
     def ensure(self):

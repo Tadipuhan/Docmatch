@@ -1916,7 +1916,7 @@ def write_inline_corrections(source, groups: list[dict], marks: list[dict], targ
             protection.extend(extra_protection)
             protection.extend(fitz.Rect(r) for g in selected for r in g.get('protected_rects',[]))
             def compute_layout():
-                if annotation_settings is not None and selected and not all(g.get("profile")=="waybill_meratus" for g in selected):
+                if annotation_settings is not None and selected and (any(g.get("_instance_position_key") for g in selected) or not all(g.get("profile")=="waybill_meratus" for g in selected)):
                     from docmatch_app.annotations.annotation_layout_engine import plan_layout
                     return plan_layout(original,selected,annotation_settings,protection,cancel_check)
                 else:

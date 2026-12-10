@@ -9,7 +9,7 @@ def default_settings(field):
                 priority=field in ADDRESS_FIELDS)
 
 def validate_settings(value):
-    if not isinstance(value,dict) or not (set(default_settings(''))<=set(value)<=set(default_settings(''))|{'manual_offset'}):
+    if not isinstance(value,dict) or not (set(default_settings(''))<=set(value)<=set(default_settings(''))|{'manual_offset','instance_offsets'}):
         raise ValueError('Struktur pengaturan anotasi tidak valid.')
     if value['side'] not in ('auto','right','left','top','bottom') or value['leader'] not in ('adaptive','straight','elbow','marker'):
         raise ValueError('Posisi atau mode garis tidak dikenal.')
@@ -21,6 +21,10 @@ def validate_settings(value):
     if 'manual_offset' in value:
         offset=value['manual_offset']
         if not isinstance(offset,list) or len(offset)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>2000 for x in offset):raise ValueError('Offset manual tidak valid.')
+    offsets=value.get("instance_offsets", {})
+    if not isinstance(offsets,dict) or len(offsets)>1000:raise ValueError("Offset instance tidak valid.")
+    for key, offset in offsets.items():
+        if not isinstance(key,str) or len(key)>512 or not isinstance(offset,list) or len(offset)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>2000 for x in offset):raise ValueError("Offset instance tidak valid.")
     return value
 
 def validate_layouts(layouts, fields):

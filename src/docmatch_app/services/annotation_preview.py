@@ -47,7 +47,7 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
         groups=[];skipped=[];marks=[];checks=[];simulated=False
         planned=[]
         for field_name in chosen:
-            parts=plan_instances(records.get(field_name,{}), annotation_mode)
+            parts=plan_instances(records.get(field_name,{}), annotation_mode, split_cargo=field_name in {"Cargo Description", "Main - Cargo Description"})
             if not parts: skipped.append(field_name)
             planned.extend((field_name, part) for part in parts)
         identities={}
@@ -101,9 +101,11 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
                         pairs=[dict(id=number,kind=kind,old=old,new=new,field=field_name)]
                         marks.extend(dict(page=n,rect=list(r),id=number,kind=kind,field=field_name) for r in rects)
                         text="SIMULASI - "+(new if mode!="extra" else "Hapus value tambahan")
-                key=field_name if annotation_mode=='single' else f"{field_name}:p{n}:r{','.join(map(str,rec['child_ids']))}"
-                identities[key]=dict(parent_id=chosen.index(field_name)+1,child_ids=rec['child_ids'],annotation_mode=annotation_mode)
-                groups.append(dict(strike_pairs=pairs,page=n,field=field_name,numbers=[number],text=text,anchor=anchor,protected_rects=[list(r) for r in rects],profile=template['profile'],key=key))
+                key=field_name if annotation_mode=='single' else f"{field_name}:p{n}:r{','.join(map(str,rec['child_ids']))}:b{rec.get('block_id',0)}"
+                identities[key]=dict(parent_id=chosen.index(field_name)+1,child_ids=rec['child_ids'],annotation_mode=annotation_mode,block_id=rec.get("block_id"))
+                position_key=f"{annotation_mode}|{key}" if annotation_mode!="single" else None
+                identities[key]["position_key"]=position_key
+                groups.append(dict(_instance_position_key=position_key,strike_pairs=pairs,page=n,field=field_name,numbers=[number],text=text,anchor=anchor,protected_rects=[list(r) for r in rects],profile=template['profile'],key=key))
         if simulation_mode!="normal" and not simulated:raise ValueError("Parameter terpilih tidak memiliki value terbaca untuk simulasi.")
         if not groups and not checks:raise ValueError('Tidak ada value yang berhasil dibaca pada parameter terpilih. Periksa profil atau PDF contoh. '+str(diagnostics))
         output=Path(output);meta=output.with_suffix('.json')
@@ -124,7 +126,7 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
             if not g:continue
             a=g['anchor'];r=fitz.Rect(p['rect'])
             cfg=settings.get(p['field'],{});requested=cfg.get('side','auto')
-            offset=cfg.get('manual_offset')
+            offset=cfg.get('instance_offsets',{}).get(p.get('position_key')) if p.get('position_key') else cfg.get('manual_offset')
             if offset is not None:
                 if abs(r.x0-a.x0-offset[0])>1 or abs(r.y0-a.y0-offset[1])>1:summary.append(f"{p['field']}: posisi manual disesuaikan dengan batas halaman atau ukuran box.")
                 protected=[fitz.Rect(rr) for other in groups if other['page']==p['page'] for rr in other.get('protected_rects',[])]

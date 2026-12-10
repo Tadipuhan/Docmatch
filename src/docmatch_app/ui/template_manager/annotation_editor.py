@@ -27,7 +27,7 @@ class DragPreview(QLabel):
     def mousePressEvent(self,event):
         p=self.hit(event.position())
         if event.button()==Qt.MouseButton.LeftButton and p:
-            self.drag=(p,event.position(),QPointF());self.setCursor(Qt.CursorShape.ClosedHandCursor);event.accept();return
+            self.editor.selected_position=(p["field"],p.get("position_key"));self.drag=(p,event.position(),QPointF());self.setCursor(Qt.CursorShape.ClosedHandCursor);event.accept();return
         super().mousePressEvent(event)
     def mouseMoveEvent(self,event):
         if self.drag:
@@ -43,14 +43,14 @@ class DragPreview(QLabel):
         super().paintEvent(event)
         if self.drag:
             p,_,delta=self.drag;r=QRectF(*self.bounds(p)).translated(delta);z=self.editor.zoom
-            a=p['anchor'];anchor=QPointF((a[0]+a[2])*z/2,(a[1]+a[3])*z/2)
-            painter=QPainter(self);painter.setPen(QPen(QColor('#a3152c'),2));painter.drawLine(anchor,r.center());painter.fillRect(r,QColor(255,245,245,235));painter.drawRect(r);painter.drawText(r.adjusted(4,4,-4,-4),int(Qt.AlignmentFlag.AlignTop)|int(Qt.TextFlag.TextWordWrap),p['field']+'\\n'+p['text']);painter.end()
+            # Outline-only drag: no duplicated text or clipped ghost content.
+            painter=QPainter(self);painter.setPen(QPen(QColor('#a3152c'),2,Qt.PenStyle.DashLine));painter.drawRect(r);painter.end()
 
 class AnnotationEditor(QDialog):
     def __init__(self,parent,template):
         super().__init__(parent);self.setWindowTitle('Annotation Layout Editor — '+template['name']);self.resize(1100,740);self.setMinimumSize(780,520)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
-        self.template=template;self.layouts=copy.deepcopy(template.get('annotation_layouts',{}));self.field_name=None;self.source=None;self.result=None;self.page=0;self.zoom=1.0;self.tmp=tempfile.TemporaryDirectory(prefix='docmatch-layout-');self.dirty=False;self.loading=False;self.placements=[]
+        self.template=template;self.layouts=copy.deepcopy(template.get('annotation_layouts',{}));self.field_name=None;self.source=None;self.result=None;self.page=0;self.zoom=1.0;self.tmp=tempfile.TemporaryDirectory(prefix='docmatch-layout-');self.dirty=False;self.loading=False;self.placements=[];self.selected_position=None
         main=QVBoxLayout(self);head=QHBoxLayout();title=QLabel('Annotation Layout Editor');title.setStyleSheet('font-size:18px;font-weight:700');head.addWidget(title);head.addStretch();head.addWidget(QLabel('Draft lokal · 100% Offline'));main.addLayout(head)
         intro=QLabel('Atur posisi dan tampilan box per parameter. Preview PDF menggunakan contoh koreksi simulasi, bukan hasil pembandingan SI/PL.');intro.setWordWrap(True);main.addWidget(intro)
         split=QSplitter(Qt.Orientation.Horizontal);main.addWidget(split,1)
@@ -99,38 +99,52 @@ class AnnotationEditor(QDialog):
         if self.loading:return
         self.height.setEnabled(not self.autoheight.isChecked());cfg=self.values();old=self.layouts.get(self.field_name,{});
         if 'manual_offset' in old and old['side']==cfg['side']:cfg['manual_offset']=old['manual_offset']
+        if 'instance_offsets' in old:cfg['instance_offsets']=copy.deepcopy(old['instance_offsets'])
         self.layouts[self.field_name]=cfg;self.dirty=True;self.mark_stale()
     def mark_stale(self,*_):
         self.export.setEnabled(False)
-        if self.source:self.status.setText('Preview belum sesuai pengaturan terbaru. Klik Uji / Render Preview PDF.')
+        if self.source:
+            self.result=None;self.placements=[];self.draw()
+            self.status.setText('Preview belum sesuai pengaturan terbaru. Klik Uji / Render Preview PDF.')
     def select_field(self,field):
         if not field:return
         if self.field_name is not None and self.field_name!=field:self.note.clear()
         self.field_name=field;cfg=self.layouts.get(field,default_settings(field));self.loading=True
         self.side.setCurrentIndex(self.side.findData(cfg['side']));self.leader.setCurrentIndex(self.leader.findData(cfg['leader']));self.gap.setValue(cfg['gap']);self.width.setValue(cfg['width']);self.height.setValue(cfg['height'] or 60);self.autoheight.setChecked(not cfg['height']);self.height.setEnabled(bool(cfg['height']));self.font.setValue(cfg['font_size']);self.priority.setChecked(cfg['priority']);self.loading=False;self.mark_stale()
     def reset_position(self):
-        self.layouts.get(self.field_name,{}).pop('manual_offset',None);self.dirty=True;self.mark_stale()
+        if self.annotation_mode.currentData()!='single':
+            if not self.selected_position or not self.selected_position[1]:
+                self.status.setText('Klik kotak anotasi yang ingin direset.');return
+            field,key=self.selected_position
+            self.layouts.get(field,{}).get('instance_offsets',{}).pop(key,None)
+        else:self.layouts.get(self.field_name,{}).pop('manual_offset',None)
+        self.dirty=True;self.mark_stale()
         if self.source:self.run_preview()
     def move_annotation(self,p,delta):
-        if self.annotation_mode.currentData()!='single':
-            self.status.setText('Posisi independen multi-anotasi tersedia pada tahap berikutnya.');return
         field=p['field']
         if self.simulation.currentData()!="normal" and field!=self.field_name:
             self.status.setText("Pilih mode Layout biasa untuk menggeser parameter lain.");return
         cfg=dict(self.layouts.get(field,default_settings(field)))
         old=copy.deepcopy(self.layouts);page=self.page
-        cfg['manual_offset']=[(p['rect'][0]-p['anchor'][0])+delta.x()/self.zoom,(p['rect'][1]-p['anchor'][1])+delta.y()/self.zoom]
         with fitz.open(self.source) as doc:
             bounds=doc[page].rect
         x=max(6,min(p['rect'][0]+delta.x()/self.zoom,bounds.width-(p['rect'][2]-p['rect'][0])-6))
         y=max(6,min(p['rect'][1]+delta.y()/self.zoom,bounds.height-(p['rect'][3]-p['rect'][1])-6))
-        cfg['manual_offset']=[x-p['anchor'][0],y-p['anchor'][1]]
+        key=p.get('position_key')
+        offset=[x-p['anchor'][0],y-p['anchor'][1]]
+        if key:
+            cfg['instance_offsets']=dict(cfg.get('instance_offsets',{}));cfg['instance_offsets'][key]=offset
+            if 'manual_offset' in old.get(field,{}):cfg['manual_offset']=old[field]['manual_offset']
+            else:cfg.pop('manual_offset',None)
+        else:cfg['manual_offset']=offset
         self.layouts[field]=cfg;self.field.setCurrentText(field);self.run_preview()
-        actual=next((q for q in self.placements if q['field']==field and q['page']==page),None)
+        actual=next((q for q in self.placements if q['key']==p['key'] and q['page']==page),None)
         if not self.export.isEnabled() or not actual:
             self.layouts=old;self.select_field(field);self.run_preview();self.status.setText('Posisi tidak aman atau di luar halaman. Posisi sebelumnya dipertahankan.')
         else:
-            cfg['manual_offset']=[actual['rect'][0]-actual['anchor'][0],actual['rect'][1]-actual['anchor'][1]]
+            offset=[actual['rect'][0]-actual['anchor'][0],actual['rect'][1]-actual['anchor'][1]]
+            if key:cfg['instance_offsets'][key]=offset
+            else:cfg['manual_offset']=offset
             self.layouts[field]=cfg;self.dirty=True;self.status.setText('Posisi manual tersimpan dalam draft. Klik Simpan Layout Draft. | '+self.status.text())
         self.page=page;self.draw()
     def reset_field(self):
@@ -152,7 +166,7 @@ class AnnotationEditor(QDialog):
             if target.exists():target.unlink()
             stats=render_preview(self.source,self.template,self.layouts,self.field_name,self.scope.isChecked(),self.note.toPlainText()[:1500],target,use_regions=self.region_mode.isChecked(),simulation_mode=self.simulation.currentData(),annotation_mode=self.annotation_mode.currentData())
             self.placements=stats['placements'];self.result=target;self.page=next((p['page'] for p in stats['placements'] if p['field']==self.field_name),0);self.draw();self.export.setEnabled(True)
-            self.status.setText(f"Simulasi {stats['simulation_mode']}: {stats['matched_marks']} tanda sesuai · {stats['boxes']} box · {stats['overflow']} keluar halaman. Tidak diuji: "+(', '.join(stats['skipped']) or '—')+' | '+stats.get('position_summary','')+' | Sumber: '+stats['extraction_mode']+' | '+', '.join(k+': '+ '/'.join(v) for k,v in stats['region_status'].items() if any(x!='read' for x in v)))
+            self.status.setText(f"Anotasi {stats['annotation_mode']} · Simulasi {stats['simulation_mode']}: {stats['matched_marks']} tanda sesuai · {stats['boxes']} box · {stats['overflow']} keluar halaman. Tidak diuji: "+(', '.join(stats['skipped']) or '—')+' | '+stats.get('position_summary','')+' | Sumber: '+stats['extraction_mode']+' | '+', '.join(k+': '+ '/'.join(v) for k,v in stats['region_status'].items() if any(x!='read' for x in v)))
         except Exception as exc:self.status.setText('Preview gagal: '+str(exc));QMessageBox.warning(self,'Preview gagal',str(exc))
         finally:QApplication.restoreOverrideCursor()
     def draw(self):

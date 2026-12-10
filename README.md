@@ -1,3 +1,14 @@
+# v1.8.37.6.8.6 — Parent–Child Inspection Panel (partial integration)
+Stage 1 Waybill: stable hierarchical display labels for existing findings, parent expansion retained on repopulation, navigation to first mark and read-only location children for multiple examined marks. Existing parent/finding checkboxes and integer export IDs remain unchanged. Location children are not independent correction selections; draft multi-annotation instances and offsets are not yet connected to production findings. Preview/export synchronization remains pending. Targeted regression: 46 passed, 701 deselected, 2.55 s before final navigation guard adjustment. Windows GUI and full regression not run. Six inherited technical debt items remain.
+
+# v1.8.37.6.8.5 — Independent Annotation Positioning
+
+Per-instance draft offsets, outline drag, selected-instance reset. Targeted regression: 44 passed, 701 deselected, 3.29 s. Windows GUI not tested; production synchronization and cargo clustering unchanged. Automatic boxes may reflow around manually positioned boxes.
+
+## v1.8.37.6.8.4.1 — Multi-Annotation Region Separation Fix
+
+Draft Cargo Description: spatial separation of distant verified word blocks within a mapped region. Single unchanged; Grouped lists blocks; Individual has distinct block keys. Stale preview cleared on setting changes. Synthetic QA: 43 passed, 701 deselected. Actual GSL PDF and Windows GUI not verified. Spatial grouping is heuristic; use explicit regions for precise control. Production comparison/export unchanged.
+
 ## v1.8.37.6.8.4 — Multi-Annotation Engine
 
 Draft preview: Single / Grouped / Individual; verified region identity. See docs/Development_1837684.md for scope and limitations.
