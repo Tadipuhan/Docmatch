@@ -52,6 +52,10 @@ def test_original_editable_margin_mode_remains_available_when_switch_off():
 def test_notes_export_remains_non_destructive():
     source = (ROOT / 'src/docmatch_app/ui/inspection/inspection_main.py').read_text(encoding='utf-8')
     writer = source.split('    def export_waybill_notes_pdf(', 1)[1].split('    def export_waybill_docx(', 1)[0]
-    assert 'page.show_pdf_page(' in writer
+    assert 'show_original(page,fitz.Rect(0, 0, bounds.width, bounds.height), source, pno)' in writer
+    helper = (ROOT / 'src/docmatch_app/carriers/meratus/meratus_visual.py').read_text(encoding='utf-8').split('def show_original(', 1)[1]
+    assert 'target.show_pdf_page(rect,source,pno)' in helper
+    assert 'copy.insert_pdf(source' in helper
+    assert 'source.save' not in helper
     assert 'page.apply_redactions(' not in writer
     assert 'source.saveIncr(' not in writer

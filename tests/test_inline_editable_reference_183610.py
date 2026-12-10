@@ -99,7 +99,7 @@ def test_worker_produces_editable_layout_manifest(tmp_path):
 def test_on_editor_reuses_off_override_and_preserves_all_characters():
     preview = (ROOT / 'src/docmatch_app/ui/inspection/correction_preview.py').read_text(encoding='utf-8')
     assert ast.parse(preview)
-    assert "('page', 'field', 'numbers', 'text', 'key')" in preview
+    assert "('page', 'field', 'numbers', 'text', 'key', 'leader_style')" in preview
     assert "'layout_target': str(target) + '.layout.json'" in preview
     assert 'self._render_inline_editors(display_zoom)' in preview
     assert 'value = str(self.host.note_overrides.get(key, original))' in preview

@@ -42,7 +42,11 @@ def test_pdf_export_has_no_connectors():
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Window')
     writer = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == 'export_waybill_notes_pdf')
     calls = [n for n in ast.walk(writer) if isinstance(n, ast.Call)]
-    assert not any(isinstance(n.func, ast.Attribute) and n.func.attr == 'draw_line' for n in calls)
+    # Selective strikethrough is allowed; connector lines are not.
+    lines = [n for n in calls if isinstance(n.func, ast.Attribute) and n.func.attr == 'draw_line']
+    assert all(len(n.args) == 2 and all(isinstance(a, ast.Tuple) for a in n.args)
+               and ast.unparse(n.args[0]) == '(r.x0, y)'
+               and ast.unparse(n.args[1]) == '(r.x1, y)' for n in lines)
     assert any(isinstance(n.func, ast.Name) and n.func.id == 'draw_number_marker' for n in calls)
 
 

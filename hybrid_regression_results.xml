@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="2" failures="0" skipped="3" tests="5" time="2.121" timestamp="2026-12-10T14:35:10.402306+07:00" hostname="INLT001207"><testcase classname="" name="tests.test_force_red_on_style_183614" time="0.000"><error message="collection failure">ImportError while importing test module 'C:\Users\tata.dico\Documents\DocMatch_New\tests\test_force_red_on_style_183614.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_force_red_on_style_183614.py:8: in &lt;module&gt;
+    from inline_correction_callouts import (layout_callouts,write_inline_corrections,
+E   ModuleNotFoundError: No module named 'inline_correction_callouts'</error></testcase><testcase classname="" name="tests.test_glyph_decoding" time="0.000"><skipped message="collection skipped">('C:\\Users\\tata.dico\\Documents\\DocMatch_New\\tests\\test_glyph_decoding.py', 10, "Skipped: could not import 'pypdf': No module named 'pypdf'")</skipped></testcase><testcase classname="" name="tests.test_gsl_layout" time="0.000"><skipped message="collection skipped">('C:\\Users\\tata.dico\\Documents\\DocMatch_New\\tests\\test_gsl_layout.py', 7, "Skipped: could not import 'pypdf': No module named 'pypdf'")</skipped></testcase><testcase classname="" name="tests.test_gsl_stage1_integration" time="0.000"><skipped message="collection skipped">('C:\\Users\\tata.dico\\Documents\\DocMatch_New\\tests\\test_gsl_stage1_integration.py', 14, "Skipped: could not import 'pypdf': No module named 'pypdf'")</skipped></testcase><testcase classname="" name="tests.test_targeted_redline_183615" time="0.000"><error message="collection failure">ImportError while importing test module 'C:\Users\tata.dico\Documents\DocMatch_New\tests\test_targeted_redline_183615.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_targeted_redline_183615.py:7: in &lt;module&gt;
+    from inline_correction_callouts import (minimal_redline_text,layout_redline_callouts,
+E   ModuleNotFoundError: No module named 'inline_correction_callouts'</error></testcase></testsuite></testsuites>
