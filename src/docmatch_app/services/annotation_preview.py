@@ -6,11 +6,18 @@ from pathlib import Path
 import pymupdf as fitz
 from docmatch_app.templates.annotation_settings import validate_layouts, ADDRESS_FIELDS
 
-def render_preview(path, template, settings, field, all_fields, note, output, *, use_regions=False, simulation_mode="normal"):
+def render_preview(path, template, settings, field, all_fields, note, output, *, use_regions=False, simulation_mode="normal", annotation_mode="single"):
     from docmatch_app.core.comparison.waybill_rules import extract
     from docmatch_app.annotations.inline_correction_callouts import write_inline_corrections
     from docmatch_app.carriers.custom.custom_shipping import is_custom
     from docmatch_app.core.extraction.visual_field_engine import test_field
+    from docmatch_app.annotations.multi_annotation import MODES, plan_instances
+    if annotation_mode not in MODES: raise ValueError('Mode anotasi tidak dikenal.')
+    if annotation_mode != 'single':
+        if simulation_mode != 'normal' or note.strip():
+            raise ValueError('Multi-anotasi saat ini hanya mendukung layout biasa tanpa value acuan gabungan.')
+        use_regions = True
+        settings = {k:{a:b for a,b in v.items() if a != 'manual_offset'} for k,v in settings.items()}
     modes={"normal","partial","full","missing","extra","matched","custom"}
     if simulation_mode not in modes:raise ValueError("Mode simulasi tidak dikenal.")
     if simulation_mode!="normal" and simulation_mode!="matched" and not note.strip() and simulation_mode in {"partial","full","custom"}:
@@ -38,8 +45,13 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
         else:
             records=extract(path,chosen=chosen,profile=template['profile'])
         groups=[];skipped=[];marks=[];checks=[];simulated=False
+        planned=[]
         for field_name in chosen:
-            rec=records.get(field_name,{})
+            parts=plan_instances(records.get(field_name,{}), annotation_mode)
+            if not parts: skipped.append(field_name)
+            planned.extend((field_name, part) for part in parts)
+        identities={}
+        for sequence,(field_name,rec) in enumerate(planned,1):
             if not rec.get('valid') or not rec.get('words'):
                 skipped.append(field_name);continue
             by_page={}
@@ -49,10 +61,10 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
                 r=fitz.Rect(word['rect']) & source[n].rect
                 if not r.is_empty and not r.is_infinite:by_page.setdefault(n,[]).append(r)
             if not by_page:skipped.append(field_name);continue
-            number=chosen.index(field_name)+1
+            number=chosen.index(field_name)+1 if annotation_mode=="single" else sequence
             for n,rects in by_page.items():
                 primary=rects
-                if field_name in ADDRESS_FIELDS:
+                if field_name in ADDRESS_FIELDS and annotation_mode=="single":
                     zones=next(f['regions'] for f in template['fields'] if f['name']==field_name)
                     region=next((z for z in zones if z[0]==n),None)
                     if region:
@@ -89,7 +101,9 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
                         pairs=[dict(id=number,kind=kind,old=old,new=new,field=field_name)]
                         marks.extend(dict(page=n,rect=list(r),id=number,kind=kind,field=field_name) for r in rects)
                         text="SIMULASI - "+(new if mode!="extra" else "Hapus value tambahan")
-                groups.append(dict(strike_pairs=pairs,page=n,field=field_name,numbers=[number],text=text,anchor=anchor,protected_rects=[list(r) for r in rects],profile=template['profile'],key=field_name))
+                key=field_name if annotation_mode=='single' else f"{field_name}:p{n}:r{','.join(map(str,rec['child_ids']))}"
+                identities[key]=dict(parent_id=chosen.index(field_name)+1,child_ids=rec['child_ids'],annotation_mode=annotation_mode)
+                groups.append(dict(strike_pairs=pairs,page=n,field=field_name,numbers=[number],text=text,anchor=anchor,protected_rects=[list(r) for r in rects],profile=template['profile'],key=key))
         if simulation_mode!="normal" and not simulated:raise ValueError("Parameter terpilih tidak memiliki value terbaca untuk simulasi.")
         if not groups and not checks:raise ValueError('Tidak ada value yang berhasil dibaca pada parameter terpilih. Periksa profil atau PDF contoh. '+str(diagnostics))
         output=Path(output);meta=output.with_suffix('.json')
@@ -100,10 +114,13 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
             rendered.set_metadata(metadata)
             rendered.saveIncr()
         placements=json.loads(meta.read_text(encoding='utf-8'))
+        for p in placements:
+            p.update(identities.get(p['key'],{}))
+        meta.write_text(json.dumps(placements,ensure_ascii=False),encoding='utf-8')
         overflow=sum(p['rect'][3]>source[p['page']].rect.height+.1 for p in placements)
         summary=[]
         for p in placements:
-            g=next((g for g in groups if g['field']==p['field'] and g['page']==p['page']),None)
+            g=next((g for g in groups if g['key']==p['key'] and g['page']==p['page']),None)
             if not g:continue
             a=g['anchor'];r=fitz.Rect(p['rect'])
             cfg=settings.get(p['field'],{});requested=cfg.get('side','auto')
@@ -119,7 +136,7 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
             actual=[side for side,ok in [('right',r.x0>=a.x1),('left',r.x1<=a.x0),('top',r.y1<=a.y0),('bottom',r.y0>=a.y1)] if ok]
             if requested!='auto' and requested not in actual:
                 summary.append(f"{p['field']}: posisi {requested} tidak tersedia; alternatif {('/'.join(actual) or 'lain')}.")
-        return dict(simulation_mode=simulation_mode, matched_marks=len(checks), boxes=len(placements),overflow=overflow,skipped=skipped,placements=placements,position_summary=' '.join(summary), extraction_mode='regions' if use_regions else 'preset', region_status=diagnostics, region_detection=detection)
+        return dict(annotation_mode=annotation_mode,simulation_mode=simulation_mode, matched_marks=len(checks), boxes=len(placements),overflow=overflow,skipped=skipped,placements=placements,position_summary=' '.join(summary), extraction_mode='regions' if use_regions else 'preset', region_status=diagnostics, region_detection=detection)
 
 # Optional diagnostic instrumentation; original function bodies remain unchanged.
 render_preview = _perf_measure("services.annotation_preview.render_preview")(render_preview)

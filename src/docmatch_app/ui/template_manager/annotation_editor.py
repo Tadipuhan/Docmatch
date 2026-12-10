@@ -76,6 +76,10 @@ class AnnotationEditor(QDialog):
             w=QDoubleSpinBox();w.setRange(lo,hi);w.setDecimals(2);w.setSingleStep(step);w.setSuffix(suffix);return w
         self.gap=spin(2,40,1,' pt');self.width=spin(65,260,5,' pt');self.height=spin(26,350,5,' pt');self.autoheight=QCheckBox('Tinggi otomatis');self.font=spin(5,10,.25,' pt');self.priority=QCheckBox('Prioritaskan / cadangkan ruang')
         form.addRow('Jarak dari value',self.gap);form.addRow('Lebar textbox',self.width);form.addRow('',self.autoheight);form.addRow('Tinggi minimum',self.height);form.addRow('Font isi',self.font);form.addRow('Garis',self.leader);form.addRow('',self.priority)
+        self.annotation_mode=QComboBox()
+        for title,key in [('Single','single'),('Grouped (per halaman)','grouped'),('Individual (per region)','individual')]:self.annotation_mode.addItem(title,key)
+        form.addRow('Mode anotasi uji',self.annotation_mode)
+        self.annotation_mode.currentIndexChanged.connect(self.mark_stale)
         self.simulation=QComboBox()
         for title,key in [('Layout biasa','normal'),('Kesalahan sebagian','partial'),('Kesalahan seluruh value','full'),('Value hilang (hipotetis)','missing'),('Value berlebih','extra'),('Value sesuai','matched'),('Koreksi custom','custom')]:self.simulation.addItem(title,key)
         form.addRow('Mode simulasi',self.simulation)
@@ -108,6 +112,8 @@ class AnnotationEditor(QDialog):
         self.layouts.get(self.field_name,{}).pop('manual_offset',None);self.dirty=True;self.mark_stale()
         if self.source:self.run_preview()
     def move_annotation(self,p,delta):
+        if self.annotation_mode.currentData()!='single':
+            self.status.setText('Posisi independen multi-anotasi tersedia pada tahap berikutnya.');return
         field=p['field']
         if self.simulation.currentData()!="normal" and field!=self.field_name:
             self.status.setText("Pilih mode Layout biasa untuk menggeser parameter lain.");return
@@ -144,7 +150,7 @@ class AnnotationEditor(QDialog):
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             if target.exists():target.unlink()
-            stats=render_preview(self.source,self.template,self.layouts,self.field_name,self.scope.isChecked(),self.note.toPlainText()[:1500],target,use_regions=self.region_mode.isChecked(),simulation_mode=self.simulation.currentData())
+            stats=render_preview(self.source,self.template,self.layouts,self.field_name,self.scope.isChecked(),self.note.toPlainText()[:1500],target,use_regions=self.region_mode.isChecked(),simulation_mode=self.simulation.currentData(),annotation_mode=self.annotation_mode.currentData())
             self.placements=stats['placements'];self.result=target;self.page=next((p['page'] for p in stats['placements'] if p['field']==self.field_name),0);self.draw();self.export.setEnabled(True)
             self.status.setText(f"Simulasi {stats['simulation_mode']}: {stats['matched_marks']} tanda sesuai · {stats['boxes']} box · {stats['overflow']} keluar halaman. Tidak diuji: "+(', '.join(stats['skipped']) or '—')+' | '+stats.get('position_summary','')+' | Sumber: '+stats['extraction_mode']+' | '+', '.join(k+': '+ '/'.join(v) for k,v in stats['region_status'].items() if any(x!='read' for x in v)))
         except Exception as exc:self.status.setText('Preview gagal: '+str(exc));QMessageBox.warning(self,'Preview gagal',str(exc))

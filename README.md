@@ -1,3 +1,7 @@
+## v1.8.37.6.8.4 — Multi-Annotation Engine
+
+Draft preview: Single / Grouped / Individual; verified region identity. See docs/Development_1837684.md for scope and limitations.
+
 # v1.8.37.6.8.3.9.1 — Hybrid Extraction Regression Reconciliation
 Three obsolete source-level contracts reconciled: allow selective horizontal strike but not connectors; preserve leader_style in editable manifest; verify delegated show_original export and no source save. Production algorithms unchanged. 14 focused tests passed (2.24s); 36 hybrid tests passed (2.39s). Full run timed out, no final count. Six baseline findings remain open: match box width, dense Meratus cards, Meratus reference Vessel, ONE Shipper positioning, right lane ordering, auxiliary agent. Windows UAT pending. Development can continue; stable release not certified.
 
