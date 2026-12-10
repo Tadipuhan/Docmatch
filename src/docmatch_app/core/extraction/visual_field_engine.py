@@ -65,11 +65,14 @@ def line_text(words):
     return '\n'.join(' '.join(w['word'] for w in sorted(row[1],key=lambda w:fitz.Rect(w['rect']).x0)) for row in rows)
 
 
-def test_field(doc,profile,regions,cache=None, *, regional_ocr=False):
+def test_field(doc,profile,regions,cache=None, *, regional_ocr=False, parameter=None):
     """Only read words centered within explicitly drawn regions, in region order.
     Report missing regions/unknown glyphs; never infer from SI/PL or call production extraction.
     """
     cache={} if cache is None else cache
+    from .extraction_cache import ExtractionCache
+    managed = isinstance(cache, ExtractionCache)
+    if managed: cache.bind(doc, profile)
     reports=[]
     for region in regions:
         n=region[0]
@@ -79,14 +82,19 @@ def test_field(doc,profile,regions,cache=None, *, regional_ocr=False):
         detection=None
         try:
             key=('detection',n)
-            if key not in cache:cache[key]=page_evidence(page)
-            detection=classify_region(page,rect,evidence=cache[key])
+            if managed: evidence=cache.get_or_compute(key, lambda: page_evidence(page))
+            else:
+                if key not in cache:cache[key]=page_evidence(page)
+                evidence=cache[key]
+            detection=classify_region(page,rect,evidence=evidence)
         except (ValueError,RuntimeError):
             detection={'kind':'unavailable','recommended_route':'manual_review'}
         decoder_failed=False
         try:
-            if n not in cache:cache[n]=page_words(page,profile)
-            words,method=cache[n]
+            if managed: words,method=cache.get_or_compute(('words',n), lambda: page_words(page,profile))
+            else:
+                if n not in cache:cache[n]=page_words(page,profile)
+                words,method=cache[n]
         except (ValueError,RuntimeError) as exc:
             decoder_failed=True
             words,method=[],str(exc)
@@ -106,7 +114,7 @@ def test_field(doc,profile,regions,cache=None, *, regional_ocr=False):
                              (status == 'empty' and detection and detection.get('kind') in ('image_only','suspect_text','mixed'))):
             from docmatch_app.ocr.universal_region import read_candidate, OCRError
             try:
-                candidate=read_candidate(page,rect)
+                candidate=cache.get_or_compute(('ocr',n,tuple(rect)), lambda: read_candidate(page,rect)) if managed else read_candidate(page,rect)
                 if candidate:
                     reports.append(dict(page=n,text=candidate['text'],status='ocr_review',method='Regional OCR',words=[],detection=detection,confidence=candidate['confidence'],native_candidate=text,ocr_words=candidate.get('mapped_words',[]),coordinate_status=candidate.get('coordinate_status','incomplete')))
                     continue
@@ -117,4 +125,8 @@ def test_field(doc,profile,regions,cache=None, *, regional_ocr=False):
             continue
         reports.append(dict(page=n,text=text,status=status,method=method,words=selected,detection=detection))
     from .region_aggregation import aggregate_regions
-    return aggregate_regions(reports)
+    result = aggregate_regions(reports)
+    from .extraction_validation import validate_extraction
+    result["validation"] = validate_extraction(result, parameter)
+    if managed: result["cache_stats"] = cache.stats()
+    return result

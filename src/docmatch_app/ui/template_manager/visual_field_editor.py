@@ -1,6 +1,8 @@
 """Light-style visual editor for draft template regions only."""
 from __future__ import annotations
 import copy
+from time import perf_counter
+from docmatch_app.core.extraction.extraction_cache import ExtractionCache
 from pathlib import Path
 import pymupdf as fitz
 from PySide6.QtCore import Qt, QRectF, QPointF, Signal
@@ -60,7 +62,7 @@ class VisualFieldEditor(QDialog):
     def __init__(self,parent,template):
         super().__init__(parent)
         if template['builtin']:raise ValueError('Duplikasi template bawaan terlebih dahulu.')
-        self.template=copy.deepcopy(template);self.fields=self.template['fields'];self.doc=None;self.page=0;self.cache={};self.loading=False;self.dirty=False
+        self.template=copy.deepcopy(template);self.fields=self.template['fields'];self.doc=None;self.page=0;self.cache=ExtractionCache();self.loading=False;self.dirty=False
         self.setWindowTitle('DocMatch — Visual Field Editor');self.resize(1200,800);self.setMinimumSize(800,550);self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
         main=QVBoxLayout(self);head=QHBoxLayout();head.addWidget(QLabel('Visual Field Editor  |  '+template['name']));head.addStretch();head.addWidget(QLabel('Draft lokal · Offline'));main.addLayout(head)
         intro=QLabel('Gambar area VALUE, bukan label. Pilih region untuk grab / resize. Pengujian membaca area draft secara langsung; perlu lulus validasi sebelum dipilih di Pemeriksaan.');intro.setWordWrap(True);main.addWidget(intro)
@@ -107,7 +109,7 @@ class VisualFieldEditor(QDialog):
             if d is not None:d.close()
             QMessageBox.warning(self,'PDF tidak dapat dibuka',str(exc));return
         if self.doc:self.doc.close()
-        self.doc=d;self.cache={};self.page=0;self.filename.setText(Path(path).name);self.draw_page();self.stale()
+        self.doc=d;self.cache=ExtractionCache();self.page=0;self.filename.setText(Path(path).name);self.draw_page();self.stale()
     def draw_page(self):
         if not self.doc:return
         self.canvas.show_page(self.doc[self.page]);self.repaint_regions();self.nav()
@@ -163,10 +165,16 @@ class VisualFieldEditor(QDialog):
         if not self.doc:QMessageBox.information(self,'PDF contoh','Buka PDF terlebih dahulu.');return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            result=test_field(self.doc,self.template['profile'],self.current(),self.cache,regional_ocr=self.ocr_enabled.isChecked());self.result.setPlainText(result['text']);status={'read':'Terbaca (verifikasi manual)','empty':'Tidak ada teks / scan','missing_page':'Halaman tidak tersedia','unknown_glyph':'Glyph tidak dikenal','unverified_glyph':'Hasil glyph perlu verifikasi','unsupported':'Decoder tidak tersedia','ocr_review':'OCR perlu verifikasi','ocr_unavailable':'OCR gagal / tidak tersedia'}
+            started=perf_counter()
+            result=test_field(self.doc,self.template['profile'],self.current(),self.cache,regional_ocr=self.ocr_enabled.isChecked(), parameter=self.field.currentText());self.result.setPlainText(result['text']);status={'read':'Terbaca (verifikasi manual)','empty':'Tidak ada teks / scan','missing_page':'Halaman tidak tersedia','unknown_glyph':'Glyph tidak dikenal','unverified_glyph':'Hasil glyph perlu verifikasi','unsupported':'Decoder tidak tersedia','ocr_review':'OCR perlu verifikasi','ocr_unavailable':'OCR gagal / tidak tersedia'}
             self.status.setText((f"Area: {result['summary']['read']}/{result['summary']['total']} terbaca · {result['summary']['review']} perlu verifikasi · {result['summary']['unavailable']} gagal/kosong. Status: {result['aggregate_status']} (bukan jaminan akurasi).")+'\n'+'\n'.join(f"Area {i+1} · Hal. {r['page']+1}: {status[r['status']]} — {r['method']} · Confidence OCR: {r.get('confidence','—')} · Deteksi: {r.get('detection',{}).get('kind','—')} / {r.get('detection',{}).get('recommended_route','—')}" for i,r in enumerate(result['regions'])) if result['regions'] else 'Belum ada area untuk parameter ini.')
+            validation=result['validation']
+            self.status.setText(self.status.text()+'\nValidasi: '+validation['status']+' (draft; bukan izin koreksi otomatis). '+', '.join(validation['reasons'])+'\n'+'\n'.join(f"Area {v['region_id']}: {v['status']} — {', '.join(v['reasons']) or 'Tidak ada flag'}" for v in validation['regions']))
+            stats=result['cache_stats']
+            self.status.setText(self.status.text()+f"\nCache sesi: {stats['hits']} hit / {stats['misses']} miss · {stats['entries']} entri · {perf_counter()-started:.3f} s")
         except Exception as exc:self.status.setText('Uji gagal: '+str(exc))
         finally:QApplication.restoreOverrideCursor()
     def done(self,result):
         if self.doc:self.doc.close();self.doc=None
+        self.cache.clear()
         super().done(result)

@@ -1,0 +1,4 @@
+# 1.8.37.6.8.3.8 — Extraction Caching & Performance
+Session-local LRU in Visual Field Editor only. Read-only document identity and profile binding; exact page/region keys; detection, native/glyph and successful OCR candidates cached. 64 entries / 8 MiB estimated Python payload, not process RSS. Deep copies protect cached results. Empty OCR and exceptions are not cached. Reopen PDF to refresh external changes or OCR runtime. Validation and aggregation rerun on every request. Legacy dict callers unchanged. GUI remains synchronous; no production integration or persistent cache.
+
+Targeted tests: 35 passed in 1.48 s. Five synthetic scanned CARGO 550 cold/warm pairs with actual Tesseract: median 142.617 ms / 0.352 ms; 3 hits, 3 misses, 3 entries, estimated 5511 bytes. Not a Windows or production benchmark. Full regression and Windows UAT pending.

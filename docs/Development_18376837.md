@@ -1,0 +1,2 @@
+# v1.8.37.6.8.3.7 — Confidence & Extraction Validation
+Draft advisory validation: region status candidate/review/unavailable; OCR mean >=85 and each mapped word >=70, geometry and suspect characters; exact Container Number label format check (not checksum). OCR always review. production_allowed=False is diagnostic only; legacy read and production callers unchanged. No new dependencies. Targeted tests: 32 passed in 1.37s. Windows GUI, full regression and production calibration not tested.
