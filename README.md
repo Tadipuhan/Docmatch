@@ -1,4 +1,36 @@
-# v1.8.37.6.6 — Final Performance & Stability (RC)
+# DocMatch v1.8.37.6.8.1 — Universal Template Integration
+
+## Dokumentasi Rutin 002 — Implementation Report
+Annotation Layout Editor kini membaca region Visual Field Editor secara otomatis untuk profil custom. Untuk profil bawaan, pengguna dapat memilih mode region melalui checkbox; mode preset tetap default. Region kosong, halaman hilang, glyph tidak dikenal dan region tidak terbaca tidak menghasilkan anotasi yang diklaim valid. Tidak ada perubahan pada gate validasi produksi atau algoritma drag & drop.
+
+Cara penggunaan: buat draft custom, petakan region pada Visual Field Editor, simpan draft, buka Annotation Layout Editor, buka PDF contoh, pilih parameter atau semua parameter, lalu render preview. Periksa status region sebelum menyimpan layout dan lanjutkan Template Validation.
+
+Batasan: native text dan pemulihan Type3 yang sudah didukung; OCR generik baru tidak ditambahkan. Template custom produksi tetap membutuhkan validasi sampel. Multi-annotation dan simulasi coretan belum termasuk.
+
+
+---
+# v1.8.37.6.7.4 — Manual Position Override
+
+Manual offsets override collision avoidance in the draft planner. Overlaps are reported; page margins remain enforced. Targeted tests: 6 passed. Windows GUI not verified.
+
+# v1.8.37.6.7.3 — Interactive Annotation & Validation Feedback
+
+Drag a rendered correction box; a ghost and provisional line follow the pointer. Release to regenerate the PDF using a per-field anchor-relative offset. Unsafe positions are rejected. Reset position restores automatic layout. Existing draft settings remain compatible. Validation uses a separate Python process, indeterminate progress and elapsed time, cancellation and JSON result/error. No measured per-field progress yet. Windows GUI and portable runtime require verification. Targeted tests: 17 passed, 1 skipped (Qt). Prior full regression reports remain historical.
+
+# v1.8.37.6.7.2 — Template Manager Hotfix
+
+- Explicit annotation side takes precedence among safe candidates; fallback remains permitted and is reported in simulation.
+- Higher-density preview raster with logical display size preserved.
+- Validation dialog displays running status and avoids GUI PDF drawing while worker is active; redraw after completion. Worker remains QThread, not process isolated.
+- Independent expected values remain required for passing validation.
+- Focused tests: 26 passed, 3 skipped (optional real sample / Qt). Windows and full regression not run. Actual GSL sample from recording unavailable.
+- Prior release gates remain unresolved.
+
+# v1.8.37.6.7.1 — Regression Suite Reconciliation
+
+Full discovery restored; 694 executed cases: 507 passed, 9 failed, 178 skipped. All nine failures reproduced on v1.8.37.6.7. One additional threshold test passed separately. Two historical test files archived; coverage equivalence pending. Stable release blocked pending triage and Windows validation. See docs/qa/RECONCILIATION_1837671.md.
+
+## v1.8.37.6.7 — Performance Benchmark & Regression Testing\n\nAdded two-fixture baseline benchmark, full-discovery QA runner, report consolidation and regression tests. No intended engine behavior changes. See docs/qa/REGRESSION_183767.md.\n\n# v1.8.37.6.6 — Final Performance & Stability (RC)
 
 Atomic comparison worker result publication; repeated ANL fixture benchmark and release validation checklist. Run `run_final_stability.bat --repeats 20` and `run_qa.bat`. Windows validation pending. See `docs/qa/FINAL_STABILITY_183766.md`.
 

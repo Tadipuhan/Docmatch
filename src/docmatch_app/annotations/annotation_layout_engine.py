@@ -1,5 +1,5 @@
 """Opt-in draft layout planner. Production defaults are unchanged.
-All selected source anchors and supplied protected marks remain hard obstacles.
+Automatic placement protects source anchors; explicit manual placement may overlap.
 Dimensions are preferences: enlarge for title/body, never clip a correction.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ def plan_layout(page, groups, settings, protected_marks=(), cancel_check=None):
     hard_index=_BoxIndex(hard + ([fitz.Rect(0,0,W,H*.075)] if page.number==0 else []))
     text_index=_BoxIndex([fitz.Rect(w[:4]) for w in page.get_text('words')])
     occupied=[]; placed=[]; overflow_y=H+12
-    ordered=sorted(enumerate(groups),key=lambda pair:(not settings.get(pair[1]['field'],default_settings(pair[1]['field']))['priority'],hard[pair[0]].y0,hard[pair[0]].x0))
+    ordered=sorted(enumerate(groups),key=lambda pair:('manual_offset' not in settings.get(pair[1]['field'],{}),not settings.get(pair[1]['field'],default_settings(pair[1]['field']))['priority'],hard[pair[0]].y0,hard[pair[0]].x0))
     for i,g in ordered:
         if cancel_check and cancel_check():raise InterruptedError('Preview dibatalkan.')
         a=hard[i]; cfg=validate_settings(settings.get(g['field'],default_settings(g['field'])))
@@ -36,7 +36,7 @@ def plan_layout(page, groups, settings, protected_marks=(), cancel_check=None):
             distance=_distance_to_rect(a,r)
             # Non-corrected text may be covered only as a last resort in the local neighborhood.
             score=rank*(100 if cfg['priority'] else 45)+distance*2+(abs(r.y0-a.y0) if side_name in ('right','left') else abs(r.x0-a.x0))*(2.0 if cfg['priority'] else .4)+(65 if text_index.intersects(r,pad=1) else 0)
-            candidates.append((score,r))
+            candidates.append((rank,score,r))
         for rank,s in enumerate(sides):
             for extra in (0,4,10,20,35,55,85,125,180):
                 for drift in (0,-4,4,-10,10,-20,20,-35,35,-60,60,-90,90,-140,140):
@@ -46,7 +46,12 @@ def plan_layout(page, groups, settings, protected_marks=(), cancel_check=None):
                     else:
                         y=a.y1+gap+extra if s=='bottom' else a.y0-gap-extra-height
                         x=max(6,min(a.x0+drift,W-width-6));add(x,y,rank,s)
-        if candidates:r=min(candidates,key=lambda c:c[0])[1];overflow=False
+        offset=cfg.get('manual_offset')
+        if offset is not None and width<=W-12 and height<=H-12:
+            x=max(6,min(a.x0+offset[0],W-width-6));y=max(6,min(a.y0+offset[1],H-height-6))
+            manual=fitz.Rect(x,y,x+width,y+height)
+            candidates=[(-1,-1,manual)]
+        if candidates:r=min(candidates,key=lambda c:(c[0],c[1]) if side!="auto" else (c[1],c[0]))[2];overflow=False
         else:
             r=fitz.Rect(6,overflow_y,6+width,overflow_y+height);overflow=True;overflow_y=r.y1+8
         group=dict(g,_draft_leader=cfg['leader']);occupied.append(r)

@@ -1,0 +1,49 @@
+{
+  "version": "1.8.37.6.7.1",
+  "full_run": {
+    "passed": 507,
+    "failed": 9,
+    "skipped": 178,
+    "collection_errors": 0,
+    "seconds": 161.43,
+    "note": "Run started before threshold test and version metadata updates."
+  },
+  "threshold_test": {
+    "passed": 1
+  },
+  "collection_after_threshold": 695,
+  "baseline_reproduced_failures": [
+    "tests/test_correction_markers.py::test_pdf_export_has_no_connectors",
+    "tests/test_export_match_checks_183631.py::test_both_styles_follow_switch_and_verified_fields",
+    "tests/test_inline_editable_reference_183610.py::test_on_editor_reuses_off_override_and_preserves_all_characters",
+    "tests/test_meratus_dense_183649.py::test_meratus_bl_dense_cards",
+    "tests/test_meratus_reference_detection.py::test_letter_that_mentions_meratus_is_still_a_flexible_reference",
+    "tests/test_one_inline_183618.py::test_one_shipper_prefers_upper_reference_space",
+    "tests/test_ordered_right_lane_183613.py::test_correction_lane_is_strictly_top_to_bottom_independent_of_input_order",
+    "tests/test_ordered_right_lane_183613.py::test_agent_is_not_cargo_but_is_retained_separately",
+    "tests/test_review_navigation_source.py::test_notes_export_remains_non_destructive"
+  ],
+  "stable_release_ready": false,
+  "benchmark": {
+    "anl": {
+      "equivalent": true,
+      "median_change_pct": -1.7389322984321054
+    },
+    "gsl": {
+      "equivalent": true,
+      "median_change_pct": 16.719955475050806
+    }
+  },
+  "performance_gate": {
+    "status": "failed",
+    "max_median_regression_pct": 15.0,
+    "cases": {
+      "anl": {
+        "passed": true
+      },
+      "gsl": {
+        "passed": false
+      }
+    }
+  }
+}

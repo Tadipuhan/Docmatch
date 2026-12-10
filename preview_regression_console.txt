@@ -1,0 +1,86 @@
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
+{
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "pymupdf": "1.26.7"
+  },
+  "repeats": 3,
+  "annotation": {
+    "hybrid": {
+      "uncached": {
+        "median_ms": 619.976,
+        "samples_ms": [
+          547.944,
+          847.608,
+          619.976
+        ]
+      },
+      "warm_cache": {
+        "median_ms": 3.591,
+        "samples_ms": [
+          4.605,
+          3.591,
+          2.835
+        ]
+      },
+      "one_page_changed": {
+        "median_ms": 184.994,
+        "samples_ms": [
+          264.861,
+          169.838,
+          184.994
+        ]
+      }
+    },
+    "curved": {
+      "uncached": {
+        "median_ms": 702.561,
+        "samples_ms": [
+          573.642,
+          702.561,
+          1017.951
+        ]
+      },
+      "warm_cache": {
+        "median_ms": 3.138,
+        "samples_ms": [
+          3.138,
+          2.981,
+          3.639
+        ]
+      },
+      "one_page_changed": {
+        "median_ms": 194.473,
+        "samples_ms": [
+          249.114,
+          171.971,
+          194.473
+        ]
+      }
+    }
+  },
+  "raster": {
+    "fixed": {
+      "median_ms": 4.212,
+      "pixels": 2122992,
+      "raw_bytes": 6368976
+    },
+    "adaptive": {
+      "median_ms": 1.225,
+      "pixels": 830070,
+      "raw_bytes": 2490210
+    }
+  },
+  "visual_and_metadata_equivalence": true,
+  "scope": "Synthetic three-page Meratus; engine only; not GUI or historical version comparison"
+}

@@ -1,0 +1,48 @@
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
+
+==================================== ERRORS ====================================
+[31m[1m________________ ERROR collecting tests/test_anl_cnc_fields.py _________________[0m
+[1m[31mtests/test_anl_cnc_fields.py[0m:11: in <module>
+    [0m_src = (Path([91m__file__[39;49;00m).resolve().parent.parent / [33m'[39;49;00m[33mwaybill_rules.py[39;49;00m[33m'[39;49;00m).read_text(encoding=[33m'[39;49;00m[33mutf-8[39;49;00m[33m'[39;49;00m)[90m[39;49;00m
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[90m[39;49;00m
+[1m[31m/usr/lib/python3.13/pathlib/_local.py[0m:548: in read_text
+    [0m[94mreturn[39;49;00m PathBase.read_text([96mself[39;49;00m, encoding, errors, newline)[90m[39;49;00m
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[90m[39;49;00m
+[1m[31m/usr/lib/python3.13/pathlib/_abc.py[0m:632: in read_text
+    [0m[94mwith[39;49;00m [96mself[39;49;00m.open(mode=[33m'[39;49;00m[33mr[39;49;00m[33m'[39;49;00m, encoding=encoding, errors=errors, newline=newline) [94mas[39;49;00m f:[90m[39;49;00m
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[90m[39;49;00m
+[1m[31m/usr/lib/python3.13/pathlib/_local.py[0m:539: in open
+    [0m[94mreturn[39;49;00m io.open([96mself[39;49;00m, mode, buffering, encoding, errors, newline)[90m[39;49;00m
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[90m[39;49;00m
+[1m[31mE   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/data/docmatch_67_work/waybill_rules.py'[0m
+[31m[1m___________ ERROR collecting tests/test_force_red_on_style_183614.py ___________[0m
+[31mImportError while importing test module '/mnt/data/docmatch_67_work/tests/test_force_red_on_style_183614.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+[1m[31m/usr/lib/python3.13/importlib/__init__.py[0m:88: in import_module
+    [0m[94mreturn[39;49;00m _bootstrap._gcd_import(name[level:], package, level)[90m[39;49;00m
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[90m[39;49;00m
+[1m[31mtests/test_force_red_on_style_183614.py[0m:8: in <module>
+    [0m[94mfrom[39;49;00m[90m [39;49;00m[04m[96minline_correction_callouts[39;49;00m[90m [39;49;00m[94mimport[39;49;00m (layout_callouts,write_inline_corrections,[90m[39;49;00m
+[1m[31mE   ModuleNotFoundError: No module named 'inline_correction_callouts'[0m[0m
+[31m[1m____________ ERROR collecting tests/test_targeted_redline_183615.py ____________[0m
+[31mImportError while importing test module '/mnt/data/docmatch_67_work/tests/test_targeted_redline_183615.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+[1m[31m/usr/lib/python3.13/importlib/__init__.py[0m:88: in import_module
+    [0m[94mreturn[39;49;00m _bootstrap._gcd_import(name[level:], package, level)[90m[39;49;00m
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[90m[39;49;00m
+[1m[31mtests/test_targeted_redline_183615.py[0m:7: in <module>
+    [0m[94mfrom[39;49;00m[90m [39;49;00m[04m[96minline_correction_callouts[39;49;00m[90m [39;49;00m[94mimport[39;49;00m (minimal_redline_text,layout_redline_callouts,[90m[39;49;00m
+[1m[31mE   ModuleNotFoundError: No module named 'inline_correction_callouts'[0m[0m
+!!!!!!!!!!!!!!!!!!! Interrupted: 3 errors during collection !!!!!!!!!!!!!!!!!!!!
+[31m[31m[1m3 errors[0m[31m in 2.10s[0m[0m

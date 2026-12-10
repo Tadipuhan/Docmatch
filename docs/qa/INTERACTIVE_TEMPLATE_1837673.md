@@ -1,0 +1,3 @@
+# v1.8.37.6.7.3 — Interactive Annotation & Validation Feedback
+
+Drag a rendered correction box; a ghost and provisional line follow the pointer. Release to regenerate the PDF using a per-field anchor-relative offset. Unsafe positions are rejected. Reset position restores automatic layout. Existing draft settings remain compatible. Validation uses a separate Python process, indeterminate progress and elapsed time, cancellation and JSON result/error. No measured per-field progress yet. Windows GUI and portable runtime require verification. Targeted tests: 17 passed, 1 skipped (Qt). Prior full regression reports remain historical.

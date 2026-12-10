@@ -6,9 +6,12 @@ from pathlib import Path
 import pymupdf as fitz
 from docmatch_app.templates.annotation_settings import validate_layouts, ADDRESS_FIELDS
 
-def render_preview(path, template, settings, field, all_fields, note, output):
+def render_preview(path, template, settings, field, all_fields, note, output, *, use_regions=False):
     from docmatch_app.core.comparison.waybill_rules import extract
     from docmatch_app.annotations.inline_correction_callouts import write_inline_corrections
+    from docmatch_app.carriers.custom.custom_shipping import is_custom
+    from docmatch_app.core.extraction.visual_field_engine import test_field
+    use_regions = use_regions or is_custom(template['profile'])
     names=[f['name'] for f in template['fields']]
     validate_layouts(settings,names)
     if field not in names:raise ValueError('Parameter tidak terdaftar.')
@@ -16,7 +19,19 @@ def render_preview(path, template, settings, field, all_fields, note, output):
     with fitz.open(path) as source:
         if source.needs_pass or not 1<=len(source)<=10:raise ValueError('Pilih PDF tanpa password, 1–10 halaman.')
         if any(p.rotation or p.rect.width<150 or p.rect.height<150 or p.rect.width>2000 or p.rect.height>2000 for p in source):raise ValueError('Preview memerlukan halaman tanpa rotasi, berukuran 150–2000 pt.')
-        records=extract(path,chosen=chosen,profile=template['profile'])
+        if Path(path).resolve()==Path(output).resolve():
+            raise ValueError('PDF sumber tidak boleh ditimpa.')
+        diagnostics={}
+        if use_regions:
+            records={};cache={}
+            for spec in template['fields']:
+                name=spec['name']
+                if name not in chosen:continue
+                result=test_field(source,template['profile'],spec['regions'],cache)
+                records[name]=dict(text=result['text'],words=result['words'],valid=result['read'] and bool(result['words']))
+                diagnostics[name]=[r['status'] for r in result['regions']] or ['unmapped']
+        else:
+            records=extract(path,chosen=chosen,profile=template['profile'])
         groups=[];skipped=[]
         for field_name in chosen:
             rec=records.get(field_name,{})
@@ -44,12 +59,30 @@ def render_preview(path, template, settings, field, all_fields, note, output):
                 # Notes are not actual findings: use source value or explicit test note.
                 text='SIMULASI - '+(note.strip() if field_name==field and note.strip() else str(rec.get('text',''))[:1500])
                 groups.append(dict(page=n,field=field_name,numbers=[number],text=text,anchor=anchor,protected_rects=[list(r) for r in rects],profile=template['profile'],key=field_name))
-        if not groups:raise ValueError('Tidak ada value yang berhasil dibaca pada parameter terpilih. Periksa profil atau PDF contoh.')
+        if not groups:raise ValueError('Tidak ada value yang berhasil dibaca pada parameter terpilih. Periksa profil atau PDF contoh. '+str(diagnostics))
         output=Path(output);meta=output.with_suffix('.json')
         write_inline_corrections(source,groups,[],output,layout_target=meta,preview_only=True,annotation_settings=settings)
         placements=json.loads(meta.read_text(encoding='utf-8'))
         overflow=sum(p['rect'][3]>source[p['page']].rect.height+.1 for p in placements)
-        return dict(boxes=len(placements),overflow=overflow,skipped=skipped,placements=placements)
+        summary=[]
+        for p in placements:
+            g=next((g for g in groups if g['field']==p['field'] and g['page']==p['page']),None)
+            if not g:continue
+            a=g['anchor'];r=fitz.Rect(p['rect'])
+            cfg=settings.get(p['field'],{});requested=cfg.get('side','auto')
+            offset=cfg.get('manual_offset')
+            if offset is not None:
+                if abs(r.x0-a.x0-offset[0])>1 or abs(r.y0-a.y0-offset[1])>1:summary.append(f"{p['field']}: posisi manual disesuaikan dengan batas halaman atau ukuran box.")
+                protected=[fitz.Rect(rr) for other in groups if other['page']==p['page'] for rr in other.get('protected_rects',[])]
+                if any(r.intersects(rr) for rr in protected):
+                    summary.append(f"{p['field']}: PERINGATAN menutupi value asli.")
+                if any(other is not p and other['page']==p['page'] and r.intersects(fitz.Rect(other['rect'])) for other in placements):
+                    summary.append(f"{p['field']}: PERINGATAN bertumpuk dengan anotasi lain.")
+                continue
+            actual=[side for side,ok in [('right',r.x0>=a.x1),('left',r.x1<=a.x0),('top',r.y1<=a.y0),('bottom',r.y0>=a.y1)] if ok]
+            if requested!='auto' and requested not in actual:
+                summary.append(f"{p['field']}: posisi {requested} tidak tersedia; alternatif {('/'.join(actual) or 'lain')}.")
+        return dict(boxes=len(placements),overflow=overflow,skipped=skipped,placements=placements,position_summary=' '.join(summary), extraction_mode='regions' if use_regions else 'preset', region_status=diagnostics)
 
 # Optional diagnostic instrumentation; original function bodies remain unchanged.
 render_preview = _perf_measure("services.annotation_preview.render_preview")(render_preview)

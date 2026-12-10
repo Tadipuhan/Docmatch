@@ -6,12 +6,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import samples  # noqa: E402
 
-# Dibaca langsung dari definisi FIELDS tanpa mengimpor PyMuPDF.
-import re  # noqa: E402
-_src = (Path(__file__).resolve().parent.parent / 'waybill_rules.py').read_text(encoding='utf-8')
-_ns = {}
-exec(re.search(r'(?m)^FIELDS = \[.*?^\]\n', _src, re.S).group(0), _ns)
-FIELDS = dict(_ns['FIELDS'])
+from docmatch_app.carriers.anl_cnc_cma.anl_form import ANL_FIELDS
+FIELDS = dict(ANL_FIELDS)
 
 EXPECT = {
     'anl': {

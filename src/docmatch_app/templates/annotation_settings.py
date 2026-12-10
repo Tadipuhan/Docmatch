@@ -9,7 +9,7 @@ def default_settings(field):
                 priority=field in ADDRESS_FIELDS)
 
 def validate_settings(value):
-    if not isinstance(value,dict) or set(value)!=set(default_settings('')):
+    if not isinstance(value,dict) or not (set(default_settings(''))<=set(value)<=set(default_settings(''))|{'manual_offset'}):
         raise ValueError('Struktur pengaturan anotasi tidak valid.')
     if value['side'] not in ('auto','right','left','top','bottom') or value['leader'] not in ('adaptive','straight','elbow','marker'):
         raise ValueError('Posisi atau mode garis tidak dikenal.')
@@ -18,6 +18,9 @@ def validate_settings(value):
         if type(v) not in (int,float) or not math.isfinite(v) or not lo<=v<=hi or (key=='height' and 0<v<26):
             raise ValueError('Nilai anotasi tidak valid: '+key)
     if type(value['priority']) is not bool:raise ValueError('Prioritas harus boolean.')
+    if 'manual_offset' in value:
+        offset=value['manual_offset']
+        if not isinstance(offset,list) or len(offset)!=2 or any(type(x) not in (int,float) or not math.isfinite(x) or abs(x)>2000 for x in offset):raise ValueError('Offset manual tidak valid.')
     return value
 
 def validate_layouts(layouts, fields):
