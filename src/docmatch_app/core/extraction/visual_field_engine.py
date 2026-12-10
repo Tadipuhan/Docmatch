@@ -2,7 +2,7 @@
 from __future__ import annotations
 import math
 import pymupdf as fitz
-from .document_detection import classify_region, page_evidence
+from .document_detection import classify_region, page_evidence, suspect_text
 
 
 def validate_pdf(doc):
@@ -47,7 +47,9 @@ def page_words(page,profile):
         elif profile=='waybill_gsl':
             from docmatch_app.carriers.gsl.gsl_font_recovery import recover_page_words
             words=recover_page_words(page.parent,page.number);method='GSL Type3'
-        else:raise ValueError('Font Type3 belum didukung untuk profil ini. Periksa manual.')
+        else:
+            from .glyph_recovery import recover_words
+            words=recover_words(page);method='Universal Type3 (review)' 
         return words,method
     words=[{'word':w[4],'rect':fitz.Rect(w[:4]),'page':page.number} for w in page.get_text('words')]
     return words,'Native text'
@@ -88,8 +90,13 @@ def test_field(doc,profile,regions,cache=None):
             reports.append(dict(page=n,text='',status='unsupported',method=str(exc),words=[],detection=detection));continue
         selected=[w for w in words if rect.contains((fitz.Rect(w['rect']).tl+fitz.Rect(w['rect']).br)*.5)]
         text=line_text(selected)
-        bad=any('\ufffd' in w['word'] or any(ord(c)<32 for c in w['word']) or any(0xe000<=ord(c)<=0xf8ff for c in w['word']) for w in selected)
+        bad=any(suspect_text(w['word']) for w in selected)
+        if bad and detection is not None:
+            detection=dict(detection,recommended_route='regional_ocr')
         status='unknown_glyph' if bad else 'read' if text.strip() else 'empty'
+        if method == 'Universal Type3 (review)' and status == 'read':
+            status='unverified_glyph'
+            if detection is not None: detection=dict(detection,recommended_route='manual_review')
         reports.append(dict(page=n,text=text,status=status,method=method,words=selected,detection=detection))
         unique=[]
         for w in selected:
