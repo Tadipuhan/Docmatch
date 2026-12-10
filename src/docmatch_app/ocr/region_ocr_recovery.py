@@ -37,6 +37,7 @@ def _ocr_one(exe, image, mode):
     if proc.returncode:
         raise OCRError(proc.stderr.decode('utf-8', errors='replace')[-500:])
     rows = []
+    boxes = []
     for row in csv.DictReader(io.StringIO(proc.stdout.decode('utf-8-sig', errors='replace')), delimiter='\t'):
         token = (row.get('text') or '').strip()
         if not token:
@@ -46,8 +47,14 @@ def _ocr_one(exe, image, mode):
             block, para, line = int(row['block_num']), int(row['par_num']), int(row['line_num'])
         except (ValueError, TypeError, KeyError):
             continue
-        if conf >= 0:
+        if 0 <= conf <= 100:
             rows.append((block, para, line, token, conf))
+            try:
+                x,y,width,height = (int(row[k]) for k in ("left","top","width","height"))
+                if x >= 0 and y >= 0 and width > 0 and height > 0:
+                    boxes.append(dict(word=token, pixel_rect=(x,y,x+width,y+height), confidence=conf, line=(block,para,line)))
+            except (ValueError, TypeError, KeyError):
+                pass
     lines, scores = [], []
     for block, para, line, token, conf in rows:
         key = (block, para, line)
@@ -58,7 +65,7 @@ def _ocr_one(exe, image, mode):
         scores.append(conf)
     text = '\n'.join(' '.join(words) for _, words in lines)
     return {'text': text, 'confidence': round(sum(scores) / len(scores), 1) if scores else 0,
-            'psm': mode, 'source': 'OCR region', 'words': len(scores)}
+            'psm': mode, 'source': 'OCR region', 'words': len(scores), 'word_boxes': boxes}
 
 
 def read_region_candidates(page, rect, dpi=350, modes=(6, 7, 11), variants=('warna', 'grayscale'), *, annots=True):

@@ -108,7 +108,7 @@ def test_field(doc,profile,regions,cache=None, *, regional_ocr=False):
             try:
                 candidate=read_candidate(page,rect)
                 if candidate:
-                    reports.append(dict(page=n,text=candidate['text'],status='ocr_review',method='Regional OCR',words=[],detection=detection,confidence=candidate['confidence'],native_candidate=text))
+                    reports.append(dict(page=n,text=candidate['text'],status='ocr_review',method='Regional OCR',words=[],detection=detection,confidence=candidate['confidence'],native_candidate=text,ocr_words=candidate.get('mapped_words',[]),coordinate_status=candidate.get('coordinate_status','incomplete')))
                     texts.append(candidate['text'])
                     continue
                 ocr_error='OCR tidak menemukan teks.'

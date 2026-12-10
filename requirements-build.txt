@@ -3,3 +3,5 @@ PyMuPDF
 python-docx
 pyinstaller
 xlrd==2.0.2
+
+Pillow>=10,<13
