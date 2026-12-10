@@ -1,3 +1,7 @@
+# v1.8.37.6.8.3.3 — Universal Regional OCR
+
+OCR region opsional pada Visual Field Editor; kandidat memerlukan verifikasi. Lihat docs/Development_18376833.md.
+
 # v1.8.37.6.8.3.2 — Font Type3 & Glyph Recovery
 
 Draft-only universal recovery candidate using exact hashes from existing GSL, Evergreen and MSC tables. Conflicting or unknown hashes remain replacement characters. Font-name ambiguity and ToUnicode mappings are not decoded by the new path. Existing preset decoders unchanged. All new Type3 results require manual review and cannot pass the read gate. Raw character codes may differ from PDF encoding; no automatic certification. Native span bounding boxes are retained, not guaranteed ink-tight. Regional OCR recommendation only; no OCR execution. No new dependencies.

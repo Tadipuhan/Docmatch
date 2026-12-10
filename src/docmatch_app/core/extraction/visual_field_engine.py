@@ -65,7 +65,7 @@ def line_text(words):
     return '\n'.join(' '.join(w['word'] for w in sorted(row[1],key=lambda w:fitz.Rect(w['rect']).x0)) for row in rows)
 
 
-def test_field(doc,profile,regions,cache=None):
+def test_field(doc,profile,regions,cache=None, *, regional_ocr=False):
     """Only read words centered within explicitly drawn regions, in region order.
     Report missing regions/unknown glyphs; never infer from SI/PL or call production extraction.
     """
@@ -83,20 +83,40 @@ def test_field(doc,profile,regions,cache=None):
             detection=classify_region(page,rect,evidence=cache[key])
         except (ValueError,RuntimeError):
             detection={'kind':'unavailable','recommended_route':'manual_review'}
+        decoder_failed=False
         try:
             if n not in cache:cache[n]=page_words(page,profile)
             words,method=cache[n]
         except (ValueError,RuntimeError) as exc:
-            reports.append(dict(page=n,text='',status='unsupported',method=str(exc),words=[],detection=detection));continue
+            decoder_failed=True
+            words,method=[],str(exc)
+            if not regional_ocr:
+                reports.append(dict(page=n,text='',status='unsupported',method=method,words=[],detection=detection));continue
         selected=[w for w in words if rect.contains((fitz.Rect(w['rect']).tl+fitz.Rect(w['rect']).br)*.5)]
         text=line_text(selected)
         bad=any(suspect_text(w['word']) for w in selected)
         if bad and detection is not None:
             detection=dict(detection,recommended_route='regional_ocr')
-        status='unknown_glyph' if bad else 'read' if text.strip() else 'empty'
+        status='unsupported' if decoder_failed else 'unknown_glyph' if bad else 'read' if text.strip() else 'empty'
         if method == 'Universal Type3 (review)' and status == 'read':
             status='unverified_glyph'
             if detection is not None: detection=dict(detection,recommended_route='manual_review')
+        # OCR is explicitly enabled by the editor; production callers retain old behavior.
+        if regional_ocr and (status in ('unknown_glyph','unverified_glyph','unsupported') or
+                             (status == 'empty' and detection and detection.get('kind') in ('image_only','suspect_text','mixed'))):
+            from docmatch_app.ocr.universal_region import read_candidate, OCRError
+            try:
+                candidate=read_candidate(page,rect)
+                if candidate:
+                    reports.append(dict(page=n,text=candidate['text'],status='ocr_review',method='Regional OCR',words=[],detection=detection,confidence=candidate['confidence'],native_candidate=text))
+                    texts.append(candidate['text'])
+                    continue
+                ocr_error='OCR tidak menemukan teks.'
+            except (OCRError,ValueError,RuntimeError) as exc:
+                ocr_error=str(exc)
+            reports.append(dict(page=n,text=text,status='ocr_unavailable',method=ocr_error,words=selected,detection=detection))
+            if text: texts.append(text)
+            continue
         reports.append(dict(page=n,text=text,status=status,method=method,words=selected,detection=detection))
         unique=[]
         for w in selected:

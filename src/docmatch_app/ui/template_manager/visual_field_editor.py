@@ -5,7 +5,7 @@ from pathlib import Path
 import pymupdf as fitz
 from PySide6.QtCore import Qt, QRectF, QPointF, Signal
 from PySide6.QtGui import QColor,QPen,QBrush,QPixmap,QTransform
-from PySide6.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QListWidget,QPlainTextEdit,QSplitter,QGraphicsView,QGraphicsScene,QFileDialog,QMessageBox,QDoubleSpinBox,QApplication,QScrollArea)
+from PySide6.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QPushButton,QComboBox,QListWidget,QPlainTextEdit,QSplitter,QGraphicsView,QGraphicsScene,QFileDialog,QMessageBox,QDoubleSpinBox,QApplication,QScrollArea,QCheckBox)
 from docmatch_app.core.extraction.visual_field_engine import validate_pdf,normalize_rect,page_rect,moved_rect,test_field
 
 
@@ -80,7 +80,7 @@ class VisualFieldEditor(QDialog):
             spin=QDoubleSpinBox();spin.setRange(0,100);spin.setDecimals(4);spin.setSuffix(' %');self.coords.append(spin);coord_form.addRow(title,spin)
         apply=QPushButton('Terapkan koordinat');apply.clicked.connect(self.apply_coords);rl.addWidget(apply)
         self.all_overlay=QPushButton('Tampilkan field lain');self.all_overlay.setCheckable(True);self.all_overlay.toggled.connect(self.repaint_regions);rl.addWidget(self.all_overlay)
-        test=QPushButton('Uji Pembacaan Value');test.setObjectName('primary');test.clicked.connect(self.run_test);rl.addWidget(test);self.result=QPlainTextEdit();self.result.setReadOnly(True);self.result.setMinimumHeight(145);rl.addWidget(self.result);self.status=QLabel('Belum diuji');self.status.setWordWrap(True);rl.addWidget(self.status);rl.addStretch()
+        self.ocr_enabled=QCheckBox('Gunakan OCR jika teks tidak terbaca (offline)');rl.addWidget(self.ocr_enabled);test=QPushButton('Uji Pembacaan Value');test.setObjectName('primary');test.clicked.connect(self.run_test);rl.addWidget(test);self.result=QPlainTextEdit();self.result.setReadOnly(True);self.result.setMinimumHeight(145);rl.addWidget(self.result);self.status=QLabel('Belum diuji');self.status.setWordWrap(True);rl.addWidget(self.status);rl.addStretch()
         footer=QHBoxLayout();footer.addWidget(QLabel('Koordinat relatif 0–100% · PDF sumber tidak diubah'));footer.addStretch();cancel=QPushButton('Batal');cancel.clicked.connect(self.reject);save=QPushButton('Simpan Area Draft');save.setObjectName('primary');save.clicked.connect(self.accept);footer.addWidget(cancel);footer.addWidget(save);main.addLayout(footer)
         self.field.currentIndexChanged.connect(self.refresh);self.regions.currentRowChanged.connect(self.select_region);self.refresh();self.nav()
     def current(self):return self.fields[self.field.currentIndex()]['regions']
@@ -163,8 +163,8 @@ class VisualFieldEditor(QDialog):
         if not self.doc:QMessageBox.information(self,'PDF contoh','Buka PDF terlebih dahulu.');return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            result=test_field(self.doc,self.template['profile'],self.current(),self.cache);self.result.setPlainText(result['text']);status={'read':'Terbaca (verifikasi manual)','empty':'Tidak ada teks / scan','missing_page':'Halaman tidak tersedia','unknown_glyph':'Glyph tidak dikenal','unverified_glyph':'Hasil glyph perlu verifikasi','unsupported':'Decoder tidak tersedia'}
-            self.status.setText(('Semua area menghasilkan teks; bukan jaminan akurasi.' if result['read'] else 'Perlu diperiksa.')+'\n'+'\n'.join(f"Area {i+1} · Hal. {r['page']+1}: {status[r['status']]} — {r['method']} · Deteksi: {r.get('detection',{}).get('kind','—')} / {r.get('detection',{}).get('recommended_route','—')}" for i,r in enumerate(result['regions'])) if result['regions'] else 'Belum ada area untuk parameter ini.')
+            result=test_field(self.doc,self.template['profile'],self.current(),self.cache,regional_ocr=self.ocr_enabled.isChecked());self.result.setPlainText(result['text']);status={'read':'Terbaca (verifikasi manual)','empty':'Tidak ada teks / scan','missing_page':'Halaman tidak tersedia','unknown_glyph':'Glyph tidak dikenal','unverified_glyph':'Hasil glyph perlu verifikasi','unsupported':'Decoder tidak tersedia','ocr_review':'OCR perlu verifikasi','ocr_unavailable':'OCR gagal / tidak tersedia'}
+            self.status.setText(('Semua area menghasilkan teks; bukan jaminan akurasi.' if result['read'] else 'Perlu diperiksa.')+'\n'+'\n'.join(f"Area {i+1} · Hal. {r['page']+1}: {status[r['status']]} — {r['method']} · Confidence OCR: {r.get('confidence','—')} · Deteksi: {r.get('detection',{}).get('kind','—')} / {r.get('detection',{}).get('recommended_route','—')}" for i,r in enumerate(result['regions'])) if result['regions'] else 'Belum ada area untuk parameter ini.')
         except Exception as exc:self.status.setText('Uji gagal: '+str(exc))
         finally:QApplication.restoreOverrideCursor()
     def done(self,result):

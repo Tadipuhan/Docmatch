@@ -61,7 +61,7 @@ def _ocr_one(exe, image, mode):
             'psm': mode, 'source': 'OCR region', 'words': len(scores)}
 
 
-def read_region_candidates(page, rect, dpi=350, modes=(6, 7, 11), variants=('warna', 'grayscale')):
+def read_region_candidates(page, rect, dpi=350, modes=(6, 7, 11), variants=('warna', 'grayscale'), *, annots=True):
     """Rasterize the selected PDF rectangle at actual DPI; no synthetic interpolation."""
     clip = fitz.Rect(rect) & page.rect
     if clip.is_empty or clip.width < 2 or clip.height < 2:
@@ -77,7 +77,7 @@ def read_region_candidates(page, rect, dpi=350, modes=(6, 7, 11), variants=('war
         if variant not in variants:
             continue
         image = page.get_pixmap(matrix=fitz.Matrix(dpi/72, dpi/72),
-                                clip=clip, alpha=False, colorspace=colorspace).tobytes('png')
+                                clip=clip, alpha=False, colorspace=colorspace, annots=annots).tobytes('png')
         for mode in modes:
             item = _ocr_one(exe, image, mode)
             if item['text'].strip():
