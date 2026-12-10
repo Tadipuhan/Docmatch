@@ -164,7 +164,7 @@ class VisualFieldEditor(QDialog):
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             result=test_field(self.doc,self.template['profile'],self.current(),self.cache);self.result.setPlainText(result['text']);status={'read':'Terbaca (verifikasi manual)','empty':'Tidak ada teks / scan','missing_page':'Halaman tidak tersedia','unknown_glyph':'Glyph tidak dikenal','unsupported':'Decoder tidak tersedia'}
-            self.status.setText(('Semua area menghasilkan teks; bukan jaminan akurasi.' if result['read'] else 'Perlu diperiksa.')+'\n'+'\n'.join(f"Area {i+1} · Hal. {r['page']+1}: {status[r['status']]} — {r['method']}" for i,r in enumerate(result['regions'])) if result['regions'] else 'Belum ada area untuk parameter ini.')
+            self.status.setText(('Semua area menghasilkan teks; bukan jaminan akurasi.' if result['read'] else 'Perlu diperiksa.')+'\n'+'\n'.join(f"Area {i+1} · Hal. {r['page']+1}: {status[r['status']]} — {r['method']} · Deteksi: {r.get('detection',{}).get('kind','—')} / {r.get('detection',{}).get('recommended_route','—')}" for i,r in enumerate(result['regions'])) if result['regions'] else 'Belum ada area untuk parameter ini.')
         except Exception as exc:self.status.setText('Uji gagal: '+str(exc))
         finally:QApplication.restoreOverrideCursor()
     def done(self,result):

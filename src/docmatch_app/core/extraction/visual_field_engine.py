@@ -2,6 +2,7 @@
 from __future__ import annotations
 import math
 import pymupdf as fitz
+from .document_detection import classify_region, page_evidence
 
 
 def validate_pdf(doc):
@@ -73,16 +74,23 @@ def test_field(doc,profile,regions,cache=None):
         if not 0<=n<len(doc):
             reports.append(dict(page=n,text='',status='missing_page',method='—',words=[]));continue
         page=doc[n];rect=page_rect(region,page.rect.width,page.rect.height)
+        detection=None
+        try:
+            key=('detection',n)
+            if key not in cache:cache[key]=page_evidence(page)
+            detection=classify_region(page,rect,evidence=cache[key])
+        except (ValueError,RuntimeError):
+            detection={'kind':'unavailable','recommended_route':'manual_review'}
         try:
             if n not in cache:cache[n]=page_words(page,profile)
             words,method=cache[n]
         except (ValueError,RuntimeError) as exc:
-            reports.append(dict(page=n,text='',status='unsupported',method=str(exc),words=[]));continue
+            reports.append(dict(page=n,text='',status='unsupported',method=str(exc),words=[],detection=detection));continue
         selected=[w for w in words if rect.contains((fitz.Rect(w['rect']).tl+fitz.Rect(w['rect']).br)*.5)]
         text=line_text(selected)
         bad=any('\ufffd' in w['word'] or any(ord(c)<32 for c in w['word']) or any(0xe000<=ord(c)<=0xf8ff for c in w['word']) for w in selected)
         status='unknown_glyph' if bad else 'read' if text.strip() else 'empty'
-        reports.append(dict(page=n,text=text,status=status,method=method,words=selected))
+        reports.append(dict(page=n,text=text,status=status,method=method,words=selected,detection=detection))
         unique=[]
         for w in selected:
             key=(n,w['word'],tuple(round(v,3) for v in w['rect']))

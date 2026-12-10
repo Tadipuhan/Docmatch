@@ -76,7 +76,11 @@ class AnnotationEditor(QDialog):
             w=QDoubleSpinBox();w.setRange(lo,hi);w.setDecimals(2);w.setSingleStep(step);w.setSuffix(suffix);return w
         self.gap=spin(2,40,1,' pt');self.width=spin(65,260,5,' pt');self.height=spin(26,350,5,' pt');self.autoheight=QCheckBox('Tinggi otomatis');self.font=spin(5,10,.25,' pt');self.priority=QCheckBox('Prioritaskan / cadangkan ruang')
         form.addRow('Jarak dari value',self.gap);form.addRow('Lebar textbox',self.width);form.addRow('',self.autoheight);form.addRow('Tinggi minimum',self.height);form.addRow('Font isi',self.font);form.addRow('Garis',self.leader);form.addRow('',self.priority)
-        self.note=QPlainTextEdit();self.note.setPlaceholderText('Opsional: masukkan teks koreksi simulasi untuk parameter terpilih.');self.note.setMaximumHeight(95);cl.addWidget(QLabel('Isi textbox uji (tidak disimpan)'));cl.addWidget(self.note)
+        self.simulation=QComboBox()
+        for title,key in [('Layout biasa','normal'),('Kesalahan sebagian','partial'),('Kesalahan seluruh value','full'),('Value hilang (hipotetis)','missing'),('Value berlebih','extra'),('Value sesuai','matched'),('Koreksi custom','custom')]:self.simulation.addItem(title,key)
+        form.addRow('Mode simulasi',self.simulation)
+        self.simulation.currentIndexChanged.connect(self.mark_stale)
+        self.note=QPlainTextEdit();self.note.setPlaceholderText('Opsional: masukkan teks koreksi simulasi untuk parameter terpilih.');self.note.setMaximumHeight(95);cl.addWidget(QLabel('Value acuan / isi textbox uji (tidak disimpan)'));cl.addWidget(self.note)
         hint=QLabel('Lebar dan posisi merupakan preferensi. Tinggi bertambah jika teks panjang. Jika ruang tidak cukup, posisi alternatif dipakai; posisi otomatis melindungi value. Geser manual untuk menimpa posisi otomatis; periksa peringatan overlap.');hint.setWordWrap(True);cl.addWidget(hint)
         manual_reset=QPushButton('Kembalikan posisi otomatis');manual_reset.clicked.connect(self.reset_position);cl.addWidget(manual_reset);reset=QPushButton('Reset parameter');reset.clicked.connect(self.reset_field);cl.addWidget(reset);self.preview=QPushButton('Uji / Render Preview PDF');self.preview.setObjectName('primary');self.preview.clicked.connect(self.run_preview);cl.addWidget(self.preview);self.export=QPushButton('Simpan PDF Simulasi');self.export.clicked.connect(self.export_pdf);self.export.setEnabled(False);cl.addWidget(self.export);cl.addStretch()
         footer=QHBoxLayout();footer.addStretch();cancel=QPushButton('Batal');cancel.clicked.connect(self.reject);save=QPushButton('Simpan Layout Draft');save.setObjectName('primary');save.clicked.connect(self.save);footer.addWidget(cancel);footer.addWidget(save);main.addLayout(footer)
@@ -97,13 +101,17 @@ class AnnotationEditor(QDialog):
         if self.source:self.status.setText('Preview belum sesuai pengaturan terbaru. Klik Uji / Render Preview PDF.')
     def select_field(self,field):
         if not field:return
+        if self.field_name is not None and self.field_name!=field:self.note.clear()
         self.field_name=field;cfg=self.layouts.get(field,default_settings(field));self.loading=True
         self.side.setCurrentIndex(self.side.findData(cfg['side']));self.leader.setCurrentIndex(self.leader.findData(cfg['leader']));self.gap.setValue(cfg['gap']);self.width.setValue(cfg['width']);self.height.setValue(cfg['height'] or 60);self.autoheight.setChecked(not cfg['height']);self.height.setEnabled(bool(cfg['height']));self.font.setValue(cfg['font_size']);self.priority.setChecked(cfg['priority']);self.loading=False;self.mark_stale()
     def reset_position(self):
         self.layouts.get(self.field_name,{}).pop('manual_offset',None);self.dirty=True;self.mark_stale()
         if self.source:self.run_preview()
     def move_annotation(self,p,delta):
-        field=p['field'];cfg=dict(self.layouts.get(field,default_settings(field)))
+        field=p['field']
+        if self.simulation.currentData()!="normal" and field!=self.field_name:
+            self.status.setText("Pilih mode Layout biasa untuk menggeser parameter lain.");return
+        cfg=dict(self.layouts.get(field,default_settings(field)))
         old=copy.deepcopy(self.layouts);page=self.page
         cfg['manual_offset']=[(p['rect'][0]-p['anchor'][0])+delta.x()/self.zoom,(p['rect'][1]-p['anchor'][1])+delta.y()/self.zoom]
         with fitz.open(self.source) as doc:
@@ -136,9 +144,9 @@ class AnnotationEditor(QDialog):
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             if target.exists():target.unlink()
-            stats=render_preview(self.source,self.template,self.layouts,self.field_name,self.scope.isChecked(),self.note.toPlainText()[:1500],target,use_regions=self.region_mode.isChecked())
+            stats=render_preview(self.source,self.template,self.layouts,self.field_name,self.scope.isChecked(),self.note.toPlainText()[:1500],target,use_regions=self.region_mode.isChecked(),simulation_mode=self.simulation.currentData())
             self.placements=stats['placements'];self.result=target;self.page=next((p['page'] for p in stats['placements'] if p['field']==self.field_name),0);self.draw();self.export.setEnabled(True)
-            self.status.setText(f"Simulasi: {stats['boxes']} box · {stats['overflow']} keluar halaman. Tidak diuji: "+(', '.join(stats['skipped']) or '—')+' | '+stats.get('position_summary','')+' | Sumber: '+stats['extraction_mode']+' | '+', '.join(k+': '+ '/'.join(v) for k,v in stats['region_status'].items() if any(x!='read' for x in v)))
+            self.status.setText(f"Simulasi {stats['simulation_mode']}: {stats['matched_marks']} tanda sesuai · {stats['boxes']} box · {stats['overflow']} keluar halaman. Tidak diuji: "+(', '.join(stats['skipped']) or '—')+' | '+stats.get('position_summary','')+' | Sumber: '+stats['extraction_mode']+' | '+', '.join(k+': '+ '/'.join(v) for k,v in stats['region_status'].items() if any(x!='read' for x in v)))
         except Exception as exc:self.status.setText('Preview gagal: '+str(exc));QMessageBox.warning(self,'Preview gagal',str(exc))
         finally:QApplication.restoreOverrideCursor()
     def draw(self):

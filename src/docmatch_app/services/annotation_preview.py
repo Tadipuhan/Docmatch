@@ -6,11 +6,15 @@ from pathlib import Path
 import pymupdf as fitz
 from docmatch_app.templates.annotation_settings import validate_layouts, ADDRESS_FIELDS
 
-def render_preview(path, template, settings, field, all_fields, note, output, *, use_regions=False):
+def render_preview(path, template, settings, field, all_fields, note, output, *, use_regions=False, simulation_mode="normal"):
     from docmatch_app.core.comparison.waybill_rules import extract
     from docmatch_app.annotations.inline_correction_callouts import write_inline_corrections
     from docmatch_app.carriers.custom.custom_shipping import is_custom
     from docmatch_app.core.extraction.visual_field_engine import test_field
+    modes={"normal","partial","full","missing","extra","matched","custom"}
+    if simulation_mode not in modes:raise ValueError("Mode simulasi tidak dikenal.")
+    if simulation_mode!="normal" and simulation_mode!="matched" and not note.strip() and simulation_mode in {"partial","full","custom"}:
+        raise ValueError("Masukkan value acuan simulasi.")
     use_regions = use_regions or is_custom(template['profile'])
     names=[f['name'] for f in template['fields']]
     validate_layouts(settings,names)
@@ -21,7 +25,7 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
         if any(p.rotation or p.rect.width<150 or p.rect.height<150 or p.rect.width>2000 or p.rect.height>2000 for p in source):raise ValueError('Preview memerlukan halaman tanpa rotasi, berukuran 150–2000 pt.')
         if Path(path).resolve()==Path(output).resolve():
             raise ValueError('PDF sumber tidak boleh ditimpa.')
-        diagnostics={}
+        diagnostics={}; detection={}
         if use_regions:
             records={};cache={}
             for spec in template['fields']:
@@ -29,10 +33,11 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
                 if name not in chosen:continue
                 result=test_field(source,template['profile'],spec['regions'],cache)
                 records[name]=dict(text=result['text'],words=result['words'],valid=result['read'] and bool(result['words']))
+                detection[name]=[r.get('detection') for r in result['regions']]
                 diagnostics[name]=[r['status'] for r in result['regions']] or ['unmapped']
         else:
             records=extract(path,chosen=chosen,profile=template['profile'])
-        groups=[];skipped=[]
+        groups=[];skipped=[];marks=[];checks=[];simulated=False
         for field_name in chosen:
             rec=records.get(field_name,{})
             if not rec.get('valid') or not rec.get('words'):
@@ -58,10 +63,42 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
                 for r in primary[1:]:anchor|=r
                 # Notes are not actual findings: use source value or explicit test note.
                 text='SIMULASI - '+(note.strip() if field_name==field and note.strip() else str(rec.get('text',''))[:1500])
-                groups.append(dict(page=n,field=field_name,numbers=[number],text=text,anchor=anchor,protected_rects=[list(r) for r in rects],profile=template['profile'],key=field_name))
-        if not groups:raise ValueError('Tidak ada value yang berhasil dibaca pada parameter terpilih. Periksa profil atau PDF contoh. '+str(diagnostics))
+                mode=simulation_mode if field_name==field else "normal"
+                old=str(rec.get("text","")).strip()
+                new=note.strip()
+                pairs=[]
+                if mode!="normal":
+                    simulated=True
+                    if mode=="matched":
+                        checks.extend(dict(page=n,rect=list(r),field=field_name,id=number,kind="Sama") for r in rects)
+                        continue
+                    if mode=="missing":
+                        # Hypothetical missing value: retain actual source and use its location as anchor.
+                        text="SIMULASI HILANG - "+(new or old)
+                    else:
+                        if mode=="extra":new=""
+                        if mode in {"partial","full","custom"} and old.casefold()==new.casefold():
+                            raise ValueError("Value acuan harus berbeda dari value terbaca.")
+                        kind="Berlebih" if mode=="extra" else "Perubahan"
+                        from docmatch_app.annotations.selective_strikes import changed_tokens
+                        tokens,changed=changed_tokens(old,new)
+                        if mode=="partial" and (not changed or all(changed.get(i)==list(range(len(t))) for i,t in enumerate(tokens))):
+                            raise ValueError("Mode sebagian memerlukan bagian salah dan bagian yang tetap benar.")
+                        if mode=="full" and not all(changed.get(i)==list(range(len(t))) for i,t in enumerate(tokens)):
+                            raise ValueError("Mode seluruh value memerlukan acuan yang berbeda seluruhnya.")
+                        pairs=[dict(id=number,kind=kind,old=old,new=new,field=field_name)]
+                        marks.extend(dict(page=n,rect=list(r),id=number,kind=kind,field=field_name) for r in rects)
+                        text="SIMULASI - "+(new if mode!="extra" else "Hapus value tambahan")
+                groups.append(dict(strike_pairs=pairs,page=n,field=field_name,numbers=[number],text=text,anchor=anchor,protected_rects=[list(r) for r in rects],profile=template['profile'],key=field_name))
+        if simulation_mode!="normal" and not simulated:raise ValueError("Parameter terpilih tidak memiliki value terbaca untuk simulasi.")
+        if not groups and not checks:raise ValueError('Tidak ada value yang berhasil dibaca pada parameter terpilih. Periksa profil atau PDF contoh. '+str(diagnostics))
         output=Path(output);meta=output.with_suffix('.json')
-        write_inline_corrections(source,groups,[],output,layout_target=meta,preview_only=True,annotation_settings=settings)
+        write_inline_corrections(source,groups,marks,output,match_checks=checks,layout_target=meta,preview_only=True,annotation_settings=settings)
+        with fitz.open(output) as rendered:
+            metadata=rendered.metadata
+            metadata['subject']='DocMatch - SIMULASI, bukan hasil pemeriksaan aktual; mode '+simulation_mode
+            rendered.set_metadata(metadata)
+            rendered.saveIncr()
         placements=json.loads(meta.read_text(encoding='utf-8'))
         overflow=sum(p['rect'][3]>source[p['page']].rect.height+.1 for p in placements)
         summary=[]
@@ -82,7 +119,7 @@ def render_preview(path, template, settings, field, all_fields, note, output, *,
             actual=[side for side,ok in [('right',r.x0>=a.x1),('left',r.x1<=a.x0),('top',r.y1<=a.y0),('bottom',r.y0>=a.y1)] if ok]
             if requested!='auto' and requested not in actual:
                 summary.append(f"{p['field']}: posisi {requested} tidak tersedia; alternatif {('/'.join(actual) or 'lain')}.")
-        return dict(boxes=len(placements),overflow=overflow,skipped=skipped,placements=placements,position_summary=' '.join(summary), extraction_mode='regions' if use_regions else 'preset', region_status=diagnostics)
+        return dict(simulation_mode=simulation_mode, matched_marks=len(checks), boxes=len(placements),overflow=overflow,skipped=skipped,placements=placements,position_summary=' '.join(summary), extraction_mode='regions' if use_regions else 'preset', region_status=diagnostics, region_detection=detection)
 
 # Optional diagnostic instrumentation; original function bodies remain unchanged.
 render_preview = _perf_measure("services.annotation_preview.render_preview")(render_preview)
