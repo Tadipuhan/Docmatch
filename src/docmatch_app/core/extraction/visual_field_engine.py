@@ -70,7 +70,7 @@ def test_field(doc,profile,regions,cache=None, *, regional_ocr=False):
     Report missing regions/unknown glyphs; never infer from SI/PL or call production extraction.
     """
     cache={} if cache is None else cache
-    reports=[];seen=set();all_words=[];texts=[]
+    reports=[]
     for region in regions:
         n=region[0]
         if not 0<=n<len(doc):
@@ -109,18 +109,12 @@ def test_field(doc,profile,regions,cache=None, *, regional_ocr=False):
                 candidate=read_candidate(page,rect)
                 if candidate:
                     reports.append(dict(page=n,text=candidate['text'],status='ocr_review',method='Regional OCR',words=[],detection=detection,confidence=candidate['confidence'],native_candidate=text,ocr_words=candidate.get('mapped_words',[]),coordinate_status=candidate.get('coordinate_status','incomplete')))
-                    texts.append(candidate['text'])
                     continue
                 ocr_error='OCR tidak menemukan teks.'
             except (OCRError,ValueError,RuntimeError) as exc:
                 ocr_error=str(exc)
             reports.append(dict(page=n,text=text,status='ocr_unavailable',method=ocr_error,words=selected,detection=detection))
-            if text: texts.append(text)
             continue
         reports.append(dict(page=n,text=text,status=status,method=method,words=selected,detection=detection))
-        unique=[]
-        for w in selected:
-            key=(n,w['word'],tuple(round(v,3) for v in w['rect']))
-            if key not in seen:seen.add(key);unique.append(w);all_words.append(w)
-        if unique:texts.append(line_text(unique))
-    return dict(text='\n'.join(texts),words=all_words,regions=reports,read=bool(reports) and all(r['status']=='read' for r in reports))
+    from .region_aggregation import aggregate_regions
+    return aggregate_regions(reports)

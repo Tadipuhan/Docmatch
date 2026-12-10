@@ -1,3 +1,6 @@
+## v1.8.37.6.8.3.6 — Multi-Region & Multi-Page Extraction
+Ordered draft aggregation, per-region diagnostics and partial status. See docs/Development_18376836.md.
+
 # v1.8.37.6.8.3.5 — OCR Coordinate Mapping
 TSV word boxes and confidence are retained separately from the existing word count.
 Mapping uses actual pixmap x/y origin and DPI, clips to the selected region, rejects invalid pixel boxes.
