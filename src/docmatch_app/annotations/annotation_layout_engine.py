@@ -20,7 +20,7 @@ def plan_layout(page, groups, settings, protected_marks=(), cancel_check=None):
         cfg=dict(validate_settings(settings.get(g["field"],default_settings(g["field"]))))
         if g.get("_instance_position_key"):
             cfg.pop("manual_offset",None)
-            offset=cfg.get("instance_offsets",{}).get(g["_instance_position_key"])
+            offset=cfg.get("instance_offsets",{}).get(g["_instance_position_key"]) if g["_instance_position_key"] != "__unmapped_instance__" else None
             if offset is not None:cfg["manual_offset"]=offset
         return cfg
     ordered=sorted(enumerate(groups),key=lambda pair:('manual_offset' not in config(pair[1]),not config(pair[1])['priority'],hard[pair[0]].y0,hard[pair[0]].x0))

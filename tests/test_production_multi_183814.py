@@ -37,3 +37,4 @@ def test_engine_split(monkeypatch):
     assert len(diffs)==2
     assert [d.reference_text for d in diffs]==["ALPHA 550","BETA 700"]
     assert [l[1]["hits"][0]["template_part"] for l in locations]==["individual:0:1","individual:0:2"]
+    assert all(l[1]["hits"][0].get("template_position_key") for l in locations)

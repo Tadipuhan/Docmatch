@@ -82,3 +82,17 @@ def production_parts(reference, examined, mode, rule, field):
         if status!='different' or not any(x['word']==y['word'] for x,y in zip(aa,bb)):return None
         parts.append(dict(page=page,region=region,reference=aa,examined=bb,old=old,new=new))
     return parts or None
+
+def production_position(field, examined, mode, page, region):
+    """Reuse the editor identity only when its geometry maps unambiguously."""
+    parts = plan_instances(examined, mode, split_cargo=field in {"Cargo Description", "Main - Cargo Description"})
+    matches = [p for p in parts if p["page"] == page and
+               (mode == "grouped" or p["child_ids"] == [region])]
+    if len(matches) != 1:
+        return None, None
+    part = matches[0]
+    key = f"{mode}|{field}:p{page}:r{','.join(map(str,part['child_ids']))}:b{part.get('block_id',0)}"
+    anchor = fitz.Rect(part["words"][0]["rect"])
+    for word in part["words"][1:]:
+        anchor |= fitz.Rect(word["rect"])
+    return key, list(anchor)

@@ -1,3 +1,6 @@
+# v1.8.38.1.5 — Independent Position Integration
+Production split findings carry the editor position key and full region anchor through inspection groups to the existing layout planner. Grouped identity uses all page regions, including unchanged ones. Ambiguous spatial blocks fall back to automatic placement without inheriting a field offset. Existing draft storage and reset are reused. Manual offsets are relative PDF points and clamped when the box fits. Existing session overrides still take precedence. No new GUI controls, dependencies or production drag persistence. Windows UAT and full regression pending.
+
 # v1.8.38.1.4 — Production Multi-Annotation Integration
 Persist per-field annotation_mode in existing layout configuration; old templates default to single. Grouped splits verified text substitutions by page; individual splits by region. Only unique, position-aligned token substitutions with unchanged anchors are supported; ambiguous, numeric, insertion/deletion and reordered values retain legacy whole-field correction. Separate finding IDs and mark metadata preserve region grouping. No parent-child numbering, independent position integration or full export certification yet. Windows UAT pending.
 

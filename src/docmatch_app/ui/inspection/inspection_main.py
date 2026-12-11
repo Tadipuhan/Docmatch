@@ -1483,7 +1483,7 @@ class Window(QMainWindow):
                 for i,(ref_loc,exam_loc) in enumerate(locations,1):
                     for loc,marks,pages,side in ((ref_loc,self.ref_marks,self.ref_pages,'ref'),(exam_loc,self.exam_marks,self.exam_pages,'exam')):
                         for hit in loc.get('hits',[]):
-                            marks.append({'id':i,'page':hit['page'],'rect':hit['rect'],'side':side,'kind':hit['kind'],**({'template_part':hit['template_part']} if 'template_part' in hit else {})})
+                            marks.append({'id':i,'page':hit['page'],'rect':hit['rect'],'side':side,'kind':hit['kind'],**({k:hit[k] for k in ('template_part','template_position_key','template_position_anchor') if k in hit})})
                         if loc.get('hits'):
                             pages[i]=loc['hits'][0]['page']
                 self.sort_differences()
@@ -2660,7 +2660,7 @@ class Window(QMainWindow):
             field = (getattr(d, 'field', '') or 'Lainnya').strip()
             key = (mark['page'], field.casefold(), mark.get('template_part'))
             item = grouped.setdefault(key, {'page': mark['page'], 'field': field,
-                                            'numbers': [], 'rectangles': [], 'kinds': [], 'template_part':mark.get('template_part')})
+                                            'numbers': [], 'rectangles': [], 'kinds': [], 'template_part':mark.get('template_part'), 'template_position_key':mark.get('template_position_key'), 'template_position_anchor':mark.get('template_position_anchor')})
             if n not in item['numbers']:
                 item['numbers'].append(n)
             if str(d.kind) not in item['kinds']:
@@ -2776,6 +2776,11 @@ class Window(QMainWindow):
                     # correction. Fall back to the original cell outline.
                     item['outline'] = precise if precise is not None else printed
                     item['anchor'] = item['outline']
+            if item.get('template_part'):
+                # Never borrow a field-wide offset for an independent instance.
+                item['_instance_position_key'] = item.get('template_position_key') or '__unmapped_instance__'
+                if item.get('template_position_anchor'):
+                    item['anchor'] = fitz.Rect(item['template_position_anchor'])
             result.append(item)
         return sorted(result, key=lambda item: (item['page'], item['anchor'].y0, item['anchor'].x0))
 
