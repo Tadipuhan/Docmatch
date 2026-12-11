@@ -1,3 +1,6 @@
+# v1.8.38.1.3 — Comparison Settings Integration
+Existing template rules were already called for override fields. This release centralizes production record validation, records rule/outcome diagnostics, and expands regression coverage. Existing carrier presets remain unchanged. Nonzero tolerance remains review-only; OCR candidates cannot match. Aliases remain limited to the existing flexible reference path. No new GUI controls or dependencies. Windows UAT and full regression pending.
+
 # v1.8.38.1.2 — Production Hybrid Extraction Integration
 Template override enables regional OCR and bounded per-document cache. Native and supported Type3 candidates require readable regions and advisory candidate validation. OCR and uncertain glyphs remain review-only; invalid records expose no production word geometry. Region instances retained internally; not yet selectable in inspection. Existing carrier preset extraction still runs for built-in carriers before override. Reuse dialog labels review values; confirmation does not promote OCR. No new dependencies.
 QA: 118 passed, 4 skipped, 641 deselected, 5.17s (Linux direct pytest). Four new tests use synthetic PDFs and mock template eligibility; two mock OCR responses, one actual Tesseract. Full regression and Windows GUI not run. Baseline nine failures unresolved.

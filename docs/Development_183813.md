@@ -1,0 +1,2 @@
+# v1.8.38.1.3 — Comparison Settings Integration
+Existing template rules were already called for override fields. This release centralizes production record validation, records rule/outcome diagnostics, and expands regression coverage. Existing carrier presets remain unchanged. Nonzero tolerance remains review-only; OCR candidates cannot match. Aliases remain limited to the existing flexible reference path. No new GUI controls or dependencies. Windows UAT and full regression pending.

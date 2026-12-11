@@ -1,4 +1,4 @@
-"""Draft-only comparison settings and deterministic preview (no production hooks)."""
+"""Shared comparison settings for template preview and production."""
 from __future__ import annotations
 from decimal import Decimal, localcontext
 import re
@@ -122,3 +122,17 @@ def compare_values(field,rule,reference,examined):
         ctx.prec=70;delta=abs(a-b)
     tolerance=Decimal(str(rule['tolerance']));result.update(unit=au,difference=f'{delta:f}',status='match' if delta==0 else 'within_tolerance' if delta<=tolerance else 'different',message=f'Toleransi absolut: {tolerance:f} {au}.')
     return result
+
+def compare_production_records(field, rule, reference, examined):
+    """Apply the same rule as preview, but require verified PDF provenance."""
+    validate_rule(rule, field)
+    if not examined.get('valid'):
+        return dict(status='review', message='Ekstraksi Dokumen B belum terverifikasi.')
+    for record in (reference, examined):
+        if (record.get('valid') is False or not record.get('words')
+                or not isinstance(record.get('text'), str)
+                or not record['text'].strip()
+                or '\ufffd' in record['text']
+                or any('\ufffd' in str(w.get('word','')) for w in record['words'])):
+            return dict(status='review', message='Value atau koordinat belum terverifikasi.')
+    return compare_values(field, rule, reference['text'], examined['text'])

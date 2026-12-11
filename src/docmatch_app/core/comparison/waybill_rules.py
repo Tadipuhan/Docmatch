@@ -767,15 +767,14 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
                 ref_record = split_compound_record(ref_record, name)
         exam_record = exam.get(name, {'text':'','words':[],'valid':False})
         if name in override_names:
-            from docmatch_app.templates.comparison_settings import compare_values, default_rule
-            if (ref_record.get('valid') is False or not exam_record.get('valid')
-                    or not ref_record.get('words') or not exam_record.get('words')):
-                REFERENCE_NEEDS_REVIEW.append(name)
-                continue
+            from docmatch_app.templates.comparison_settings import compare_production_records, default_rule
             rule=template_override.get('comparison_rules',{}).get(name,default_rule(name))
-            a,b=ref_record['words'],exam_record['words']
-            left,right=ref_record['text'],exam_record['text']
-            outcome=compare_values(name,rule,left,right)
+            outcome=compare_production_records(name,rule,ref_record,exam_record)
+            REFERENCE_EXTRACTION_DIAGNOSTICS.setdefault('template_comparison',{})[name]={
+                'rule': dict(rule), 'outcome': outcome,
+                'source': 'explicit' if name in template_override.get('comparison_rules',{}) else 'default'}
+            a,b=ref_record.get('words',[]),exam_record.get('words',[])
+            left,right=ref_record.get('text',''),exam_record.get('text','')
             if outcome['status']=='match':
                 record_match(name,a,b,ref_record,exam_record)
             elif outcome['status']=='within_tolerance':
