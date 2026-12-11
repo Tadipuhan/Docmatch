@@ -4,7 +4,7 @@ import sys, json
 import pymupdf as fitz
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from inline_correction_callouts import (minimal_redline_text,layout_redline_callouts,
+from docmatch_app.annotations.inline_correction_callouts import (minimal_redline_text,layout_redline_callouts,
                                          write_inline_corrections,INLINE_LAYOUT_STYLE)
 
 

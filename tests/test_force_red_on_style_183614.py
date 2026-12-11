@@ -5,7 +5,7 @@ import sys
 import pymupdf as fitz
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from inline_correction_callouts import (layout_callouts,write_inline_corrections,
+from docmatch_app.annotations.inline_correction_callouts import (layout_callouts,write_inline_corrections,
                                         INLINE_LAYOUT_STYLE)
 
 def test_single_and_multi_use_the_same_style(tmp_path):

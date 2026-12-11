@@ -12,17 +12,21 @@ def test_mapping(dpi):
     assert r["mapped_words"][0]["page"]==2
 
 def test_actual_ocr_cropbox():
-    import shutil
-    if not shutil.which("tesseract"): pytest.skip("runtime unavailable")
-    from PIL import Image,ImageDraw,ImageFont
-    import io
-    im=Image.new("L",(800,200),255)
-    ImageDraw.Draw(im).text((40,40),"CARGO 550",font=ImageFont.truetype("DejaVuSans.ttf",65),fill=0)
-    b=io.BytesIO();im.save(b,format="PNG")
+    from docmatch_app.ocr.gsl_ocr import tesseract_path, OCRError
+    try:
+        tesseract_path()
+    except OCRError as exc:
+        pytest.skip(str(exc))
+    # Rasterize native PDF text: no external font dependency on Windows.
+    with fitz.open() as sample:
+        page = sample.new_page(width=400, height=100)
+        page.insert_text((20, 54), "CARGO 550", fontsize=32)
+        raster = page.get_pixmap(matrix=fitz.Matrix(2, 2))
+        image = raster.tobytes("png")
     with fitz.open() as d:
         p=d.new_page(width=600,height=800)
         p.set_cropbox(fitz.Rect(20,30,580,770))
-        p.insert_image(fitz.Rect(70,100,470,200),stream=b.getvalue())
+        p.insert_image(fitz.Rect(70,100,470,200),stream=image)
         r=ocr.read_candidate(p,fitz.Rect(65.3,95.7,475,205))
         assert r["text"]=="CARGO 550"
         assert r["coordinate_status"]=="complete"
