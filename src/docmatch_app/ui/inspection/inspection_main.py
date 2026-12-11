@@ -1483,7 +1483,7 @@ class Window(QMainWindow):
                 for i,(ref_loc,exam_loc) in enumerate(locations,1):
                     for loc,marks,pages,side in ((ref_loc,self.ref_marks,self.ref_pages,'ref'),(exam_loc,self.exam_marks,self.exam_pages,'exam')):
                         for hit in loc.get('hits',[]):
-                            marks.append({'id':i,'page':hit['page'],'rect':hit['rect'],'side':side,'kind':hit['kind']})
+                            marks.append({'id':i,'page':hit['page'],'rect':hit['rect'],'side':side,'kind':hit['kind'],**({'template_part':hit['template_part']} if 'template_part' in hit else {})})
                         if loc.get('hits'):
                             pages[i]=loc['hits'][0]['page']
                 self.sort_differences()
@@ -2282,6 +2282,8 @@ class Window(QMainWindow):
 
     def default_correction_note(self, number):
         diff = self.diffs[number - 1]
+        if any(m.get('template_part') for m in self.exam_marks if m.get('id')==number):
+            return diff.reference_text
         if not self.waybill_mode or not self.exam_view.pdf:
             return diff.reference_text
         pages = [m['page'] for m in self.exam_marks if m['id'] == number]
@@ -2656,9 +2658,9 @@ class Window(QMainWindow):
                 continue
             d = approved[n]
             field = (getattr(d, 'field', '') or 'Lainnya').strip()
-            key = (mark['page'], field.casefold())
+            key = (mark['page'], field.casefold(), mark.get('template_part'))
             item = grouped.setdefault(key, {'page': mark['page'], 'field': field,
-                                            'numbers': [], 'rectangles': [], 'kinds': []})
+                                            'numbers': [], 'rectangles': [], 'kinds': [], 'template_part':mark.get('template_part')})
             if n not in item['numbers']:
                 item['numbers'].append(n)
             if str(d.kind) not in item['kinds']:
@@ -2715,9 +2717,10 @@ class Window(QMainWindow):
                                      'address': is_address_field(item['field']),
                                      'quantity': item['field'].casefold() == 'quantity',
                                      'field': item['field'],
-                                     'full_reference': reference_values.get(item['field'], '')}
+                                     'full_reference': '' if item.get('template_part') else reference_values.get(item['field'], '')}
                                     for n in item['numbers']]
             group_key = f'group:{item["page"]}:{item["field"].casefold()}'
+            if item.get('template_part'):group_key += ':'+item['template_part']
             item['key'] = group_key
             notes = []
             for n in item['numbers']:
@@ -2747,6 +2750,7 @@ class Window(QMainWindow):
             # including original case, line breaks, numbers and units. Never
             # override individual/manual edits or unverified field extraction.
             if ((is_address_field(item['field']) or is_structured_field(item['field']))
+                    and not item.get('template_part')
                     and item['field'] in reference_values
                     and not any(n in self.note_overrides for n in item['numbers'])):
                 default = reference_values[item['field']]

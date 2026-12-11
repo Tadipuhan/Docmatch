@@ -782,6 +782,20 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
                 REFERENCE_NEEDS_REVIEW.append(name)
                 REFERENCE_EXTRACTION_DIAGNOSTICS.setdefault('tolerance_review',{})[name]=outcome
             elif outcome['status']=='different':
+                from docmatch_app.annotations.multi_annotation import production_parts
+                mode=template_override.get('annotation_layouts',{}).get(name,{}).get('annotation_mode','single')
+                parts=production_parts(ref_record,exam_record,mode,rule,name)
+                REFERENCE_EXTRACTION_DIAGNOSTICS['template_comparison'][name]['annotation_mode']=mode
+                REFERENCE_EXTRACTION_DIAGNOSTICS['template_comparison'][name]['annotation_result']='split' if parts else 'single_fallback' if mode!='single' else 'single'
+                if parts:
+                    for part in parts:
+                        differences.append(WaybillDifference('Perubahan',None,None,part['new'],part['old'],
+                            'Template region: '+name+'; Perubahan',False,name))
+                        ha,hb=_gsl_changed_hits(part['reference'],part['examined'],'Perubahan')
+                        for hit in hb:
+                            hit['template_part']=f"{mode}:{part['page']}:{part['region']}"
+                        locations.append(({'hits':ha},{'hits':hb}))
+                    continue
                 differences.append(WaybillDifference('Perubahan',None,None,left,right,
                     'Template override: '+name+'; Perubahan',False,name))
                 ha,hb=_gsl_changed_hits(a,b,'Perubahan')

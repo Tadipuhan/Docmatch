@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parents[2]
 LEGACY = ("test_force_red_on_style_183614.py", "test_targeted_redline_183615.py")
 REQUIRED = ("pytest", "pypdf", "pdfplumber", "pymupdf", "PySide6", "PIL", "docx", "xlrd")
-FILTER = "183768 or template_validation or template_multi_validation or template_reusability or template_activation or 183812 or 183813 or comparison_rules"
+FILTER = "183768 or template_validation or template_multi_validation or template_reusability or template_activation or 183812 or 183813 or comparison_rules or 183814"
 
 def stale_files(root):
     return [root / "tests" / name for name in LEGACY if (root / "tests" / name).is_file()]

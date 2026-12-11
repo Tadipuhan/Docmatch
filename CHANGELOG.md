@@ -1,3 +1,6 @@
+# v1.8.38.1.4 — Production Multi-Annotation Integration
+Persist per-field annotation_mode in existing layout configuration; old templates default to single. Grouped splits verified text substitutions by page; individual splits by region. Only unique, position-aligned token substitutions with unchanged anchors are supported; ambiguous, numeric, insertion/deletion and reordered values retain legacy whole-field correction. Separate finding IDs and mark metadata preserve region grouping. No parent-child numbering, independent position integration or full export certification yet. Windows UAT pending.
+
 # v1.8.38.1.3 — Comparison Settings Integration
 Existing template rules were already called for override fields. This release centralizes production record validation, records rule/outcome diagnostics, and expands regression coverage. Existing carrier presets remain unchanged. Nonzero tolerance remains review-only; OCR candidates cannot match. Aliases remain limited to the existing flexible reference path. No new GUI controls or dependencies. Windows UAT and full regression pending.
 

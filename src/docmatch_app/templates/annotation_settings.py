@@ -9,8 +9,9 @@ def default_settings(field):
                 priority=field in ADDRESS_FIELDS)
 
 def validate_settings(value):
-    if not isinstance(value,dict) or not (set(default_settings(''))<=set(value)<=set(default_settings(''))|{'manual_offset','instance_offsets'}):
+    if not isinstance(value,dict) or not (set(default_settings(''))<=set(value)<=set(default_settings(''))|{'manual_offset','instance_offsets','annotation_mode'}):
         raise ValueError('Struktur pengaturan anotasi tidak valid.')
+    if value.get('annotation_mode','single') not in ('single','grouped','individual'):raise ValueError('Mode anotasi tidak dikenal.')
     if value['side'] not in ('auto','right','left','top','bottom') or value['leader'] not in ('adaptive','straight','elbow','marker'):
         raise ValueError('Posisi atau mode garis tidak dikenal.')
     for key,lo,hi in [('gap',2,40),('width',65,260),('height',0,350),('font_size',5,10)]:

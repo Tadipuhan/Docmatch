@@ -53,3 +53,32 @@ def plan_instances(record, mode, *, split_cargo=False):
         p['child_ids'].extend(part['child_ids']); p['words'].extend(part['words'])
         p['text'] += ('\n' if p['text'] else '') + f"Region {part['child_ids'][0]}" + (f".{part['block_id']}" if split_cargo else "") + f": {part['text']}"
     return list(pages.values())
+
+def production_parts(reference, examined, mode, rule, field):
+    """Conservative one-to-one token substitutions; no inferred region alignment."""
+    from difflib import SequenceMatcher
+    from docmatch_app.templates.comparison_settings import compare_values
+    if mode not in ('grouped','individual') or rule['mode']!='text':
+        return None
+    a,b=reference['words'],examined['words']
+    left=[str(w['word']) for w in a];right=[str(w['word']) for w in b]
+    if (len(a)!=len(b) or left!=reference['text'].split() or right!=examined['text'].split()
+            or any('region_id' not in w for w in b)):
+        return None
+    # No insertion, deletion, reordering or repeated-token ambiguity.
+    for op,i,j,k,l in SequenceMatcher(None,left,right,autojunk=False).get_opcodes():
+        if op not in ('equal','replace') or i!=k or j!=l:return None
+    if len(set(left))!=len(left) or len(set(right))!=len(right):return None
+    if any(x!=y and (x in right or y in left) for x,y in zip(left,right)):return None
+    buckets={}
+    for x,y in zip(a,b):
+        key=(y['page'],y['region_id'] if mode=='individual' else 0)
+        aa,bb=buckets.setdefault(key,([],[]));aa.append(x);bb.append(y)
+    parts=[]
+    for (page,region),(aa,bb) in sorted(buckets.items()):
+        old=' '.join(w['word'] for w in bb);new=' '.join(w['word'] for w in aa)
+        status=compare_values(field,rule,new,old)['status']
+        if status=='match':continue
+        if status!='different' or not any(x['word']==y['word'] for x,y in zip(aa,bb)):return None
+        parts.append(dict(page=page,region=region,reference=aa,examined=bb,old=old,new=new))
+    return parts or None

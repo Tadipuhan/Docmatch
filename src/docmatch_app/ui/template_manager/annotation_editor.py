@@ -78,8 +78,8 @@ class AnnotationEditor(QDialog):
         form.addRow('Jarak dari value',self.gap);form.addRow('Lebar textbox',self.width);form.addRow('',self.autoheight);form.addRow('Tinggi minimum',self.height);form.addRow('Font isi',self.font);form.addRow('Garis',self.leader);form.addRow('',self.priority)
         self.annotation_mode=QComboBox()
         for title,key in [('Single','single'),('Grouped (per halaman)','grouped'),('Individual (per region)','individual')]:self.annotation_mode.addItem(title,key)
-        form.addRow('Mode anotasi uji',self.annotation_mode)
-        self.annotation_mode.currentIndexChanged.connect(self.mark_stale)
+        form.addRow('Mode anotasi produksi / uji',self.annotation_mode)
+        self.annotation_mode.currentIndexChanged.connect(self.changed)
         self.simulation=QComboBox()
         for title,key in [('Layout biasa','normal'),('Kesalahan sebagian','partial'),('Kesalahan seluruh value','full'),('Value hilang (hipotetis)','missing'),('Value berlebih','extra'),('Value sesuai','matched'),('Koreksi custom','custom')]:self.simulation.addItem(title,key)
         form.addRow('Mode simulasi',self.simulation)
@@ -94,7 +94,7 @@ class AnnotationEditor(QDialog):
         for w in (self.autoheight,self.priority):w.toggled.connect(self.changed)
         self.select_field(self.field.currentText());self.update_nav()
     def values(self):
-        return validate_settings(dict(side=self.side.currentData(),gap=self.gap.value(),width=self.width.value(),height=0.0 if self.autoheight.isChecked() else self.height.value(),font_size=self.font.value(),leader=self.leader.currentData(),priority=self.priority.isChecked()))
+        return validate_settings(dict(side=self.side.currentData(),gap=self.gap.value(),width=self.width.value(),height=0.0 if self.autoheight.isChecked() else self.height.value(),font_size=self.font.value(),leader=self.leader.currentData(),priority=self.priority.isChecked(),annotation_mode=self.annotation_mode.currentData()))
     def changed(self,*_):
         if self.loading:return
         self.height.setEnabled(not self.autoheight.isChecked());cfg=self.values();old=self.layouts.get(self.field_name,{});
@@ -110,7 +110,7 @@ class AnnotationEditor(QDialog):
         if not field:return
         if self.field_name is not None and self.field_name!=field:self.note.clear()
         self.field_name=field;cfg=self.layouts.get(field,default_settings(field));self.loading=True
-        self.side.setCurrentIndex(self.side.findData(cfg['side']));self.leader.setCurrentIndex(self.leader.findData(cfg['leader']));self.gap.setValue(cfg['gap']);self.width.setValue(cfg['width']);self.height.setValue(cfg['height'] or 60);self.autoheight.setChecked(not cfg['height']);self.height.setEnabled(bool(cfg['height']));self.font.setValue(cfg['font_size']);self.priority.setChecked(cfg['priority']);self.loading=False;self.mark_stale()
+        self.side.setCurrentIndex(self.side.findData(cfg['side']));self.leader.setCurrentIndex(self.leader.findData(cfg['leader']));self.gap.setValue(cfg['gap']);self.width.setValue(cfg['width']);self.height.setValue(cfg['height'] or 60);self.autoheight.setChecked(not cfg['height']);self.height.setEnabled(bool(cfg['height']));self.font.setValue(cfg['font_size']);self.priority.setChecked(cfg['priority']);self.annotation_mode.setCurrentIndex(self.annotation_mode.findData(cfg.get('annotation_mode','single')));self.loading=False;self.mark_stale()
     def reset_position(self):
         if self.annotation_mode.currentData()!='single':
             if not self.selected_position or not self.selected_position[1]:
