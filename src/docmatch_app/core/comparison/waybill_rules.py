@@ -701,7 +701,7 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
         'field_map': dict(ref_mapping),
     }
     if template_override:
-        REFERENCE_EXTRACTION_DIAGNOSTICS.update(template_override=template_override['id'],override_fields=sorted(override_names))
+        REFERENCE_EXTRACTION_DIAGNOSTICS.update(template_override=template_override['id'],override_fields=sorted(override_names), template_extraction={name: {'status': rec['extraction_status'], 'valid': rec['valid'], 'reason': rec['reason'], 'validation': rec['extraction_validation']} for name, rec in overrides.items()})
     if reference_flexible:
         REFERENCE_EXTRACTION_DIAGNOSTICS['fields'] = {
             f: {'valid': bool(v.get('valid')), 'text': v.get('text',''),

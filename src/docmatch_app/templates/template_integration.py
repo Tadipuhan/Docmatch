@@ -67,17 +67,18 @@ def override_records(template, profile, pdf, selected):
     digest=template.get('_runtime_pdf_sha256',template['validation']['sample_sha256'])
     if is_custom(profile) and (not selected or not set(selected)<={f['name'] for f in template['fields']}):
         raise ValueError('Seluruh parameter custom harus dipetakan dalam template.')
-    records={};cache={}
+    from docmatch_app.core.extraction.extraction_cache import ExtractionCache
+    records={};cache=ExtractionCache()
     with fitz.open(pdf) as doc:
         validate_pdf(doc)
         for f in template['fields']:
             name=f['name']
             if name not in selected:continue
-            result=test_field(doc,profile,f['regions'],cache)
+            result=test_field(doc,profile,f['regions'],cache,regional_ocr=True,parameter=name)
             required=template.get('comparison_rules',{}).get(name,default_rule(name))['required']
-            valid=bool(f['regions']) and bool(result['words']) and all(r['status']=='read' for r in result['regions'])
+            valid=bool(f['regions']) and bool(result['words']) and result['read'] and result['validation']['status']=='candidate'
             # An empty value has no physical anchor; never claim it is a match.
-            records[name]=dict(text=result['text'],words=result['words'],valid=valid,source='Compatible layout region' if digest not in sample_hashes(template['validation']) else 'Validated template region',reason='' if valid else ('Value wajib tidak terbaca' if required else 'Value opsional perlu tinjauan'))
+            records[name]=dict(text=result['text'],words=result['words'] if valid else [],valid=valid,extraction_status=result['aggregate_status'],extraction_validation=result['validation'],instances=result['instances'],source='Compatible layout region' if digest not in sample_hashes(template['validation']) else 'Validated template region',reason='' if valid else ('Value wajib perlu tinjauan ekstraksi' if required else 'Value opsional perlu tinjauan'))
             for region in f['regions']:
                 if region[0]>=len(doc):raise ValueError('Halaman region tidak tersedia: '+name)
                 p=doc[region[0]];r=page_rect(region,p.rect.width,p.rect.height)

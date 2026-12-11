@@ -1402,7 +1402,7 @@ class Window(QMainWindow):
         layout=QVBoxLayout(dlg)
         info=QLabel('Layout kompatibel, bukan status lulus validasi PDF baru. Cocokkan value di bawah dengan PDF asli sebelum melanjutkan.');info.setWordWrap(True);layout.addWidget(info)
         split=QSplitter(Qt.Orientation.Horizontal);layout.addWidget(split,1)
-        values=QPlainTextEdit();values.setReadOnly(True);values.setPlainText('\n\n'.join(name+'\n'+r['text'] for name,r in records.items()));split.addWidget(values)
+        values=QPlainTextEdit();values.setReadOnly(True);values.setPlainText('\n\n'.join(name+' — '+('Terbaca' if r['valid'] else 'PERLU TINJAUAN: '+r['reason'])+'\n'+r['text'] for name,r in records.items()));split.addWidget(values)
         scroll=QScrollArea();image=QLabel();scroll.setWidget(image);split.addWidget(scroll)
         with fitz.open(pdf) as doc:
             page=doc[0];pix=page.get_pixmap(matrix=fitz.Matrix(1.25,1.25),alpha=False);pm=QPixmap();pm.loadFromData(pix.tobytes('png'),'PNG');image.setPixmap(pm);image.resize(pm.size())
