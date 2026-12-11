@@ -601,7 +601,7 @@ def _gsl_changed_hits(a,b,kind):
     return ha,hb
 
 @_perf_measure("comparison.waybill_rules.compare_waybills")
-def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_anl',reference_profile='same', reference_records=None, matched_locations=None, template_override=None):
+def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_anl',reference_profile='same', reference_records=None, matched_locations=None, template_override=None, region_selection=None):
     """Compare PDF B fields against independently extracted PDF A.
 
     reference_profile='auto' detects A from the document (safe failure on
@@ -612,6 +612,10 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
     custom=is_custom(profile)
     cells=_profile_cells(profile)
     selected=set(selected) if selected is not None else ({f['name'] for f in template_override['fields']} if custom and template_override else set(cells))
+    from docmatch_app.core.comparison.region_selection import normalize_selection, restrict_records
+    if region_selection is not None and template_override is None:
+        raise ValueError('Pilihan region memerlukan template aktif.')
+    selected, partial_regions = normalize_selection(template_override, selected, region_selection)
     if custom:
         if not template_override or not selected or not selected<={f['name'] for f in template_override['fields']} or not selected<=set(cells):
             raise ValueError('Shipping line custom wajib memakai template tervalidasi yang mencakup seluruh parameter terpilih.')
@@ -769,6 +773,14 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
         if name in override_names:
             from docmatch_app.templates.comparison_settings import compare_production_records, default_rule
             rule=template_override.get('comparison_rules',{}).get(name,default_rule(name))
+            full_exam_record = exam_record
+            if name in partial_regions:
+                restricted = restrict_records(ref_record, exam_record, partial_regions[name]) if rule['mode']=='text' else None
+                if restricted is None:
+                    REFERENCE_NEEDS_REVIEW.append(name)
+                    REFERENCE_EXTRACTION_DIAGNOSTICS.setdefault('region_selection_review', {})[name] = 'Pemetaan region tidak aman; tidak dianotasi.'
+                    continue
+                ref_record, exam_record = restricted
             outcome=compare_production_records(name,rule,ref_record,exam_record)
             REFERENCE_EXTRACTION_DIAGNOSTICS.setdefault('template_comparison',{})[name]={
                 'rule': dict(rule), 'outcome': outcome,
@@ -792,7 +804,7 @@ def compare_waybills(reference_pdf,examined_pdf,selected=None,profile='waybill_a
                         differences.append(WaybillDifference('Perubahan',None,None,part['new'],part['old'],
                             'Template region: '+name+'; Perubahan',False,name))
                         ha,hb=_gsl_changed_hits(part['reference'],part['examined'],'Perubahan')
-                        position_key, position_anchor = production_position(name, exam_record, mode, part['page'], part['region'])
+                        position_key, position_anchor = production_position(name, full_exam_record, mode, part['page'], part['region'])
                         for hit in hb:
                             hit['template_position_key'] = position_key
                             hit['template_position_anchor'] = position_anchor

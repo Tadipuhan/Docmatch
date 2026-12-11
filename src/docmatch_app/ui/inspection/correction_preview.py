@@ -630,14 +630,17 @@ class CorrectionPreview(QWidget):
             return
         self._inline_pending = False
         try:
-            from docmatch_app.annotations.render_snapshot import capture, json_geometry
+            from docmatch_app.annotations.render_snapshot import capture, json_geometry, fingerprint
             snapshot = capture(self.host)
+            self._process_snapshot_key = fingerprint(snapshot)
             self.groups = snapshot['groups']
             source_filename = Path(str(self.host.exam_view.pdf.name))
             if not source_filename.is_file():
                 raise ValueError('File PDF diperiksa tidak ditemukan di penyimpanan.')
             from docmatch_app.templates.template_integration import ensure_active_pdf
-            source_digest = ensure_active_pdf(getattr(self.host,'_active_template',None),source_filename)
+            from docmatch_app.templates.template_validation import file_hash
+            source_digest = ensure_active_pdf(getattr(self.host,'_active_template',None),source_filename) or file_hash(source_filename)
+            self._process_source_digest = source_digest
             target = self.host.work / f'review_inline_{generation}.pdf'
             manifest = self.host.work / f'review_inline_{generation}.json'
             manifest.write_text(json.dumps({
@@ -678,6 +681,15 @@ class CorrectionPreview(QWidget):
         try:
             from docmatch_app.templates.template_integration import ensure_active_pdf
             ensure_active_pdf(getattr(self.host,'_active_template',None),self.host.exam_path if getattr(self.host,'_active_template',None) else None)
+            from docmatch_app.annotations.render_snapshot import capture, fingerprint
+            from docmatch_app.templates.template_validation import file_hash
+            if file_hash(self.host.exam_view.pdf.name) != self._process_source_digest:
+                raise ValueError('PDF sumber berubah; bandingkan kembali.')
+            if fingerprint(capture(self.host)) != self._process_snapshot_key:
+                produced.unlink(missing_ok=True)
+                layout_file.unlink(missing_ok=True)
+                self._inline_pending = True
+                return
             # PDF geometry is computed in a process, so the editor overlay
             # follows the actual red box at the current zoom.
             self._inline_layout = json.loads(layout_file.read_text(encoding='utf-8'))
@@ -781,10 +793,11 @@ class CorrectionPreview(QWidget):
             self.pdf = None
         try:
             if self.host.waybill_mode:
+                from docmatch_app.annotations.render_snapshot import capture
+                snapshot = capture(self.host)
                 self.host.export_waybill_notes_pdf(
-                    self._file, include_unchecked=False, allow_empty=True)
-                self.groups = self.host.grouped_correction_notes(
-                    include_unchecked=False)
+                    self._file, include_unchecked=False, allow_empty=True, snapshot=snapshot)
+                self.groups = snapshot['groups']
             else:
                 source = viewer.pdf
                 with fitz.open() as output:

@@ -25,3 +25,32 @@ def json_geometry(value):
     if isinstance(value, (list,tuple)):
         return [json_geometry(v) for v in value]
     return value
+
+
+def fingerprint(snapshot):
+    """Canonical render-state identity, independent of dict insertion order."""
+    import hashlib
+    import json
+    def normalize(value):
+        if isinstance(value, dict):
+            return {str(k): normalize(v) for k, v in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [normalize(v) for v in value]
+        return value
+    payload = json.dumps(normalize(json_geometry(snapshot)), sort_keys=True,
+                         ensure_ascii=False, allow_nan=False)
+    return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
+
+def protect_destination(target, *sources):
+    """Reject overwriting either source, including symlink/hardlink aliases."""
+    from pathlib import Path
+    import os
+    target = Path(target)
+    for source in sources:
+        if not source:
+            continue
+        source = Path(source)
+        if target.resolve() == source.resolve() or (
+                target.exists() and source.exists() and os.path.samefile(target, source)):
+            raise ValueError('Tujuan ekspor tidak boleh menimpa dokumen sumber.')

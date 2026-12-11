@@ -1438,6 +1438,18 @@ class Window(QMainWindow):
                 if custom or self.template_override_check.isChecked():
                     proceed,template=self._choose_validated_template(exampdf)
                     if not proceed:return
+                region_selection=None
+                if template is not None:
+                    from docmatch_app.ui.inspection.region_selection_widget import choose_regions
+                    from docmatch_app.core.comparison.region_selection import normalize_selection
+                    key=(template['id'], repr(template['fields']))
+                    previous=getattr(self,'_region_selection_cache',None)
+                    region_selection=choose_regions(self,template,self.waybill_fields,previous[1] if previous and previous[0]==key else None)
+                    if region_selection is None:return
+                    active,_=normalize_selection(template,self.waybill_fields,region_selection)
+                    if not active:
+                        QMessageBox.warning(self,'Parameter kosong','Pilih minimal satu parameter atau region.');return
+                    self._region_selection_cache=(key,region_selection)
                 matched=[]
                 from docmatch_app.ui.inspection.background_comparison import compare_in_background, ComparisonCancelled
                 try:
@@ -1447,7 +1459,7 @@ class Window(QMainWindow):
                         dict(profile=self.rule_mode.currentData(),
                              reference_profile=self.reference_profile_combo.currentData(),
                              reference_records=(self._pl_si_records if self.reference_mode=='pl_si' else None),
-                             template_override=template))
+                             template_override=template, region_selection=region_selection))
                 except ComparisonCancelled:
                     self.reset_comparison()
                     self.status.setText('Pemeriksaan dibatalkan.')
@@ -2792,21 +2804,22 @@ class Window(QMainWindow):
         """
         if not self.exam_view.pdf:
             raise ValueError('PDF dokumen diperiksa belum tersedia.')
-        from docmatch_app.annotations.render_snapshot import capture
+        from docmatch_app.annotations.render_snapshot import capture, protect_destination
+        protect_destination(target, self.exam_path, self.ref_path, getattr(self, 'si_path', None), getattr(self, 'pl_path', None), getattr(self, 'si_xls_path', None))
         snapshot = capture(self, include_unchecked=include_unchecked)
-        if not allow_empty and not any(snapshot[k] for k in ('groups','match_checks','manual_checks')):
+        if not allow_empty and not any(snapshot[k] for k in ('groups','match_checks','manual_checks','manual_ops')):
             raise ValueError('Temuan terpilih belum memiliki posisi pada PDF.')
         write_inline_corrections(self.exam_view.pdf, target=target, **snapshot)
 
-    def export_waybill_notes_pdf(self, target, *, include_unchecked=False, allow_empty=False):
+    def export_waybill_notes_pdf(self, target, *, include_unchecked=False, allow_empty=False, snapshot=None):
         """Numbered highlights without connector lines; original margin note editors."""
         if not self.exam_view.pdf:
             raise ValueError('PDF dokumen diperiksa belum tersedia.')
-        from docmatch_app.annotations.matched_values import all_match_checks_for_export
-        matching_checks = all_match_checks_for_export(self)
-        if not allow_empty and not matching_checks and not any(d.apply for d in self.diffs):
-            raise ValueError('Belum ada temuan yang dipilih.')
-        notes = self.grouped_correction_notes(include_unchecked=False)
+        from docmatch_app.annotations.render_snapshot import capture, protect_destination
+        protect_destination(target, self.exam_path, self.ref_path, getattr(self, 'si_path', None), getattr(self, 'pl_path', None), getattr(self, 'si_xls_path', None))
+        snapshot = capture(self, include_unchecked=include_unchecked) if snapshot is None else snapshot
+        matching_checks = snapshot['match_checks'] + snapshot['manual_checks']
+        notes = snapshot['groups']
         if not allow_empty and not matching_checks and not notes:
             raise ValueError('Temuan terpilih tidak memiliki posisi stabilo pada PDF diperiksa.')
         source = self.exam_view.pdf
@@ -2833,7 +2846,7 @@ class Window(QMainWindow):
                         if outline is not None:
                             page.draw_rect(outline, color=(0.77, 0.05, 0.14), width=1.8)
                 else:
-                    for mark in (m for m in self.exam_marks
+                    for mark in (m for m in snapshot['marks']
                                  if m['page'] == pno and m.get('id') in
                                  {num for item in page_notes for num in item['numbers']}):
                         rect = fitz.Rect(mark['rect'])
@@ -2850,7 +2863,7 @@ class Window(QMainWindow):
                 if self.waybill_mode and self.rule_mode.currentData() == 'waybill_meratus':
                     from docmatch_app.annotations.selective_strikes import strike_rects
                     for item in page_notes:
-                        scoped = [m for m in self.exam_marks if m['page']==pno and m.get('id') in item['numbers']]
+                        scoped = [m for m in snapshot['marks'] if m['page']==pno and m.get('id') in item['numbers']]
                         for r in strike_rects(original, item.get('strike_pairs', []), scoped, meratus=True):
                             y = r.y0 + r.height * .54
                             page.draw_line((r.x0,y),(r.x1,y),color=(.77,.05,.14),width=.85,overlay=True)
@@ -2865,7 +2878,7 @@ class Window(QMainWindow):
                 # and all highlighted regions before placing any numbered badge.
                 # This avoids a marker for Quantity covering Cargo or a Seal.
                 text_boxes = [fitz.Rect(w[:4]) for w in original.get_text('words')]
-                protected = [fitz.Rect(m['rect']) for m in self.exam_marks
+                protected = [fitz.Rect(m['rect']) for m in snapshot['marks']
                              if m['page'] == pno and m.get('id') in
                              {number for item in page_notes for number in item['numbers']}]
                 protected += [fitz.Rect(item['outline']) for item in page_notes
@@ -3107,6 +3120,8 @@ class Window(QMainWindow):
             target = Path(name)
             target = target.with_suffix('.zip' if is_zip else '.pdf')
             try:
+                from docmatch_app.annotations.render_snapshot import protect_destination
+                protect_destination(target, self.exam_path, self.ref_path, getattr(self, 'si_path', None), getattr(self, 'pl_path', None), getattr(self, 'si_xls_path', None))
                 with tempfile.TemporaryDirectory(prefix='docmatch_export_') as td:
                     produced=[]; failures=[]
                     for key in selected:
