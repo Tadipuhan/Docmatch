@@ -2783,22 +2783,11 @@ class Window(QMainWindow):
         """
         if not self.exam_view.pdf:
             raise ValueError('PDF dokumen diperiksa belum tersedia.')
-        from docmatch_app.annotations.matched_values import all_match_checks_for_export
-        matching_checks = all_match_checks_for_export(self)
-        if not allow_empty and not matching_checks and not any(d.apply for d in self.diffs):
-            raise ValueError('Belum ada temuan yang dipilih.')
-        groups = self.grouped_correction_notes(include_unchecked=False)
-        if not allow_empty and not matching_checks and not groups:
+        from docmatch_app.annotations.render_snapshot import capture
+        snapshot = capture(self, include_unchecked=include_unchecked)
+        if not allow_empty and not any(snapshot[k] for k in ('groups','match_checks','manual_checks')):
             raise ValueError('Temuan terpilih belum memiliki posisi pada PDF.')
-        for group in groups:
-            group['manual_note'] = (group.get('key') in self.note_overrides or
-                                    any(n in self.note_overrides for n in group['numbers']))
-        write_inline_corrections(self.exam_view.pdf, groups, self.exam_marks, target,
-                                 manual_ops=self.inline_manual_ops,
-                                 manual_layouts=self.inline_manual_layouts, match_checks=[c for c in matching_checks if c.get('kind')=='Sama'],
-                                 manual_checks=[c for c in matching_checks if c.get('kind')!='Sama'],
-                                 annotation_settings=self.active_annotation_settings(),
-                                 protected_regions=getattr(self,'_template_protected',{}))
+        write_inline_corrections(self.exam_view.pdf, target=target, **snapshot)
 
     def export_waybill_notes_pdf(self, target, *, include_unchecked=False, allow_empty=False):
         """Numbered highlights without connector lines; original margin note editors."""

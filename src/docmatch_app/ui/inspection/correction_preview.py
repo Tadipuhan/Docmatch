@@ -630,46 +630,20 @@ class CorrectionPreview(QWidget):
             return
         self._inline_pending = False
         try:
-            self.groups = self.host.grouped_correction_notes(
-                include_unchecked=False)
+            from docmatch_app.annotations.render_snapshot import capture, json_geometry
+            snapshot = capture(self.host)
+            self.groups = snapshot['groups']
             source_filename = Path(str(self.host.exam_view.pdf.name))
             if not source_filename.is_file():
                 raise ValueError('File PDF diperiksa tidak ditemukan di penyimpanan.')
             from docmatch_app.templates.template_integration import ensure_active_pdf
-            source_digest=ensure_active_pdf(getattr(self.host,'_active_template',None),source_filename)
-            # Serialize only PDF-independent primitives, not live fitz objects.
-            groups = []
-            for entry in self.groups:
-                clone = {k: entry[k] for k in
-                         ('page', 'field', 'numbers', 'text', 'key', 'leader_style') if k in entry}
-                clone['strike_pairs'] = entry.get('strike_pairs', [])
-                if entry.get('profile'):
-                    clone['profile'] = entry['profile']
-                for attr in ('anchor', 'outline'):
-                    if entry.get(attr) is not None:
-                        clone[attr] = list(fitz.Rect(entry[attr]))
-                if entry.get('profile') == 'waybill_anl':
-                    clone['rectangles'] = [list(fitz.Rect(r)) for r in entry.get('rectangles', [])]
-                clone['manual_note'] = bool(
-                    entry.get('key') in self.host.note_overrides or
-                    any(n in self.host.note_overrides for n in entry.get('numbers', ())))
-                groups.append(clone)
-            marks = [{'page': m['page'], 'id': m.get('id'),
-                      'kind': m.get('kind', ''),
-                      'rect': list(fitz.Rect(m['rect']))}
-                     for m in self.host.exam_marks]
+            source_digest = ensure_active_pdf(getattr(self.host,'_active_template',None),source_filename)
             target = self.host.work / f'review_inline_{generation}.pdf'
             manifest = self.host.work / f'review_inline_{generation}.json'
-            from docmatch_app.annotations.matched_values import export_match_marks
             manifest.write_text(json.dumps({
                 'source': str(source_filename), 'target': str(target),
                 'layout_target': str(target) + '.layout.json',
-                'groups': groups, 'marks': marks, 'match_checks': export_match_marks(self.host),
-                'manual_checks': getattr(self.host,'manual_match_checks',[]),
-                'manual_ops': getattr(self.host,'inline_manual_ops',[]),
-                'manual_layouts': getattr(self.host,'inline_manual_layouts',{}),
-                'annotation_settings': self.host.active_annotation_settings() if hasattr(self.host,'active_annotation_settings') else None,
-                'protected_regions': getattr(self.host,'_template_protected',{}), 'source_sha256':source_digest}, ensure_ascii=False),
+                **json_geometry(snapshot), 'source_sha256': source_digest}, ensure_ascii=False),
                 encoding='utf-8')
             process = QProcess(self)
             process.setProcessChannelMode(QProcess.ProcessChannelMode.SeparateChannels)

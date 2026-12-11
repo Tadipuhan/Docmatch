@@ -36,7 +36,7 @@ def validate_sample(path, template, expected, output):
         raise ValueError('Value acuan uji tidak valid.')
     if not draft['fields']:raise ValueError('Template tidak memiliki parameter.')
     path=Path(path);output=Path(output)
-    if path.resolve()==output.resolve():raise ValueError('PDF sumber tidak boleh ditimpa.')
+    if path.resolve()==output.resolve() or (output.exists() and path.samefile(output)):raise ValueError('PDF sumber tidak boleh ditimpa.')
     source_hash=file_hash(path)
     rows=[];issues=[];groups=[];cache={};settings=draft.get('annotation_layouts',{})
     def issue(level,code,field,message,page=None):issues.append(dict(level=level,code=code,field=field,message=message,page=page))
@@ -124,7 +124,16 @@ def validate_sample(path, template, expected, output):
 
 
 def passed_record(report,template,acknowledged=False,*,reuse_pdf=None):
-    if not report['ready'] or report['fingerprint']!=fingerprint(template) or (report['warnings'] and not acknowledged):raise ValueError('Validasi belum lulus atau peringatan belum ditinjau.')
+    fields={f['name'] for f in template['fields']}
+    rows=report.get('rows',[])
+    if (not report.get('ready') or report.get('template_id')!=template['id']
+            or report.get('fingerprint')!=fingerprint(template)
+            or report.get('errors')!=0 or report.get('reviews')!=0
+            or not report.get('preview') or len(rows)!=len(fields)
+            or {r.get('field') for r in rows}!=fields
+            or any(r.get('status') not in ('pass','optional_empty') or not isinstance(r.get('expected'),str) for r in rows)
+            or (report['warnings'] and not acknowledged)):
+        raise ValueError('Validasi belum lulus atau peringatan belum ditinjau.')
     record=dict(fingerprint=report['fingerprint'],sample_sha256=report['sample_sha256'],warnings=report['warnings'])
     if reuse_pdf is not None:
         if file_hash(reuse_pdf)!=record['sample_sha256']:raise ValueError('PDF bukan sampel yang lulus validasi.')

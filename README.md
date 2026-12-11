@@ -1,3 +1,18 @@
+# v1.8.37.6.8.8 — Regression Testing & Template Validation
+Baseline: v1.8.37.6.8.7.
+Single-sample evidence now checks template ID, fingerprint, complete rows, expected strings, zero errors/reviews and preview. Hardlink alias output is rejected before rendering.
+Targeted regression: 110 passed, 4 skipped, 641 deselected, 5.39 s.
+Run run_release_validation.bat and run_full_regression.bat on Windows.
+Production multi-region selection and independent positioning remain unintegrated; no stable release certification. No new dependencies. Reports are local session evidence, not cryptographic attestations.
+
+---
+# v1.8.37.6.8.7 — Preview & Export Synchronization
+
+Shared render snapshot for inline preview worker and inline PDF export.
+Preserves complete group geometry, selected findings, manual notes, normalized match checks, manual layouts and protected regions. No new dependencies.
+QA: 47 passed, 701 deselected, 2.69 s (targeted). Synthetic worker/direct raster parity and source byte preservation.
+Limitations: production grouping remains per page/field; template instance offsets and per-region selection are not integrated. OFF remains existing writer. Full regression and Windows GUI not run. Six inherited technical debt items remain; source-contract tests outside targeted suite not revalidated. Snapshot captured separately at each render/export; not a frozen preview export.
+
 # v1.8.37.6.8.6 — Parent–Child Inspection Panel (partial integration)
 Stage 1 Waybill: stable hierarchical display labels for existing findings, parent expansion retained on repopulation, navigation to first mark and read-only location children for multiple examined marks. Existing parent/finding checkboxes and integer export IDs remain unchanged. Location children are not independent correction selections; draft multi-annotation instances and offsets are not yet connected to production findings. Preview/export synchronization remains pending. Targeted regression: 46 passed, 701 deselected, 2.55 s before final navigation guard adjustment. Windows GUI and full regression not run. Six inherited technical debt items remain.
 
@@ -159,3 +174,14 @@ Unchanged inline preview pages reuse cached vector PDF and layout metadata. Chan
 
 ## v1.8.37.6.5.1 — Comparison Engine Profiling
 Opt-in aggregate timing for comparison, extraction, profile detection, normalization, mapping and worker execution. Run run_performance.bat; reports in performance_reports. Timings are inclusive and may overlap. No comparison rules changed. Focused tests: 4 passed; Windows QA pending.
+
+Full regression final: 568 passed, 9 failed, 178 skipped, 121.87 s. Failures:
+- tests.test_export_match_checks_183631::test_both_styles_follow_switch_and_verified_fields
+- tests.test_inline_editable_reference_183610::test_on_editor_reuses_off_override_and_preserves_all_characters
+- tests.test_manual_inline_drag_183612::test_gui_wiring_and_persistent_mode_source
+- tests.test_meratus_dense_183649::test_meratus_bl_dense_cards
+- tests.test_meratus_reference_detection::test_letter_that_mentions_meratus_is_still_a_flexible_reference
+- tests.test_one_inline_183618::test_one_shipper_prefers_upper_reference_space
+- tests.test_ordered_right_lane_183613::test_correction_lane_is_strictly_top_to_bottom_independent_of_input_order
+- tests.test_ordered_right_lane_183613::test_agent_is_not_cargo_but_is_retained_separately
+- tests.test_precise_strike_183636::test_worker_serializes_comparison_pairs
