@@ -54,7 +54,7 @@ def empty_catalog():
 
 
 def validate_catalog(data):
-    if not isinstance(data,dict) or not {'schema_version','drafts'}<=set(data)<= {'schema_version','drafts','history'} or type(data['schema_version']) is not int or data['schema_version']!=SCHEMA_VERSION:
+    if not isinstance(data,dict) or not {'schema_version','drafts'}<=set(data)<= {'schema_version','drafts','history','active_templates'} or type(data['schema_version']) is not int or data['schema_version']!=SCHEMA_VERSION:
         raise ValueError('Format atau versi katalog tidak didukung.')
     drafts=data['drafts']
     if not isinstance(drafts,list) or len(drafts)>500: raise ValueError('Daftar draft tidak valid.')
@@ -99,6 +99,8 @@ def validate_catalog(data):
     if 'history' in data:
         from docmatch_app.templates.template_lifecycle import validate_history
         validate_history(data['history'])
+    from docmatch_app.templates.template_activation import validate_active
+    validate_active(data)
     return data
 
 

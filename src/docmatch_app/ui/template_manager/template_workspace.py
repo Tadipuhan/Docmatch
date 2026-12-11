@@ -102,7 +102,7 @@ class MetadataDialog(QDialog):
 
 class TemplateWorkspace(QDialog):
     def __init__(self,parent=None,path=None):
-        super().__init__(parent);self.setWindowTitle('DocMatch v1.8.38.0 — Template Manager (Offline)');self.resize(1100,740);self.setMinimumSize(780,520)
+        super().__init__(parent);self.setWindowTitle('DocMatch v1.8.38.1.1 — Template Manager (Offline)');self.resize(1100,740);self.setMinimumSize(780,520)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
         self.setStyleSheet(STYLE);self.path=Path(path) if path is not None else default_path();self.builtins=default_catalog();self.data=self.load_catalog_or_recover()
         self.current=None
@@ -128,6 +128,8 @@ class TemplateWorkspace(QDialog):
         self.add_template=QPushButton('Tambah Template');al.addWidget(self.add_template)
         self.duplicate=QPushButton('Duplikasi sebagai Draft');self.duplicate.setObjectName('primary');al.addWidget(self.duplicate)
         self.edit=QPushButton('Edit metadata');al.addWidget(self.edit);self.annotation=QPushButton('Annotation Layout Editor');al.addWidget(self.annotation);self.visual=QPushButton('Visual Field Editor');al.addWidget(self.visual);self.comparison=QPushButton('Comparison Rules Editor');al.addWidget(self.comparison);self.validation=QPushButton('Template Validation');al.addWidget(self.validation);self.multi_validation=QPushButton('Multi-Sample Validation');al.addWidget(self.multi_validation);self.remove=QPushButton('Hapus Draft');al.addWidget(self.remove)
+        self.publish=QPushButton('Publish & Aktifkan');al.addWidget(self.publish);self.publish.clicked.connect(lambda:self.change_activation(True))
+        self.deactivate=QPushButton('Nonaktifkan Template');al.addWidget(self.deactivate);self.deactivate.clicked.connect(lambda:self.change_activation(False))
         self.template_actions.setWidget(actions);ml.addWidget(self.template_actions);self.menu_toggle.toggled.connect(self.set_template_menu_expanded);self.set_template_menu_expanded(False);split.addWidget(middle)
         right,rl=pane('Detail Template');right.setMinimumWidth(320);split.addWidget(right);split.setSizes([220,270,570])
         self.title=label('Pilih template');self.title.setStyleSheet('font-size:17px;font-weight:700;background:white');rl.addWidget(self.title)
@@ -221,6 +223,10 @@ class TemplateWorkspace(QDialog):
         self.refresh_carrier_actions()
         item=self.variants.currentItem();key=item.data(Qt.ItemDataRole.UserRole) if item else None;self.current=next((t for t in self.all_templates() if t['id']==key),None);t=self.current
         self.add_template.setEnabled(self.carriers.currentItem() is not None);self.export_button.setEnabled(t is not None);self.refresh_history();self.validation.setEnabled(bool(t and not t['builtin']));self.multi_validation.setEnabled(bool(t and not t['builtin']));self.visual.setEnabled(bool(t and not t['builtin']));self.comparison.setEnabled(bool(t and not t['builtin']));self.annotation.setEnabled(bool(t and not t['builtin']));self.duplicate.setEnabled(t is not None);self.edit.setEnabled(bool(t and not t['builtin']));self.remove.setEnabled(bool(t and not t['builtin']));self.table.setRowCount(0);self.field_subset.setEnabled(bool(t and not t['builtin']))
+        from docmatch_app.templates.template_activation import is_active
+        active=is_active(self.data,t)
+        self.publish.setEnabled(bool(t and not t['builtin'] and t.get('validation') and not active))
+        self.deactivate.setEnabled(active)
         if not t:
             self.title.setText('Tidak ada template');self.state.clear();self.details.clear();self.notes.clear();return
         self.title.setText(t['name'])
@@ -229,7 +235,7 @@ class TemplateWorkspace(QDialog):
         elif proof:
             count=len(proof.get('samples',[None]));state=f'Draft · lulus {count} sampel · '+('reuse layout aktif' if proof.get('layout') else 'PDF tervalidasi saja')
         else:state='Draft · belum tervalidasi / tidak tersedia di Pemeriksaan'
-        self.state.setText(state)
+        self.state.setText(('AKTIF PRODUKSI · ' if active else '')+state)
         self.details.setText(f"Shipping line: {display_name(t)}\nJenis dokumen: {t['kind']}\nParameter katalog: {len(t['fields'])}\nAturan pembandingan draft: {len(t.get('comparison_rules',{}))}\nID: {t['id']}")
         self.notes.setText(t['notes'] or 'Belum ada catatan.')
         rows=[]
@@ -239,6 +245,17 @@ class TemplateWorkspace(QDialog):
         self.table.setRowCount(len(rows))
         for i,row in enumerate(rows):
             for j,value in enumerate(row):self.table.setItem(i,j,QTableWidgetItem(value))
+    def change_activation(self, enabled):
+        from docmatch_app.templates.template_activation import set_active
+        if not self.current or self.current['builtin']:return
+        action='Aktifkan' if enabled else 'Nonaktifkan'
+        message=('Template aktif sebelumnya untuk shipping line ini akan diganti. Pemeriksaan tetap memerlukan PDF kompatibel dan konfirmasi.' if enabled else 'Template tetap tersimpan dan dapat dipilih manual jika valid.')
+        if QMessageBox.question(self,action+' Template',message)!=QMessageBox.StandardButton.Yes:return
+        try:data=set_active(self.data,self.current['id'],enabled)
+        except ValueError as exc:QMessageBox.warning(self,'Aktivasi ditolak',str(exc));return
+        if self.commit(data,self.current['id'],'publish' if enabled else 'deactivate'):
+            self.status.setText(action+' template berhasil · katalog lokal')
+
     def select_template(self,key):
         t=next((d for d in self.all_templates() if d['id']==key),None)
         if t is not None:

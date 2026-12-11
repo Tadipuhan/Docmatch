@@ -12,7 +12,9 @@ from docmatch_app.carriers.custom.custom_shipping import is_custom
 
 def eligible_templates(profile, path=None):
     data=read_catalog(path or default_path())
-    return [copy.deepcopy(t) for t in data['drafts'] if t['profile']==profile and 'validation' in t]
+    from docmatch_app.templates.template_activation import is_active
+    choices=[t for t in data['drafts'] if t['profile']==profile and 'validation' in t]
+    return copy.deepcopy(sorted(choices,key=lambda t:not is_active(data,t)))
 
 
 def compatible_templates(profile, pdf, selected, path=None):
@@ -20,7 +22,8 @@ def compatible_templates(profile, pdf, selected, path=None):
     from docmatch_app.core.comparison.waybill_rules import profile_field_names
     allowed=set(profile_field_names(profile));selected=set(selected) if is_custom(profile) else set(selected)&allowed
     if is_custom(profile) and not selected<=allowed:return []
-    choices=eligible_templates(profile,path)
+    data=read_catalog(path or default_path())
+    choices=[copy.deepcopy(t) for t in data['drafts'] if t['profile']==profile and 'validation' in t]
     if not choices or not selected:return []
     digest=file_hash(pdf);result=[]
     for t in choices:
@@ -33,7 +36,9 @@ def compatible_templates(profile, pdf, selected, path=None):
         except (ValueError,OSError,RuntimeError):continue
         result.append(t)
     if file_hash(pdf)!=digest:raise ValueError('PDF berubah selama pemilihan template.')
-    return result
+    from docmatch_app.templates.template_activation import is_active
+    preferred=[t for t in result if is_active(data,t)]
+    return preferred or result
 
 
 def check_template(template, profile, pdf):

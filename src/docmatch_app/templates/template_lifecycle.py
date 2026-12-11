@@ -16,7 +16,7 @@ from docmatch_app.templates.template_catalog import (SCHEMA_VERSION, PROFILE_IDS
 
 MAX_BYTES = 32 * 1024 * 1024
 MAX_HISTORY = 1000
-ACTIONS = {'baseline','create','duplicate','import','edit','validate','delete','restore_revision','restore_backup'}
+ACTIONS = {'baseline','create','duplicate','import','edit','validate','delete','restore_revision','restore_backup','publish','deactivate'}
 FORMAT_VERSION = 1
 
 
@@ -81,7 +81,8 @@ def remove_custom_carrier(data, profile):
     result=copy.deepcopy(data)
     result['drafts']=[d for d in result['drafts'] if d['profile']!=profile]
     if len(result['drafts'])==len(data['drafts']):raise ValueError('Shipping Line custom tidak ditemukan.')
-    return validate_catalog(result)
+    from docmatch_app.templates.template_activation import prune_active
+    return validate_catalog(prune_active(result))
 
 
 def read_json(path):
@@ -166,6 +167,8 @@ def prepare_commit(old, new, action='edit'):
     from docmatch_app.templates.template_validation import fingerprint
     for d in result['drafts']:
         if d.get('validation') and d['validation']['fingerprint']!=fingerprint(d):d.pop('validation')
+    from docmatch_app.templates.template_activation import prune_active
+    prune_active(result)
     validate_catalog(result)
     history=_merge_history(old.get('history',[]),result.get('history',[]))
     before={d['id']:d for d in old['drafts']}; after={d['id']:d for d in result['drafts']}
@@ -178,6 +181,15 @@ def prepare_commit(old, new, action='edit'):
             history.append(_event(d,action))
     for key,d in before.items():
         if key not in after:history.append(_event(d,'delete' if action!='restore_backup' else action))
+    if action in ('publish','deactivate'):
+        previous=old.get('active_templates',{})
+        current=result.get('active_templates',{})
+        for profile in previous.keys() | current.keys():
+            if previous.get(profile)==current.get(profile):continue
+            if profile in previous and previous[profile]['id'] in before:
+                history.append(_event(before[previous[profile]['id']],'deactivate'))
+            if profile in current:
+                history.append(_event(after[current[profile]['id']],'publish'))
     if len(history)>MAX_HISTORY:
         raise ValueError('Riwayat mencapai batas 1000 entri. Buat backup lalu gunakan Arsipkan Riwayat.')
     result['history']=history
@@ -198,7 +210,8 @@ def restore_revision(data,event_id):
     if event is None:raise ValueError('Revisi tidak ditemukan.')
     draft=_clean(event['snapshot']); result=copy.deepcopy(data)
     result['drafts']=[d for d in result['drafts'] if d['id']!=draft['id']]+[draft]
-    return validate_catalog(result),draft['id']
+    from docmatch_app.templates.template_activation import prune_active
+    return validate_catalog(prune_active(result)),draft['id']
 
 
 def safety_backup(path,data,reason):
@@ -211,6 +224,7 @@ def restore_backup(path, old, backup_path):
     incoming=copy.deepcopy(read_backup(backup_path))
     # Entire draft set replaced; keep both histories and invalidate validation proofs.
     incoming['drafts']=[_clean(d) for d in incoming['drafts']]
+    incoming.pop('active_templates',None)
     result=prepare_commit(old,incoming,'restore_backup')
     if read_catalog(path)!=old:raise ValueError('Katalog berubah. Buka ulang Template Manager.')
     saved=safety_backup(path,old,'before-restore')
@@ -232,6 +246,7 @@ def recover_corrupt_catalog(path, backup_path):
     dest=Path(path);_distinct(backup_path,dest)
     incoming=copy.deepcopy(read_backup(backup_path))
     incoming['drafts']=[_clean(d) for d in incoming['drafts']]
+    incoming.pop('active_templates',None)
     # Backup itself already holds the historical revisions. Keep those as-is.
     validate_catalog(incoming)
     if not dest.is_file():raise ValueError('Katalog rusak tidak ditemukan.')
