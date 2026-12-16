@@ -27,14 +27,14 @@ Baseline: v1.8.38.0 Release Candidate. Local catalog gains optional active_templ
 4. Restart application; verify AKTIF PRODUKSI.
 5. Menu Pemeriksaan: select matching shipping line, input validated PDF B, check Gunakan Template Manager and compare. Confirm offered template.
 6. Deactivate, switch to another validated draft, edit active draft, verify status invalidation and revalidation requirement.
-7. Run run_release_validation.bat and run_full_regression.bat.
+7. Run scripts\qa\run_release_validation.bat and scripts\qa\run_full_regression.bat.
 
 QA: 114 passed, 4 skipped, 641 deselected in 6.12 s (Linux targeted pytest); 27 passed, 2 skipped in overlapping lifecycle subset. Full regression and Windows GUI not run. Previous baseline 9 failures remain unresolved. No changes to OCR or annotation engine. Next: v1.8.38.1.2 Production Hybrid Extraction Integration.
 
 ---
 # v1.8.38.0 — Stable Release candidate (HOLD)
 Baseline v1.8.37.6.8.8.1. Version metadata updated; production algorithms unchanged.
-New run_release_gate.bat checks full regression XML for minimum baseline count (757), errors and skips. This is a conservative evidence check, not certification of report provenance or test coverage.
+New scripts\qa\run_release_gate.bat checks full regression XML for minimum baseline count (757), errors and skips. This is a conservative evidence check, not certification of report provenance or test coverage.
 Inherited root full regression XML archived to avoid confusing it with a new Windows report.
 Targeted baseline: 112 passed, 4 skipped, 641 deselected, 6.01 s, before version metadata change.
 Inherited full regression: 568 passed, 9 failed, 178 skipped (v6.8.8).
@@ -47,7 +47,7 @@ Final full regression (Linux): 570 passed, 9 failed, 178 skipped, 757 total, 114
 Baseline: official v6.8.8 ZIP. Both legacy test files reported on Windows are absent from active tests in baseline and already archived. Overlay extraction can leave stale copies. No production annotation API restored or changed.
 New runner prints interpreter, checks imports, reports OCR readiness, forwards arguments and stops on known stale files. Explicit --quarantine-legacy moves only the two known filenames to timestamped archive/local_legacy_backup; use clean extraction for other stale files. Existing .bak files are untouched.
 QA dependencies pypdf and pdfplumber added to requirements-dev.txt, not production requirements. OCR coordinate test uses application runtime discovery and synthetic PDF raster instead of external font.
-Windows: extract into a new directory; retain existing working .venv in its original location if using overlay. For existing folder after overlay run run_regression_preflight.bat --quarantine-legacy, then run_release_validation.bat and run_full_regression.bat. If missing dependencies, use the interpreter printed by preflight to install requirements-dev.txt. No automatic install. OCR missing warns; skipped tests are not certification.
+Windows: extract into a new directory; retain existing working .venv in its original location if using overlay. For existing folder after overlay run scripts\qa\run_regression_preflight.bat --quarantine-legacy, then scripts\qa\run_release_validation.bat and scripts\qa\run_full_regression.bat. If missing dependencies, use the interpreter printed by preflight to install requirements-dev.txt. No automatic install. OCR missing warns; skipped tests are not certification.
 Local direct pytest: 112 passed, 4 skipped, 641 deselected, 4.83 s. Preflight correctly blocked local missing PySide6 and xlrd. Windows batch execution and full regression not performed. User Windows diagnostic baseline: 111 passed, 3 skipped, 641 deselected with two stale files excluded. Full production integration remains incomplete.
 
 ---
@@ -55,7 +55,7 @@ Local direct pytest: 112 passed, 4 skipped, 641 deselected, 4.83 s. Preflight co
 Baseline: v1.8.37.6.8.7.
 Single-sample evidence now checks template ID, fingerprint, complete rows, expected strings, zero errors/reviews and preview. Hardlink alias output is rejected before rendering.
 Targeted regression: 110 passed, 4 skipped, 641 deselected, 5.39 s.
-Run run_release_validation.bat and run_full_regression.bat on Windows.
+Run scripts\qa\run_release_validation.bat and scripts\qa\run_full_regression.bat on Windows.
 Production multi-region selection and independent positioning remain unintegrated; no stable release certification. No new dependencies. Reports are local session evidence, not cryptographic attestations.
 
 ---
@@ -170,15 +170,15 @@ Full discovery restored; 694 executed cases: 507 passed, 9 failed, 178 skipped. 
 
 ## v1.8.37.6.7 — Performance Benchmark & Regression Testing\n\nAdded two-fixture baseline benchmark, full-discovery QA runner, report consolidation and regression tests. No intended engine behavior changes. See docs/qa/REGRESSION_183767.md.\n\n# v1.8.37.6.6 — Final Performance & Stability (RC)
 
-Atomic comparison worker result publication; repeated ANL fixture benchmark and release validation checklist. Run `run_final_stability.bat --repeats 20` and `run_qa.bat`. Windows validation pending. See `docs/qa/FINAL_STABILITY_183766.md`.
+Atomic comparison worker result publication; repeated ANL fixture benchmark and release validation checklist. Run `scripts\qa\run_final_stability.bat --repeats 20` and `scripts\qa\run_qa.bat`. Windows validation pending. See `docs/qa/FINAL_STABILITY_183766.md`.
 
 # v1.8.37.6.5.6 — Comparison Engine Full Pack
 
-Bounded in-process normalization caches; reference field membership reuse; flexible PDF word-center reuse and inline-label regex reuse. Profiling retained. Focused tests: 44 passed, 12 skipped. Synthetic normalization microbenchmark only; Windows and end-to-end benchmark pending. Run `run_comparison_benchmark.bat` with the project Python environment active.
+Bounded in-process normalization caches; reference field membership reuse; flexible PDF word-center reuse and inline-label regex reuse. Profiling retained. Focused tests: 44 passed, 12 skipped. Synthetic normalization microbenchmark only; Windows and end-to-end benchmark pending. Run `scripts\qa\run_comparison_benchmark.bat` with the project Python environment active.
 
 # v1.8.37.6.4.17 — Performance Benchmarking
 
-Run `run_benchmark.bat --repeats 10` for synthetic engine timings and `run_qa.bat` for regression tests. Results are written to benchmark_results.json. Windows GUI, CPU and process RAM require separate measurement. Fixed list-anchor sorting in Meratus export; updated obsolete layout schema assertion to v5; included optimization tests in QA runner.
+Run `scripts\qa\run_benchmark.bat --repeats 10` for synthetic engine timings and `scripts\qa\run_qa.bat` for regression tests. Results are written to benchmark_results.json. Windows GUI, CPU and process RAM require separate measurement. Fixed list-anchor sorting in Meratus export; updated obsolete layout schema assertion to v5; included optimization tests in QA runner.
 
 # DocMatch v1.8.37.5.4
 **Project Structure Refactoring & Cleanup** — aplikasi desktop pemeriksaan dan koreksi dokumen, 100% offline saat digunakan.
@@ -192,8 +192,8 @@ Run `run_benchmark.bat --repeats 10` for synthetic engine timings and `run_qa.ba
    .venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
    Instalasi dependensi membutuhkan akses paket/wheel lokal atau internet. Penggunaan aplikasi tetap offline. Runtime Python 3.12 bawaan bukan environment aplikasi siap pakai.
-4. Jalankan `run_patcher.bat`. Untuk langsung membuka Pemeriksaan: `.venv\Scripts\python.exe docmatch.py --inspection`.
-5. Untuk QA: `.venv\Scripts\python.exe -m pip install -r requirements-dev.txt`, lalu `run_qa.bat`.
+4. Jalankan `scripts\qa\run_patcher.bat`. Untuk langsung membuka Pemeriksaan: `.venv\Scripts\python.exe docmatch.py --inspection`.
+5. Untuk QA: `.venv\Scripts\python.exe -m pip install -r requirements-dev.txt`, lalu `scripts\qa\run_qa.bat`.
 6. Untuk build portable: `build_portable.bat`. Build memerlukan Windows, Tesseract, PyInstaller dan dependensi. Jalankan `python scripts/maintenance/preflight.py --imports` dari environment yang sudah lengkap.
 
 ## Navigasi developer
@@ -226,7 +226,7 @@ In Correction Preview, enable Anotasi Langsung and select Hybrid or Curved. The 
 Unchanged inline preview pages reuse cached vector PDF and layout metadata. Changed pages are recomputed; final PDF assembly and GUI rasterization still run. Export is not cached.
 
 ## v1.8.37.6.5.1 — Comparison Engine Profiling
-Opt-in aggregate timing for comparison, extraction, profile detection, normalization, mapping and worker execution. Run run_performance.bat; reports in performance_reports. Timings are inclusive and may overlap. No comparison rules changed. Focused tests: 4 passed; Windows QA pending.
+Opt-in aggregate timing for comparison, extraction, profile detection, normalization, mapping and worker execution. Run scripts\qa\run_performance.bat; reports in performance_reports. Timings are inclusive and may overlap. No comparison rules changed. Focused tests: 4 passed; Windows QA pending.
 
 Full regression final: 568 passed, 9 failed, 178 skipped, 121.87 s. Failures:
 - tests.test_export_match_checks_183631::test_both_styles_follow_switch_and_verified_fields
@@ -238,3 +238,6 @@ Full regression final: 568 passed, 9 failed, 178 skipped, 121.87 s. Failures:
 - tests.test_ordered_right_lane_183613::test_correction_lane_is_strictly_top_to_bottom_independent_of_input_order
 - tests.test_ordered_right_lane_183613::test_agent_is_not_cargo_but_is_retained_separately
 - tests.test_precise_strike_183636::test_worker_serializes_comparison_pairs
+
+### v1.8.38.1.8 QA build
+Run scripts\qa\run_release_validation.bat, scripts\qa\run_full_regression.bat and scripts\qa\run_release_gate.bat. Windows UAT and Stage 2 synchronization remain pending.

@@ -968,7 +968,7 @@ class Window(QMainWindow):
 
     def reset_comparison(self):
         """Invalidate comparison artifacts whenever inputs or preset change."""
-        self._active_template=None;self._template_protected={};self._template_review_fields=set()
+        self._stage2_region_selection=None;self._active_template=None;self._template_protected={};self._template_review_fields=set()
         self.diffs=[];self.reference=[];self.examined=[];self.reference_raw=[]
         self.has_compared=False
         self.ref_marks=[];self.exam_marks=[];self.ref_match_marks=[];self.exam_match_marks=[];self.matched_fields=set();self.verified_matches=[];self.ref_pages={};self.exam_pages={}
@@ -1469,6 +1469,7 @@ class Window(QMainWindow):
                 if template:
                     from docmatch_app.templates.template_integration import protected_words
                     self._active_template=template
+                    self._stage2_region_selection=copy.deepcopy(region_selection)
                     self._template_review_fields=set(swb_rules.REFERENCE_NEEDS_REVIEW)
                     self._template_protected=protected_words(template,exampdf,self.waybill_fields)
                 if self.reference_mode=='pl_si' and not custom:
@@ -1648,10 +1649,11 @@ class Window(QMainWindow):
         for field in fields:
             differences = [d for d in baseline['diffs'] if getattr(d, 'field', None) == field]
             unreadable = (self.waybill_mode and self.rule_mode.currentData() == 'waybill_gsl' and field in getattr(swb_rules, 'GSL_SKIPPED_FIELDS', [])) or field in getattr(self,'_template_review_fields',set())
+            matched = next((m for m in self.verified_matches if m['field']==field), {})
             result[field] = {
                 'status': 'MISMATCH' if differences else ('PERLU_VERIFIKASI' if unreadable else 'MATCH'),
-                'reference_text': '\n'.join(d.reference_text for d in differences if d.reference_text),
-                'examined_text': '\n'.join(d.examined_text for d in differences if d.examined_text),
+                'reference_text': '\n'.join(d.reference_text for d in differences if d.reference_text) or matched.get('reference_text',''),
+                'examined_text': '\n'.join(d.examined_text for d in differences if d.examined_text) or matched.get('examined_text',''),
                 'difference_count': len(differences),
             }
         return result
@@ -1768,11 +1770,18 @@ class Window(QMainWindow):
             name for name, entry in self.hybrid_stage2_records.items()
             if entry.get('outcome') == 'override_stage1' and entry.get('status') in ('MATCH', 'MISMATCH', 'PERLU_VERIFIKASI')
         }
+        from docmatch_app.annotations.final_consistency import finding_key, selection_by_key
+        current_selection = selection_by_key(self.diffs)
+        old_diffs = list(self.diffs)
+        old_notes = dict(self.note_overrides)
+        field_selection = {name: any(d.apply for d in self.diffs if d.field == name) for name in removals}
         original = baseline['diffs']
         retained = [(i, copy.deepcopy(d)) for i,d in enumerate(original, 1)
                     if getattr(d, 'field', '') not in removals]
         idmap = {old_id: new_id for new_id,(old_id,_) in enumerate(retained,1)}
         self.diffs = [d for _,d in retained]
+        for d in self.diffs:
+            d.apply = current_selection.get(finding_key(d), d.apply)
         self.ref_marks = [{**copy.deepcopy(m), 'id': idmap[m['id']]}
                           for m in baseline['ref_marks'] if m['id'] in idmap]
         self.exam_marks = [{**copy.deepcopy(m), 'id': idmap[m['id']]}
@@ -1788,7 +1797,7 @@ class Window(QMainWindow):
             finding_kind = ('Perlu Verifikasi' if entry.get('status') == 'PERLU_VERIFIKASI' else 'Perubahan')
             self.diffs.append(WaybillDifference(finding_kind, None, None,
                 a.get('text_final',''), b.get('text_final',''),
-                f'Field Waybill: {name}; diverifikasi ulang Tahap 2', False, name))
+                f'Field Waybill: {name}; diverifikasi ulang Tahap 2', field_selection.get(name, False), name))
             for part, marks, pages, side in (
                 (a,self.ref_marks,self.ref_pages,'ref'),(b,self.exam_marks,self.exam_pages,'exam')):
                 page = int(part['page'])
@@ -1796,6 +1805,8 @@ class Window(QMainWindow):
                 marks.append({'id':i,'page':page,'rect':rect,'side':side,'kind':finding_kind})
                 pages[i] = page
         self.sort_differences()
+        from docmatch_app.annotations.final_consistency import remap_notes
+        self.note_overrides = remap_notes(old_diffs, self.diffs, old_notes, removals)
         self.populate()
         self._refresh_export_annotations()
         # Re-render annotated pages from active findings. Existing source PDFs stay immutable.
@@ -1814,13 +1825,29 @@ class Window(QMainWindow):
             return
         if self.waybill_mode:
             profile=str(self.rule_mode.currentData())
-            fields=[n for n in profile_field_names(profile) if n in self.waybill_fields] if is_custom(profile) else profile_field_names(profile)
+            fields=[n for n in profile_field_names(profile) if n in self.waybill_fields]
         else:
             profile=''
             fields=sorted({getattr(d,'field','') for d in self.diffs if getattr(d,'field','')})
             if not fields:
                 fields=[f'Parameter {i+1}' for i in range(max(1,len(self.diffs)))]
         stage1 = self._stage1_field_summary(fields)
+        template = getattr(self, '_active_template', None)
+        try:
+            from docmatch_app.templates.stage2_sync import stage2_hints
+            if template:
+                # Partial/multi-region selections cannot be represented by the Stage 2 single-box editor.
+                from docmatch_app.core.comparison.region_selection import normalize_selection
+                cached = getattr(self, '_stage2_region_selection', None)
+                if cached is None:
+                    raise ValueError('Pilihan region sesi tidak tersedia. Bandingkan ulang sebelum Tahap 2.')
+                allowed, partial = normalize_selection(template, set(self.waybill_fields), cached)
+                fields = [f for f in fields if f in allowed and f not in partial]
+                fields = [f for f in fields if not any(t['name']==f and len(t['regions'])!=1 for t in template['fields'])]
+                if not fields: raise ValueError('Tidak ada parameter dengan region yang didukung Tahap 2.')
+            stage1 = stage2_hints(template, self.exam_view.pdf.name, fields, {f:stage1[f] for f in fields})
+        except (ValueError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, 'Template Tahap 2', str(exc)); return
         dlg=HybridValidationDialog(self.ref_view.pdf.name,self.exam_view.pdf.name,
                                    fields,profile,self,stage1_fields=stage1)
         dlg.records=copy.deepcopy(self.hybrid_stage2_records)
@@ -2662,7 +2689,7 @@ class Window(QMainWindow):
         # Local import also keeps the isolated method's legacy regression tests
         # compatible, without adding any dependencies to the old note editor.
         from docmatch_app.annotations.reference_note_format import structured_reference_values, is_structured_field
-        approved = {i + 1: d for i, d in enumerate(self.diffs) if d.apply}
+        approved = {i + 1: d for i, d in enumerate(self.diffs) if d.apply and getattr(self, 'stage2_visibility', {}).get(getattr(d, 'field', ''), True)}
         grouped = {}
         for mark in self.exam_marks:
             n = mark.get('id')
@@ -2766,6 +2793,9 @@ class Window(QMainWindow):
                     and item['field'] in reference_values
                     and not any(n in self.note_overrides for n in item['numbers'])):
                 default = reference_values[item['field']]
+            confirmed = getattr(self, 'hybrid_stage2_records', {}).get(item['field'], {})
+            if confirmed.get('outcome') == 'override_stage1' and confirmed.get('status') in ('MISMATCH', 'PERLU_VERIFIKASI') and not any(n in self.note_overrides for n in item['numbers']):
+                default = confirmed.get('A', {}).get('text_final', default) or default
             # Group-level user edits take precedence over generated reference text.
             item['text'] = self.note_overrides.get(group_key, default)
             if (self.waybill_mode and self.rule_mode.currentData() == 'waybill_gsl'
@@ -3183,6 +3213,7 @@ class Window(QMainWindow):
                          **({'si_excel':fingerprint(self.si_xls_path)} if self.reference_mode=='pl_si' and self.si_xls_path else {})},
             'comparison':{'waybill_mode':self.waybill_mode,'preset':self.rule_mode.currentData(),
                 'template_override':copy.deepcopy(getattr(self,'_active_template',None)),
+                'stage2_region_selection':copy.deepcopy(getattr(self,'_stage2_region_selection',None)),
                 'template_review_fields':sorted(getattr(self,'_template_review_fields',set())),
                 'reference_profile_selection':self.reference_profile_combo.currentData(),
                 'pl_si_metadata':self._pl_si_meta if self.reference_mode=='pl_si' else {},
@@ -3312,7 +3343,7 @@ class Window(QMainWindow):
                 self.reference_profile_combo.blockSignals(False)
             self._reference_profile_actual = data.get('reference_profile_detected') or preset
             self._reference_field_map = dict(data.get('reference_field_map') or {})
-            self._active_template=restored_template;self._template_protected=restored_protected;self._template_review_fields=set(data.get('template_review_fields',[]))
+            self._stage2_region_selection=copy.deepcopy(data.get('stage2_region_selection'));self._active_template=restored_template;self._template_protected=restored_protected;self._template_review_fields=set(data.get('template_review_fields',[]))
             self.template_override_check.blockSignals(True);self.template_override_check.setChecked(restored_template is not None);self.template_override_check.blockSignals(False)
             self.waybill_mode=bool(data['waybill_mode']);self.waybill_fields=set(data['fields'])
             cls=WaybillDifference if self.waybill_mode else Difference
@@ -3379,12 +3410,15 @@ class Window(QMainWindow):
             self._restoring_session=False
 
     def open_template_manager(self):
-        from docmatch_app.ui.template_manager.template_workspace import TemplateWorkspace
         try:
-            TemplateWorkspace(self).exec()
+            from docmatch_app.ui.template_manager.template_workspace import TemplateWorkspace
+            dialog=TemplateWorkspace(self)
+            if dialog.choose_mode():dialog.exec()
             self._refresh_custom_modes()
             if is_custom(self.rule_mode.currentData()) and not self.waybill_fields and not self.has_compared:self.waybill_fields=set(self._custom_fields())
-        except Exception as exc: QMessageBox.critical(self,'Template Manager gagal dibuka',str(exc))
+        except Exception as exc:
+            logging.exception('Template Manager could not open')
+            QMessageBox.critical(self,'Template Manager gagal dibuka',f'{type(exc).__name__}: {exc!s}' if str(exc) else f'{type(exc).__name__}: Tidak ada detail exception. Periksa log aplikasi.')
 
     def closeEvent(self, event):
         if self.ref_path and self.exam_path and (self.diffs or self.hybrid_stage2_records):

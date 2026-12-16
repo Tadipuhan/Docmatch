@@ -23,7 +23,7 @@ def file_hash(path):
     return h.hexdigest()
 
 
-def validate_sample(path, template, expected, output):
+def validate_sample(path, template, expected, output, *, extraction_only=False):
     """expected: independent PDF ground truth, key absent = not reviewed.
     An empty expected value is explicit absence, not an automatic pass.
     Every mapped field is exercised in the simulated dense layout.
@@ -80,8 +80,11 @@ def validate_sample(path, template, expected, output):
             if a['page']!=b['page'] or a['field']==b['field']:continue
             aa={tuple(round(x,2) for x in r) for r in a['protected_rects']};bb={tuple(round(x,2) for x in r) for r in b['protected_rects']}
             if aa & bb:issue('warning','shared_words',a['field'],f'Kata juga berada pada region {b["field"]}. Periksa apakah disengaja.',a['page'])
+        extraction_issues=list(issues)
         placements=[];overflow=overlap=covered=crossings=markers=leader_box_hits=leader_value_hits=0
-        if groups:
+        if extraction_only:
+            pass
+        elif groups:
             with tempfile.TemporaryDirectory() as tmp:
                 meta=Path(tmp)/'layout.json'
                 write_inline_corrections(doc,groups,[],output,layout_target=meta,preview_only=True,annotation_settings=settings)
@@ -120,13 +123,13 @@ def validate_sample(path, template, expected, output):
     if file_hash(path)!=source_hash:raise ValueError('PDF sumber berubah selama pengujian; ulangi.')
     counts={s:sum(r['status']==s for r in rows) for s in ('pass','fail','review','optional_empty')}
     errors=sum(i['level']=='error' for i in issues);reviews=sum(i['level']=='review' for i in issues);warnings=sum(i['level']=='warning' for i in issues)
-    return dict(template_id=draft['id'],fingerprint=fingerprint(draft),sample_sha256=source_hash,sample_name=path.name,rows=rows,issues=issues,counts=counts,layout=dict(boxes=len(placements),overflow=overflow,overlap=overlap,covered=covered,crossings=crossings,markers=markers,leader_box_hits=leader_box_hits,leader_value_hits=leader_value_hits),errors=errors,reviews=reviews,warnings=warnings,ready=not errors and not reviews and bool(placements),preview=bool(placements))
+    return dict(scope='extraction' if extraction_only else 'full',extraction_ready=not any(i['level'] in ('error','review') for i in extraction_issues),annotation_ready=bool(placements) and not any(i['level']=='error' for i in issues[len(extraction_issues):]),template_id=draft['id'],fingerprint=fingerprint(draft),sample_sha256=source_hash,sample_name=path.name,rows=rows,issues=issues,counts=counts,layout=dict(boxes=len(placements),overflow=overflow,overlap=overlap,covered=covered,crossings=crossings,markers=markers,leader_box_hits=leader_box_hits,leader_value_hits=leader_value_hits),errors=errors,reviews=reviews,warnings=warnings,ready=not errors and not reviews and bool(placements),preview=bool(placements))
 
 
 def passed_record(report,template,acknowledged=False,*,reuse_pdf=None):
     fields={f['name'] for f in template['fields']}
     rows=report.get('rows',[])
-    if (not report.get('ready') or report.get('template_id')!=template['id']
+    if (report.get('scope','full')!='full' or not report.get('ready') or report.get('template_id')!=template['id']
             or report.get('fingerprint')!=fingerprint(template)
             or report.get('errors')!=0 or report.get('reviews')!=0
             or not report.get('preview') or len(rows)!=len(fields)
@@ -135,9 +138,23 @@ def passed_record(report,template,acknowledged=False,*,reuse_pdf=None):
             or (report['warnings'] and not acknowledged)):
         raise ValueError('Validasi belum lulus atau peringatan belum ditinjau.')
     record=dict(fingerprint=report['fingerprint'],sample_sha256=report['sample_sha256'],warnings=report['warnings'])
+    record['references']={r['field']:r['expected'] for r in rows}
     if reuse_pdf is not None:
         if file_hash(reuse_pdf)!=record['sample_sha256']:raise ValueError('PDF bukan sampel yang lulus validasi.')
         from docmatch_app.templates.template_reusability import build_signature
         record['layout']=build_signature(reuse_pdf,template)
         if file_hash(reuse_pdf)!=record['sample_sha256']:raise ValueError('PDF berubah saat menyimpan sidik layout.')
     return record
+
+
+def save_blockers(report, acknowledged, busy=False):
+    if busy:return ['Validasi sedang berjalan.']
+    if not report:return ['Jalankan validasi terlebih dahulu.']
+    reasons=[]
+    if report.get('scope')=='extraction':reasons.append('Diagnostik extraction saja; jalankan validasi lengkap untuk publish.')
+    if report.get('errors'):reasons.append(f"{report['errors']} error harus diperbaiki.")
+    if report.get('reviews'):reasons.append(f"{report['reviews']} acuan perlu review.")
+    if not report.get('preview'):reasons.append('Preview anotasi belum tersedia.')
+    if not report.get('ready') and not reasons:reasons.append('Validasi belum lulus; jalankan ulang.')
+    if not acknowledged:reasons.append('Centang konfirmasi setelah meninjau preview.')
+    return reasons

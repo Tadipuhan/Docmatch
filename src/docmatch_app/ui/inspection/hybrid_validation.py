@@ -235,7 +235,14 @@ class AutoLocateTask(QRunnable):
                 ('B', self.path_b, self.stage1.get('examined_text', ''))):
             try:
                 with fitz.open(path) as doc:
-                    found = find_candidates(doc, self.field, str(target or ''), self.profile)
+                    if side == 'B' and 'template_regions' in self.stage1:
+                        from docmatch_app.templates.stage2_sync import template_candidate
+                        from docmatch_app.templates.template_validation import file_hash
+                        if file_hash(path) != self.stage1['template_pdf_sha256']:
+                            raise ValueError('PDF B berubah; bandingkan ulang.')
+                        found = template_candidate(doc, self.stage1, extract_region, self.profile)
+                    else:
+                        found = find_candidates(doc, self.field, str(target or ''), self.profile)
                     if not found:
                         payload['sides'][side] = {'found': False, 'reason': 'Tidak ada kandidat'}
                         continue
@@ -252,7 +259,7 @@ class AutoLocateTask(QRunnable):
                     # when empty, corrupt or clearly uncertain. Both PDFs are processed.
                     # Never promote OCR output without a user's confirmation.
                     try:
-                        ocr_box = _ocr_rect(doc[best['page']], region, self.field, self.profile)
+                        ocr_box = region if side == 'B' and 'template_regions' in self.stage1 else _ocr_rect(doc[best['page']], region, self.field, self.profile)
                         data['ocr'] = read_region_candidates(doc[best['page']], ocr_box,
                                                            modes=(6,), variants=('grayscale',))
                         first = data['ocr'][0] if data['ocr'] else None
@@ -1368,7 +1375,18 @@ class HybridValidationDialog(QDialog):
         self._dirty = True
         self.status.setText(f'OCR {side} dipilih. Periksa crop, lalu Konfirmasi & Perbarui Tahap 1.')
 
+    def _template_pdf_current(self):
+        from docmatch_app.templates.template_validation import file_hash
+        digest = next((h['template_pdf_sha256'] for h in self.stage1_fields.values() if 'template_pdf_sha256' in h), None)
+        try:
+            if digest and file_hash(self.examined_path) != digest:
+                raise ValueError('PDF B berubah; bandingkan ulang.')
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, 'Template Tahap 2', str(exc)); return False
+        return True
+
     def verify_and_next(self):
+        if not self._template_pdf_current(): return
         # One-click carry-forward: keep comparison data and log verification.
         current = self.field_list.currentItem()
         if current is None:return
@@ -1495,6 +1513,7 @@ class HybridValidationDialog(QDialog):
         self._refresh_area_info()
 
     def validate(self):
+        if not self._template_pdf_current(): return
         self._auto_generation += 1
         if not self.selection['A'] or not self.selection['B']:
             QMessageBox.warning(self,'Kotak belum lengkap','Pilih area di PDF A dan PDF B terlebih dahulu.')
@@ -1521,7 +1540,12 @@ class HybridValidationDialog(QDialog):
                     'Teks PDF di salah satu area tidak dapat diekstrak secara andal. '
                     'Gunakan nilai yang Anda ketik sebagai hasil verifikasi manual?')
                 if approved != QMessageBox.StandardButton.Yes: return
-            status='MATCH' if normalize_text(ta)==normalize_text(tb) else 'MISMATCH'
+            hint = self.stage1_fields.get(field, {})
+            if 'template_rule' in hint:
+                from docmatch_app.templates.stage2_sync import stage2_status
+                status = stage2_status(field, hint, ta, tb)
+            else:
+                status='MATCH' if normalize_text(ta)==normalize_text(tb) else 'MISMATCH'
         # Confirmation of a proposed candidate is an explicit user action.
         self.records[field]={'field_id':field,'status':status,'outcome':'override_stage1',
             'confirmed_at':datetime.now(timezone.utc).isoformat(),

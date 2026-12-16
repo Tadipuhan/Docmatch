@@ -38,7 +38,10 @@ def compatible_templates(profile, pdf, selected, path=None):
     if file_hash(pdf)!=digest:raise ValueError('PDF berubah selama pemilihan template.')
     from docmatch_app.templates.template_activation import is_active
     preferred=[t for t in result if is_active(data,t)]
-    return preferred or result
+    # Exact sample evidence outranks compatible-layout inference within the active pool.
+    pool=preferred or result
+    exact=[t for t in pool if digest in sample_hashes(t['validation'])]
+    return exact or pool
 
 
 def check_template(template, profile, pdf):

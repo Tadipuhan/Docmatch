@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QMainWindow, QWidget, QPushButton, QLabel, QVBoxL
                                QHBoxLayout, QCheckBox, QGraphicsOpacityEffect, QDialog,
                                QPlainTextEdit, QMessageBox, QDialogButtonBox, QSizePolicy)
 
-VERSION = '1.8.38.1.7'
+VERSION = '1.8.38.3.8'
 PATCHER_VERSION = '1.0.0'
 
 
@@ -306,13 +306,13 @@ class LauncherWindow(QMainWindow):
         finally: self.transitioning=False
 
     def _template_dialog(self):
-        from docmatch_app.ui.template_manager.template_workspace import TemplateWorkspace
         self.backdrop.timer.stop()
         try:
+            from docmatch_app.ui.template_manager.template_workspace import TemplateWorkspace
             dialog=TemplateWorkspace(self)
-            dialog.exec()
+            if dialog.choose_mode():dialog.exec()
         except Exception as exc:
             logging.exception('Template Manager could not open')
-            QMessageBox.critical(self,'Template Manager gagal dibuka',str(exc))
+            QMessageBox.critical(self,'Template Manager gagal dibuka',f'{type(exc).__name__}: {exc!s}' if str(exc) else f'{type(exc).__name__}: Tidak ada detail exception. Periksa log aplikasi.')
         finally:
             self.backdrop.sync_timer()

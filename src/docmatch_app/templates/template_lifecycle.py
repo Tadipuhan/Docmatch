@@ -182,8 +182,8 @@ def prepare_commit(old, new, action='edit'):
     for key,d in before.items():
         if key not in after:history.append(_event(d,'delete' if action!='restore_backup' else action))
     if action in ('publish','deactivate'):
-        previous=old.get('active_templates',{})
-        current=result.get('active_templates',{})
+        previous={e['id']:e for e in old.get('active_templates',{}).values()}
+        current={e['id']:e for e in result.get('active_templates',{}).values()}
         for profile in previous.keys() | current.keys():
             if previous.get(profile)==current.get(profile):continue
             if profile in previous and previous[profile]['id'] in before:

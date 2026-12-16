@@ -1,0 +1,13 @@
+{
+  "version": "1.8.38.2.10",
+  "reviewer": "",
+  "checks": {
+    "dynamic_values": "NOT_RUN",
+    "new_layout": "NOT_RUN",
+    "annotation_only": "NOT_RUN",
+    "stage1_stage2": "NOT_RUN",
+    "preview_export": "NOT_RUN",
+    "source_integrity": "NOT_RUN",
+    "classic_simple": "NOT_RUN"
+  }
+}

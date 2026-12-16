@@ -1,0 +1,17 @@
+....s..............sF............................ss..............ss      [100%]
+=================================== FAILURES ===================================
+___________________________ test_ui_and_build_wiring ___________________________
+
+    def test_ui_and_build_wiring():
+        root=Path(__file__).resolve().parents[1]
+>       assert 'reuse_pdf=self.source if self.reuse.isChecked() else None' in (root/'src/docmatch_app/ui/template_manager/validation_editor.py').read_text(encoding="utf-8")
+E       assert 'reuse_pdf=self.source if self.reuse.isChecked() else None' in '"""Light-style draft validation dialog. Results are sample-specific, not activation."""\nfrom __future__ import annot...t(event)\n    def done(self,result):\n        if self.worker:return\n        super().done(result);self.tmp.cleanup()\n'
+E        +  where '"""Light-style draft validation dialog. Results are sample-specific, not activation."""\nfrom __future__ import annot...t(event)\n    def done(self,result):\n        if self.worker:return\n        super().done(result);self.tmp.cleanup()\n' = read_text(encoding='utf-8')
+E        +    where read_text = (PosixPath('/tmp/d26') / 'src/docmatch_app/ui/template_manager/validation_editor.py').read_text
+
+tests/test_template_reusability_18373.py:138: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_template_reusability_18373.py::test_ui_and_build_wiring - assert 'reuse_pdf=self.source if self.reuse.isChecked() else None' in '"""Light-style draft validation dialog. Results are sample-specific, not activation."""\nfrom __future__ import annot...t(event)\n    def done(self,result):\n        if self.worker:return\n        super().done(result);self.tmp.cleanup()\n'
+ +  where '"""Light-style draft validation dialog. Results are sample-specific, not activation."""\nfrom __future__ import annot...t(event)\n    def done(self,result):\n        if self.worker:return\n        super().done(result);self.tmp.cleanup()\n' = read_text(encoding='utf-8')
+ +    where read_text = (PosixPath('/tmp/d26') / 'src/docmatch_app/ui/template_manager/validation_editor.py').read_text
+1 failed, 60 passed, 6 skipped in 5.76s

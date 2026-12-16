@@ -8,7 +8,8 @@ def capture(host, *, include_unchecked=False):
         group['manual_note'] = (group.get('key') in host.note_overrides or
                                 any(n in host.note_overrides for n in group['numbers']))
     checks = all_match_checks_for_export(host)
-    return dict(groups=groups, marks=deepcopy(host.exam_marks),
+    selected_ids = {n for group in groups for n in group['numbers']}
+    return dict(groups=groups, marks=deepcopy([m for m in host.exam_marks if m.get('id') in selected_ids]),
                 match_checks=[c for c in checks if c.get('kind')=='Sama'],
                 manual_checks=[c for c in checks if c.get('kind')!='Sama'],
                 manual_ops=deepcopy(host.inline_manual_ops),

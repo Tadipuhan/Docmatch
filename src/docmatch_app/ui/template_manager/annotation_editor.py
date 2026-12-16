@@ -47,12 +47,15 @@ class DragPreview(QLabel):
             painter=QPainter(self);painter.setPen(QPen(QColor('#a3152c'),2,Qt.PenStyle.DashLine));painter.drawRect(r);painter.end()
 
 class AnnotationEditor(QDialog):
-    def __init__(self,parent,template):
+    def __init__(self,parent,template,*,guided=False):
         super().__init__(parent);self.setWindowTitle('Annotation Layout Editor — '+template['name']);self.resize(1100,740);self.setMinimumSize(780,520)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
-        self.template=template;self.layouts=copy.deepcopy(template.get('annotation_layouts',{}));self.field_name=None;self.source=None;self.result=None;self.page=0;self.zoom=1.0;self.tmp=tempfile.TemporaryDirectory(prefix='docmatch-layout-');self.dirty=False;self.loading=False;self.placements=[];self.selected_position=None
+        self.guided=guided;self.reviewed=False;self.template=template;self.layouts=copy.deepcopy(template.get('annotation_layouts',{}));self.field_name=None;self.source=None;self.result=None;self.page=0;self.zoom=1.0;self.tmp=tempfile.TemporaryDirectory(prefix='docmatch-layout-');self.dirty=False;self.loading=False;self.placements=[];self.selected_position=None
         main=QVBoxLayout(self);head=QHBoxLayout();title=QLabel('Annotation Layout Editor');title.setStyleSheet('font-size:18px;font-weight:700');head.addWidget(title);head.addStretch();head.addWidget(QLabel('Draft lokal · 100% Offline'));main.addLayout(head)
         intro=QLabel('Atur posisi dan tampilan box per parameter. Preview PDF menggunakan contoh koreksi simulasi, bukan hasil pembandingan SI/PL.');intro.setWordWrap(True);main.addWidget(intro)
+        if guided:
+            self.setWindowTitle('Perbaiki Posisi Anotasi — '+template['name']);title.setText('Perbaiki Posisi Anotasi')
+            intro.setText('1. Buka PDF asli  →  2. Pilih parameter dan render  →  3. Geser textbox / atur posisi  →  4. Tinjau dan simpan draft')
         split=QSplitter(Qt.Orientation.Horizontal);main.addWidget(split,1)
         left=QWidget();ll=QVBoxLayout(left);ll.setContentsMargins(0,0,0,0);split.addWidget(left)
         toolbar=QHBoxLayout();self.open_button=QPushButton('Buka PDF Contoh');self.open_button.clicked.connect(self.open_pdf);toolbar.addWidget(self.open_button);self.file_label=QLabel('Belum ada PDF');self.file_label.setWordWrap(True);toolbar.addWidget(self.file_label,1);ll.addLayout(toolbar)
@@ -84,10 +87,28 @@ class AnnotationEditor(QDialog):
         for title,key in [('Layout biasa','normal'),('Kesalahan sebagian','partial'),('Kesalahan seluruh value','full'),('Value hilang (hipotetis)','missing'),('Value berlebih','extra'),('Value sesuai','matched'),('Koreksi custom','custom')]:self.simulation.addItem(title,key)
         form.addRow('Mode simulasi',self.simulation)
         self.simulation.currentIndexChanged.connect(self.mark_stale)
-        self.note=QPlainTextEdit();self.note.setPlaceholderText('Opsional: masukkan teks koreksi simulasi untuk parameter terpilih.');self.note.setMaximumHeight(95);cl.addWidget(QLabel('Value acuan / isi textbox uji (tidak disimpan)'));cl.addWidget(self.note)
+        self.note=QPlainTextEdit();self.note.setPlaceholderText('Opsional: masukkan teks koreksi simulasi untuk parameter terpilih.');self.note.setMaximumHeight(95);self.note_label=QLabel('Value acuan / isi textbox uji (tidak disimpan)');cl.addWidget(self.note_label);cl.addWidget(self.note)
         hint=QLabel('Lebar dan posisi merupakan preferensi. Tinggi bertambah jika teks panjang. Jika ruang tidak cukup, posisi alternatif dipakai; posisi otomatis melindungi value. Geser manual untuk menimpa posisi otomatis; periksa peringatan overlap.');hint.setWordWrap(True);cl.addWidget(hint)
         manual_reset=QPushButton('Kembalikan posisi otomatis');manual_reset.clicked.connect(self.reset_position);cl.addWidget(manual_reset);reset=QPushButton('Reset parameter');reset.clicked.connect(self.reset_field);cl.addWidget(reset);self.preview=QPushButton('Uji / Render Preview PDF');self.preview.setObjectName('primary');self.preview.clicked.connect(self.run_preview);cl.addWidget(self.preview);self.export=QPushButton('Simpan PDF Simulasi');self.export.clicked.connect(self.export_pdf);self.export.setEnabled(False);cl.addWidget(self.export);cl.addStretch()
         footer=QHBoxLayout();footer.addStretch();cancel=QPushButton('Batal');cancel.clicked.connect(self.reject);save=QPushButton('Simpan Layout Draft');save.setObjectName('primary');save.clicked.connect(self.save);footer.addWidget(cancel);footer.addWidget(save);main.addLayout(footer)
+        if guided:
+            self.scope.setChecked(True)
+            self.region_mode.setChecked(any(f.get('regions') for f in template['fields']) or custom)
+            advanced=QCheckBox('Tampilkan pengaturan lanjutan');cl.insertWidget(0,advanced)
+            advanced_widgets=[self.gap,self.width,self.height,self.autoheight,self.font,self.priority,self.leader,self.annotation_mode,self.simulation,self.note,self.note_label]
+            for w in advanced_widgets:
+                label=form.labelForField(w)
+                if label:label.hide()
+                w.hide()
+            def toggle_advanced(visible):
+                for w in advanced_widgets:
+                    w.setVisible(visible)
+                    label=form.labelForField(w)
+                    if label:label.setVisible(visible)
+            advanced.toggled.connect(toggle_advanced)
+            guide=QLabel('Render preview, lalu seret textbox ke posisi yang diinginkan. Periksa seluruh halaman, highlight, garis dan overlap.');guide.setWordWrap(True);cl.insertWidget(1,guide)
+            self.review=QCheckBox('Saya telah meninjau preview seluruh halaman');self.review.setEnabled(False);cl.insertWidget(cl.indexOf(self.export),self.review);self.review.toggled.connect(self.set_reviewed)
+            self.guided_save=save;save.setEnabled(False)
         self.field.currentTextChanged.connect(self.select_field);self.note.textChanged.connect(self.mark_stale)
         for w in (self.side,self.leader):w.currentIndexChanged.connect(self.changed)
         for w in (self.gap,self.width,self.height,self.font):w.valueChanged.connect(self.changed)
@@ -101,7 +122,14 @@ class AnnotationEditor(QDialog):
         if 'manual_offset' in old and old['side']==cfg['side']:cfg['manual_offset']=old['manual_offset']
         if 'instance_offsets' in old:cfg['instance_offsets']=copy.deepcopy(old['instance_offsets'])
         self.layouts[self.field_name]=cfg;self.dirty=True;self.mark_stale()
+    def set_reviewed(self,checked):
+        self.reviewed=bool(checked and self.export.isEnabled())
+        self.guided_save.setEnabled(self.reviewed)
+    def invalidate_review(self):
+        if self.guided and hasattr(self,'review'):
+            self.review.setChecked(False);self.review.setEnabled(False);self.reviewed=False;self.guided_save.setEnabled(False)
     def mark_stale(self,*_):
+        self.invalidate_review()
         self.export.setEnabled(False)
         if self.source:
             self.result=None;self.placements=[];self.draw()
@@ -160,12 +188,14 @@ class AnnotationEditor(QDialog):
         except Exception as exc:QMessageBox.warning(self,'PDF tidak dapat dibuka',str(exc))
     def run_preview(self):
         if not self.source:QMessageBox.information(self,'PDF contoh','Buka PDF asli terlebih dahulu.');return
+        self.invalidate_review()
         target=Path(self.tmp.name)/'preview.pdf';self.export.setEnabled(False);self.result=None
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             if target.exists():target.unlink()
             stats=render_preview(self.source,self.template,self.layouts,self.field_name,self.scope.isChecked(),self.note.toPlainText()[:1500],target,use_regions=self.region_mode.isChecked(),simulation_mode=self.simulation.currentData(),annotation_mode=self.annotation_mode.currentData())
             self.placements=stats['placements'];self.result=target;self.page=next((p['page'] for p in stats['placements'] if p['field']==self.field_name),0);self.draw();self.export.setEnabled(True)
+            if self.guided:self.review.setEnabled(bool(stats['boxes']) and not stats['overflow'])
             self.status.setText(f"Anotasi {stats['annotation_mode']} · Simulasi {stats['simulation_mode']}: {stats['matched_marks']} tanda sesuai · {stats['boxes']} box · {stats['overflow']} keluar halaman. Tidak diuji: "+(', '.join(stats['skipped']) or '—')+' | '+stats.get('position_summary','')+' | Sumber: '+stats['extraction_mode']+' | '+', '.join(k+': '+ '/'.join(v) for k,v in stats['region_status'].items() if any(x!='read' for x in v)))
         except Exception as exc:self.status.setText('Preview gagal: '+str(exc));QMessageBox.warning(self,'Preview gagal',str(exc))
         finally:QApplication.restoreOverrideCursor()
@@ -186,6 +216,9 @@ class AnnotationEditor(QDialog):
                 if Path(path).resolve()==self.source.resolve():raise ValueError('PDF sumber tidak boleh ditimpa.')
                 Path(path).write_bytes(self.result.read_bytes())
             except Exception as exc:QMessageBox.warning(self,'Gagal menyimpan',str(exc))
-    def save(self):self.accept()
+    def save(self):
+        if self.guided and not (self.reviewed and self.export.isEnabled()):
+            QMessageBox.information(self,'Tinjau preview','Render dan tinjau preview terbaru sebelum menyimpan draft.');return
+        self.accept()
     def done(self,result):
         super().done(result);self.tmp.cleanup()

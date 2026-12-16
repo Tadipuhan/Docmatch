@@ -20,8 +20,8 @@ def main():
         print("HOLD: invalid or missing report:", exc)
         return 2
     print(f"Tests: {total}; failed/errors: {failed}; skipped: {skipped}")
-    if total < 757 or failed or skipped:
-        print("HOLD: fewer than 757 baseline cases, failures/errors, or skipped tests")
+    if total < 806 or failed or skipped:
+        print("HOLD: fewer than 806 baseline cases, failures/errors, or skipped tests")
         return 1
     print("Automated evidence clean; Windows UAT and production integration review still required.")
     return 0

@@ -1,0 +1,16 @@
+{
+  "regression": {
+    "total": 816,
+    "failed": 15,
+    "skipped": 189,
+    "passed": 612
+  },
+  "status": "HOLD",
+  "blockers": [
+    "Full regression incomplete or not clean",
+    "Windows diagnostics missing or invalid",
+    "Manual UAT missing or invalid",
+    "Catalog audit unavailable or invalid: TypeError"
+  ],
+  "production_certified": false
+}

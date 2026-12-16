@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import json
 from pathlib import Path
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, QSignalBlocker
 from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QVBoxLayout, QHBoxLayout,
     QFormLayout, QLabel, QPushButton, QLineEdit, QListWidget, QListWidgetItem,
@@ -39,6 +39,53 @@ QTabBar::tab:selected{color:#850D1C;border-bottom:2px solid #850D1C;background:w
 QHeaderView::section{background:#F3F4F6;color:#4B5563;border:0;border-bottom:1px solid #D8DADF;padding:7px;font-weight:600}
 QTableWidget{gridline-color:#E5E7EB;alternate-background-color:#F9FAFB}'''
 
+
+def visual_icon(kind):
+    pix=QPixmap(64,64);pix.fill(Qt.GlobalColor.transparent)
+    painter=QPainter(pix);painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor('#850D1C'),3));painter.setBrush(Qt.BrushStyle.NoBrush)
+    if kind=='classic':
+        for x in (13,34):
+            for y in (13,34):painter.drawRoundedRect(x,y,17,17,2,2)
+    elif kind=='studio':
+        painter.drawRoundedRect(8,12,48,40,3,3);painter.drawLine(8,22,56,22);painter.drawLine(20,22,20,52);painter.drawLine(44,22,44,52)
+    elif kind=='simple':
+        for y in (17,32,47):
+            painter.drawEllipse(10,y-3,6,6);painter.drawLine(23,y,53,y)
+    elif kind=='annotation':
+        painter.drawLine(12,32,52,32);painter.drawLine(32,12,32,52)
+        for x,y,dx,dy in [(12,32,7,0),(52,32,-7,0),(32,12,0,7),(32,52,0,-7)]:
+            painter.drawLine(x,y,x+dx+dy,y+dy+dx);painter.drawLine(x,y,x+dx-dy,y+dy-dx)
+    else:
+        painter.drawRoundedRect(15,8,34,48,3,3)
+        if kind=='new':painter.drawLine(24,32,40,32);painter.drawLine(32,24,32,40)
+        else:
+            for y in (22,32,42):painter.drawLine(22,y,42,y)
+    painter.end();return pix
+
+class VisualCard(QPushButton):
+    def __init__(self,title,description,kind,parent=None):
+        super().__init__(parent);self.setObjectName('visualCard');self.setAccessibleName(title);self.setAccessibleDescription(description)
+        self.setMinimumHeight(190);self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        layout=QVBoxLayout(self);layout.setContentsMargins(14,16,14,16);layout.setSpacing(8)
+        icon=QLabel();icon.setPixmap(visual_icon(kind));icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        heading=QLabel(title);heading.setObjectName('cardHeading');heading.setWordWrap(True);heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        detail=QLabel(description);detail.setObjectName('cardDetail');detail.setWordWrap(True);detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        for widget in (icon,heading,detail):
+            widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents);layout.addWidget(widget)
+        layout.addStretch()
+
+CARD_STYLE = """
+QPushButton#visualCard {background:white;border:1px solid #D8DADF;border-radius:10px;padding:0;}
+QPushButton#visualCard:hover,QPushButton#visualCard:focus {border:2px solid #850D1C;}
+QPushButton#visualCard:checked {background:#FBE9ED;border:2px solid #850D1C;}
+QPushButton#visualCard:disabled {background:#ECEEF1;border:1px solid #DFE2E7;}
+QPushButton#visualCard QLabel {background:transparent;}
+QLabel#cardHeading {font-size:16px;font-weight:700;color:#20232A;}
+QLabel#cardDetail {font-size:13px;color:#667382;}
+QPushButton#primary:disabled {background:#ECEEF1;color:#9199A4;border:1px solid #DFE2E7;}
+"""
 
 def label(text, style=None):
     w=QLabel(text);w.setTextFormat(Qt.TextFormat.PlainText);w.setWordWrap(True)
@@ -102,13 +149,14 @@ class MetadataDialog(QDialog):
 
 class TemplateWorkspace(QDialog):
     def __init__(self,parent=None,path=None):
-        super().__init__(parent);self.setWindowTitle('DocMatch v1.8.38.1.7 — Template Manager (Offline)');self.resize(1100,740);self.setMinimumSize(780,520)
+        super().__init__(parent);self.setWindowTitle('DocMatch v1.8.38.3.8 — Template Manager (Offline)');self.resize(1100,740);self.setMinimumSize(780,520)
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint,True)
         self.setStyleSheet(STYLE);self.path=Path(path) if path is not None else default_path();self.builtins=default_catalog();self.data=self.load_catalog_or_recover()
-        self.current=None
+        self.current=None;self.mode="classic"
         main=QVBoxLayout(self);main.setContentsMargins(12,12,12,12);main.setSpacing(9)
         header=QHBoxLayout();brand=label('DocMatch');brand.setStyleSheet('font-size:18px;font-weight:800;color:#850D1C');header.addWidget(brand)
         title=label('Template Manager');title.setStyleSheet('font-size:18px;font-weight:700');header.addWidget(title);header.addStretch(1)
+        studio=QPushButton('Universal Studio');studio.clicked.connect(self.open_studio);header.addWidget(studio)
         detect=QPushButton('Deteksi PDF');detect.clicked.connect(self.detect_sample);header.addWidget(detect)
         back=QPushButton('Kembali');back.clicked.connect(self.reject);header.addWidget(back);main.addLayout(header)
         main.addWidget(label('Kelola katalog, area field, layout, aturan pembandingan, validasi, backup dan riwayat draft. Template bawaan hanya baca. Draft lulus dapat dipilih di Pemeriksaan untuk PDF B yang telah diuji.','muted'))
@@ -156,6 +204,95 @@ class TemplateWorkspace(QDialog):
         self.search.textChanged.connect(self.refresh_carriers);self.carriers.currentItemChanged.connect(self.refresh_variants);self.variants.currentItemChanged.connect(self.show_template)
         self.validation.clicked.connect(self.edit_validation);self.multi_validation.clicked.connect(self.edit_multi_validation);self.annotation.clicked.connect(self.edit_annotation);self.visual.clicked.connect(self.edit_visual);self.comparison.clicked.connect(self.edit_comparison);self.add_template.clicked.connect(self.create_draft);self.duplicate.clicked.connect(self.clone);self.edit.clicked.connect(self.edit_metadata);self.remove.clicked.connect(self.delete_draft)
         self.refresh_carriers()
+        switch=QPushButton('Ganti Mode');switch.clicked.connect(self.choose_mode);header.insertWidget(3,switch)
+        self.classic_split=split
+        self.simple_panel=QWidget();self.simple_panel.setStyleSheet(CARD_STYLE)
+        simple=QVBoxLayout(self.simple_panel);simple.setContentsMargins(18,12,18,12);simple.setSpacing(16)
+        selector=QFrame();selector.setObjectName('inspectorPane');form=QFormLayout(selector);form.setContentsMargins(18,16,18,16);form.setSpacing(12)
+        self.simple_carrier=QComboBox();self.simple_variant=QComboBox()
+        for combo in (self.simple_carrier,self.simple_variant):combo.setMinimumHeight(34)
+        form.addRow('Shipping Line',self.simple_carrier);form.addRow('Template',self.simple_variant)
+        self.simple_state=label('','muted');form.addRow(self.simple_state);simple.addWidget(selector)
+        heading=label('Apa yang ingin Anda lakukan?');heading.setStyleSheet('font-size:18px;font-weight:700;color:#850D1C;background:transparent');simple.addWidget(heading)
+        self.simple_buttons=[];cards=QHBoxLayout();cards.setSpacing(14)
+        for title,description,kind,action in [('Perbaiki Pembacaan PDF','Atur region dan uji hasil pembacaan.','extraction',self.edit_guided_visual),('Perbaiki Posisi Anotasi','Atur textbox dan garis, lalu periksa preview.','annotation',self.edit_guided_annotation),('Buat Template Layout Baru','Duplikasi template terdekat atau buat draft baru.','new',self.simple_new)]:
+            button=VisualCard(title,description,kind);button.clicked.connect(lambda checked=False,a=action:self.simple_action(a));cards.addWidget(button,1);self.simple_buttons.append(button)
+        simple.addLayout(cards)
+        actions=QHBoxLayout();actions.setSpacing(14)
+        self.simple_validate=QPushButton('Validasi Template');self.simple_validate.setMinimumHeight(38);self.simple_validate.clicked.connect(lambda:self.simple_action(self.edit_validation));actions.addWidget(self.simple_validate,1)
+        self.simple_publish=QPushButton('Publish && Aktifkan');self.simple_publish.setMinimumHeight(38);self.simple_publish.setObjectName('primary');self.simple_publish.clicked.connect(lambda:self.simple_action(lambda:self.change_activation(True)));actions.addWidget(self.simple_publish,1);simple.addLayout(actions)
+        simple.addWidget(label('Validasi lengkap tetap wajib sebelum aktivasi.','muted'))
+        advanced=QPushButton('Pengaturan Lanjutan (Classic Mode)');advanced.clicked.connect(lambda:self.set_mode('classic'));simple.addWidget(advanced,0,Qt.AlignmentFlag.AlignRight);simple.addStretch()
+        main.insertWidget(main.indexOf(split)+1,self.simple_panel,1);self.simple_panel.hide()
+        self.simple_carrier.currentIndexChanged.connect(self.simple_select_carrier);self.simple_variant.currentIndexChanged.connect(self.simple_select_variant)
+        self.sync_simple()
+    def open_studio(self):
+        try:
+            from docmatch_app.ui.template_studio.workspace_window import StudioWindow
+            StudioWindow(self,self.current).exec()
+        except Exception as exc:
+            QMessageBox.warning(self,'Studio gagal dibuka',str(exc) or type(exc).__name__)
+    def choose_mode(self):
+        dlg=QDialog(self);dlg.setWindowTitle('Pilih Mode Template Manager');dlg.setStyleSheet(STYLE+CARD_STYLE);dlg.resize(900,390)
+        lay=QVBoxLayout(dlg);lay.setContentsMargins(24,20,24,20);lay.setSpacing(14)
+        brand=label('DocMatch');brand.setAlignment(Qt.AlignmentFlag.AlignCenter);brand.setStyleSheet('font-size:24px;font-weight:700;color:#850D1C;background:transparent');lay.addWidget(brand)
+        heading=label('Pilih tampilan yang ingin digunakan');heading.setAlignment(Qt.AlignmentFlag.AlignCenter);lay.addWidget(heading)
+        cards=QHBoxLayout();cards.setSpacing(14);selected=[self.mode];buttons=[]
+        for title,description,mode in [('Classic Mode','Pengaturan lengkap untuk kebutuhan lanjutan.','classic'),('Simple Mode','Panduan sederhana untuk penggunaan umum.','simple'),('Universal Studio','Pengembangan template dalam satu workspace.','studio')]:
+            button=VisualCard(title,description,mode);button.setCheckable(True);button.setAutoExclusive(True);button.setChecked(mode==selected[0]);button.clicked.connect(lambda checked=False,m=mode:selected.__setitem__(0,m));cards.addWidget(button,1);buttons.append(button)
+        lay.addLayout(cards)
+        footer=QHBoxLayout();cancel=QPushButton('Batal');cancel.clicked.connect(dlg.reject);footer.addWidget(cancel,1)
+        proceed=QPushButton('Lanjutkan →');proceed.setObjectName('primary');proceed.clicked.connect(dlg.accept);footer.addWidget(proceed,1);lay.addLayout(footer)
+        result=dlg.exec()
+        if result:
+            if selected[0]=='studio':
+                self.open_studio()
+            else:
+                self.set_mode(selected[0])
+        return result
+    def set_mode(self,mode):
+        if mode not in ('classic','simple'):raise ValueError('Mode tidak dikenal.')
+        key=self.current['id'] if self.current else None
+        self.mode=mode
+        if mode=='simple' and self.search.text():
+            with QSignalBlocker(self.search):self.search.clear()
+            self.refresh_carriers()
+            if key:self.select_template(key)
+        self.classic_split.setVisible(mode=='classic');self.simple_panel.setVisible(mode=='simple')
+        self.sync_simple()
+    def sync_simple(self,*_):
+        if not hasattr(self,'simple_carrier'):return
+        for combo,source in [(self.simple_carrier,self.carriers),(self.simple_variant,self.variants)]:
+            with QSignalBlocker(combo):
+                combo.clear()
+                for i in range(source.count()):
+                    item=source.item(i);combo.addItem(item.text().replace('\n',' · '),item.data(Qt.ItemDataRole.UserRole))
+                item=source.currentItem()
+                combo.setCurrentIndex(combo.findData(item.data(Qt.ItemDataRole.UserRole)) if item else -1)
+        self.simple_publish.setToolTip(self.publish.toolTip())
+        self.simple_state.setText(self.state.text());self.simple_validate.setEnabled(self.validation.isEnabled());self.simple_publish.setEnabled(self.publish.isEnabled())
+        for b in self.simple_buttons:b.setEnabled(self.current is not None)
+    def _select_by_id(self,combo,source,index):
+        if index<0:return
+        key=combo.itemData(index)
+        for i in range(source.count()):
+            if source.item(i).data(Qt.ItemDataRole.UserRole)==key:
+                source.setCurrentRow(i);break
+        self.sync_simple()
+    def simple_select_carrier(self,index):
+        self._select_by_id(self.simple_carrier,self.carriers,index)
+    def simple_select_variant(self,index):
+        self._select_by_id(self.simple_variant,self.variants,index)
+    def simple_new(self):
+        answer=QMessageBox.question(self,'Buat layout baru','Duplikasi template terpilih? Pilih No untuk membuat draft baru.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No|QMessageBox.StandardButton.Cancel)
+        if answer==QMessageBox.StandardButton.Yes:self.clone()
+        elif answer==QMessageBox.StandardButton.No:self.create_draft()
+    def simple_action(self,action):
+        if action in (self.edit_visual,self.edit_guided_visual,self.edit_annotation,self.edit_guided_annotation) and self.current and self.current['builtin']:
+            if QMessageBox.question(self,'Template bawaan','Buat salinan draft terlebih dahulu?')!=QMessageBox.StandardButton.Yes:return
+            if not self.clone():return
+            if not self.current or self.current['builtin']:return
+        action();self.sync_simple()
     def set_template_menu_expanded(self, expanded):
         self.template_actions.setVisible(expanded)
         self.menu_toggle.setText('▾  Sembunyikan menu template' if expanded else '▸  Tampilkan menu template')
@@ -223,19 +360,21 @@ class TemplateWorkspace(QDialog):
         self.refresh_carrier_actions()
         item=self.variants.currentItem();key=item.data(Qt.ItemDataRole.UserRole) if item else None;self.current=next((t for t in self.all_templates() if t['id']==key),None);t=self.current
         self.add_template.setEnabled(self.carriers.currentItem() is not None);self.export_button.setEnabled(t is not None);self.refresh_history();self.validation.setEnabled(bool(t and not t['builtin']));self.multi_validation.setEnabled(bool(t and not t['builtin']));self.visual.setEnabled(bool(t and not t['builtin']));self.comparison.setEnabled(bool(t and not t['builtin']));self.annotation.setEnabled(bool(t and not t['builtin']));self.duplicate.setEnabled(t is not None);self.edit.setEnabled(bool(t and not t['builtin']));self.remove.setEnabled(bool(t and not t['builtin']));self.table.setRowCount(0);self.field_subset.setEnabled(bool(t and not t['builtin']))
-        from docmatch_app.templates.template_activation import is_active
+        from docmatch_app.templates.template_activation import is_active, activation_blockers
         active=is_active(self.data,t)
-        self.publish.setEnabled(bool(t and not t['builtin'] and t.get('validation') and not active))
+        reasons=activation_blockers(t)
+        self.publish.setEnabled(not reasons and not active)
+        self.publish.setToolTip('\n'.join(reasons) or ('Sudah aktif' if active else 'Siap publish'))
         self.deactivate.setEnabled(active)
         if not t:
-            self.title.setText('Tidak ada template');self.state.clear();self.details.clear();self.notes.clear();return
+            self.title.setText('Tidak ada template');self.state.clear();self.details.clear();self.notes.clear();self.sync_simple();return
         self.title.setText(t['name'])
         proof=t.get('validation')
         if t['builtin']:state='Template bawaan · hanya baca'
         elif proof:
             count=len(proof.get('samples',[None]));state=f'Draft · lulus {count} sampel · '+('reuse layout aktif' if proof.get('layout') else 'PDF tervalidasi saja')
         else:state='Draft · belum tervalidasi / tidak tersedia di Pemeriksaan'
-        self.state.setText(('AKTIF PRODUKSI · ' if active else '')+state)
+        self.state.setText(('AKTIF PRODUKSI · ' if active else '')+state+(' | Publish: '+ '; '.join(reasons) if reasons and not t['builtin'] else ''))
         self.details.setText(f"Shipping line: {display_name(t)}\nJenis dokumen: {t['kind']}\nParameter katalog: {len(t['fields'])}\nAturan pembandingan draft: {len(t.get('comparison_rules',{}))}\nID: {t['id']}")
         self.notes.setText(t['notes'] or 'Belum ada catatan.')
         rows=[]
@@ -245,11 +384,12 @@ class TemplateWorkspace(QDialog):
         self.table.setRowCount(len(rows))
         for i,row in enumerate(rows):
             for j,value in enumerate(row):self.table.setItem(i,j,QTableWidgetItem(value))
+        self.sync_simple()
     def change_activation(self, enabled):
         from docmatch_app.templates.template_activation import set_active
         if not self.current or self.current['builtin']:return
         action='Aktifkan' if enabled else 'Nonaktifkan'
-        message=('Template aktif sebelumnya untuk shipping line ini akan diganti. Pemeriksaan tetap memerlukan PDF kompatibel dan konfirmasi.' if enabled else 'Template tetap tersimpan dan dapat dipilih manual jika valid.')
+        message=('Template aktif dengan cakupan sampel atau sidik layout yang bertabrakan akan diganti. Layout lain tetap aktif. Pemeriksaan tetap memerlukan PDF kompatibel dan konfirmasi.' if enabled else 'Template tetap tersimpan dan dapat dipilih manual jika valid.')
         if QMessageBox.question(self,action+' Template',message)!=QMessageBox.StandardButton.Yes:return
         try:data=set_active(self.data,self.current['id'],enabled)
         except ValueError as exc:QMessageBox.warning(self,'Aktivasi ditolak',str(exc));return
@@ -267,7 +407,9 @@ class TemplateWorkspace(QDialog):
     def commit(self,data,select_id=None,action='edit'):
         try:self.data=lifecycle.commit_catalog(self.path,self.data,data,action)
         except Exception as exc:QMessageBox.critical(self,'Gagal menyimpan draft',str(exc));return False
-        self.refresh_carriers();self.select_template(select_id);self.status.setText('Draft & riwayat tersimpan lokal · pilih ulang setelah validasi');return True
+        self.refresh_carriers();
+        if select_id:self.select_template(select_id)
+        self.sync_simple();self.status.setText('Draft & riwayat tersimpan lokal · pilih ulang setelah validasi');return True
     def edit_field_subset(self):
         from docmatch_app.templates.template_integration import select_override_fields
         from docmatch_app.core.comparison.waybill_rules import profile_field_names
@@ -402,7 +544,7 @@ class TemplateWorkspace(QDialog):
         if dlg.exec()!=QDialog.DialogCode.Accepted:return
         try:d=duplicate_template(self.current,dlg.values()['name']);d.update(dlg.values())
         except ValueError as exc:QMessageBox.warning(self,'Draft tidak valid',str(exc));return
-        data=copy.deepcopy(self.data);data['drafts'].append(d);self.commit(data,d['id'],'duplicate')
+        data=copy.deepcopy(self.data);data['drafts'].append(d);return self.commit(data,d['id'],'duplicate')
     def edit_metadata(self):
         if not self.current or self.current['builtin']:return
         dlg=MetadataDialog(self,self.current,False)
@@ -412,18 +554,41 @@ class TemplateWorkspace(QDialog):
         if not self.current or self.current['builtin']:return
         if QMessageBox.question(self,'Hapus Draft','Hapus draft lokal ini? Template bawaan tidak berubah. Shipping line custom hilang dari daftar jika varian terakhir dihapus; dapat dipulihkan melalui Riwayat Versi.')!=QMessageBox.StandardButton.Yes:return
         data=copy.deepcopy(self.data);data['drafts']=[d for d in data['drafts'] if d['id']!=self.current['id']];self.commit(data,action='delete')
-    def edit_annotation(self):
+    def edit_guided_annotation(self):
+        self.edit_annotation(guided=True)
+    def edit_annotation(self,*,guided=False):
         if not self.current or self.current['builtin']:return
         from docmatch_app.ui.template_manager.annotation_editor import AnnotationEditor
-        dlg=AnnotationEditor(self,self.current)
+        dlg=AnnotationEditor(self,self.current,guided=guided)
         if dlg.exec()!=QDialog.DialogCode.Accepted:return
         key=self.current['id'];data=copy.deepcopy(self.data)
-        next(d for d in data['drafts'] if d['id']==key)['annotation_layouts']=dlg.layouts
-        self.commit(data,key)
-    def edit_visual(self):
+        candidate=next(d for d in data['drafts'] if d['id']==key)
+        candidate['annotation_layouts']=dlg.layouts
+        if candidate==self.current:return
+        from docmatch_app.templates.selective_validation import reusable_references
+        try:refs=reusable_references(self.current,candidate,dlg.source)
+        except (ValueError,OSError) as exc:
+            if QMessageBox.question(self,'Validasi lengkap diperlukan',str(exc)+'\nSimpan draft tanpa aktivasi?',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)==QMessageBox.StandardButton.Yes:self.commit(data,key)
+            return
+        from docmatch_app.ui.template_manager.validation_editor import TemplateValidationEditor
+        from docmatch_app.templates.template_activation import set_active
+        candidate.pop('validation',None)
+        validation=TemplateValidationEditor(self,candidate,fixed_source=dlg.source,initial_expected=refs,selective=True,preserve_reuse='layout' in self.current['validation'])
+        if validation.exec()!=QDialog.DialogCode.Accepted:return
+        candidate['validation']=validation.record
+        from docmatch_app.templates.template_activation import prune_active
+        prune_active(data)
+        if QMessageBox.question(self,'Aktifkan perubahan anotasi','Bukti validasi baru tersimpan. Aktifkan revisi ini? Template aktif dengan cakupan yang bertabrakan akan diganti. Layout lain tetap aktif.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)==QMessageBox.StandardButton.Yes:
+            try:data=set_active(data,key)
+            except ValueError as exc:QMessageBox.warning(self,'Aktivasi gagal',str(exc));return
+            self.commit(data,key,'publish')
+        else:self.commit(data,key,'validate')
+    def edit_guided_visual(self):
+        self.edit_visual(guided=True)
+    def edit_visual(self,*,guided=False):
         if not self.current or self.current['builtin']:return
         from docmatch_app.ui.template_manager.visual_field_editor import VisualFieldEditor
-        dlg=VisualFieldEditor(self,self.current)
+        dlg=VisualFieldEditor(self,self.current,guided=guided)
         if dlg.exec()!=QDialog.DialogCode.Accepted:return
         key=self.current['id'];data=copy.deepcopy(self.data)
         next(d for d in data['drafts'] if d['id']==key)['fields']=dlg.fields

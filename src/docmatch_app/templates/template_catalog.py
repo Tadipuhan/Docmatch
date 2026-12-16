@@ -87,8 +87,12 @@ def validate_catalog(data):
             from docmatch_app.templates.template_validation import fingerprint
             import re
             v=d['validation']
-            if not isinstance(v,dict) or not {'fingerprint','sample_sha256','warnings'}<=set(v)<={'fingerprint','sample_sha256','warnings','layout','samples'} or any(not isinstance(v[k],str) or not re.fullmatch(r'[0-9a-f]{64}',v[k]) for k in ('fingerprint','sample_sha256')) or type(v['warnings']) is not int or v['warnings']<0 or v['fingerprint']!=fingerprint(d):
+            if not isinstance(v,dict) or not {'fingerprint','sample_sha256','warnings'}<=set(v)<={'fingerprint','sample_sha256','warnings','layout','samples','references'} or any(not isinstance(v[k],str) or not re.fullmatch(r'[0-9a-f]{64}',v[k]) for k in ('fingerprint','sample_sha256')) or type(v['warnings']) is not int or v['warnings']<0 or v['fingerprint']!=fingerprint(d):
                 raise ValueError('Bukti validasi tidak valid atau sudah kedaluwarsa.')
+            if 'references' in v:
+                refs=v['references']
+                if 'samples' in v or not isinstance(refs,dict) or set(refs)!=names or any(not isinstance(x,str) or len(x)>20000 for x in refs.values()):
+                    raise ValueError('Acuan validasi tidak valid.')
             if 'layout' in v:
                 if custom:raise ValueError('Reuse layout custom belum didukung.')
                 from docmatch_app.templates.template_reusability import validate_signature

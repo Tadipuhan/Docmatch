@@ -135,7 +135,7 @@ def test_actual_anl_distinct_documents(tmp_path):
 
 def test_ui_and_build_wiring():
     root=Path(__file__).resolve().parents[1]
-    assert 'reuse_pdf=self.source if self.reuse.isChecked() else None' in (root/'src/docmatch_app/ui/template_manager/validation_editor.py').read_text(encoding="utf-8")
+    assert 'reuse_pdf=self.source if (self.reuse.isChecked() or self.preserve_reuse) else None' in (root/'src/docmatch_app/ui/template_manager/validation_editor.py').read_text(encoding="utf-8")
     assert 'self._review_reused_template(t,pdf)' in (root/'src/docmatch_app/ui/inspection/inspection_main.py').read_text(encoding="utf-8")
     assert '--hidden-import docmatch_app.templates.template_reusability' in (root/'scripts/build/build_portable.bat').read_text(encoding="utf-8")
 

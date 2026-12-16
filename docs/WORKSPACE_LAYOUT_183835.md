@@ -1,0 +1,2 @@
+# Unified Layout Tool — 1.8.38.3.5
+In-memory prototype: create or duplicate a layout, add/remove fields, configure regions and annotations using existing tools, and inspect existing PDF detection recommendations. SI/PL and arbitrary field names are draft-only; existing catalog schema and production comparison are unchanged. No save, publish, custom detection rules, or multi-layout registry. Reset returns to original workspace baseline. GUI/Windows UAT pending. See results log for targeted tests.

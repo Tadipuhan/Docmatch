@@ -1,0 +1,2 @@
+# v1.8.38.1.8 — End-to-End Integration Testing
+Targeted 194 passed, 5 skipped, 607 deselected (8.01 s). Four new synthetic scenarios cover region selection, snapshot, inline preview/export raster parity and source SHA-256 integrity. Findings and UI host are constructed by the test, not produced by real extraction or GUI. Full baseline run timed out with at least five failures; no final report. Historical nine failures not reconciled. Stage 2, Annotation OFF parity, real SWB and Windows UAT pending. Release gate HOLD. No production rendering changes or dependencies added.

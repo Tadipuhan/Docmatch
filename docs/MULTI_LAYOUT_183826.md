@@ -1,0 +1,6 @@
+# v1.8.38.2.6 — Multi-Layout & Dynamic Extraction Integration (initial)
+Multiple validated drafts per carrier may remain active when their sample scopes or compatible signatures do not conflict. Legacy profile-keyed activation entries remain readable. New entries are keyed by draft ID. Publishing a conflicting scope replaces the prior entry; deactivation affects only the chosen draft. History compares activation by draft ID. Runtime retains the existing compatibility gate and prioritizes exact sample evidence within the active candidate pool; ambiguous matches remain manual. Existing region extraction reads the current PDF, not stored references.
+
+New arbitrary layout reuse is NOT implemented: unsupported native variants, OCR and custom layouts still require per-PDF validation. No automatic region shifting, new extraction engine or Windows UI certification. Back up the catalog before upgrading; older builds cannot read new activation keys. No schema version bump; the new reader accepts legacy keys. Existing native signature checks remain unchanged.
+
+Targeted QA: 60 passed, 6 skipped, 1 failed (pre-existing static assertion in test_template_reusability_18373.py expects old reuse expression, already different in v2.5). New synthetic two-layout test passed. Full regression and real documents pending.

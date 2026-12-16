@@ -1,3 +1,39 @@
+# v1.8.38.3.8 — History, Undo & Redo
+
+- Session history, bounded snapshots, Undo/Redo, publish checkpoint. Development preview.
+
+# v1.8.38.3.7 — Smart Publish & Activation (development preview)
+
+Scoped draft publish, persistent diagnostic evidence, backup and atomic commit. Production activation remains behind existing full validation; annotation scope blocked pending manual review. Windows UAT pending.
+
+# v1.8.38.2.10 — Production Release Validation (HOLD)
+
+Added read-only evidence gate, manual UAT checklist and structural catalog audit. No engine or UI changes. Windows certification pending.
+
+# v1.8.38.2.9 — Windows & Real Document Validation (QA preparation)
+
+Added local QA runner, PDF diagnostics, Windows batch entry point and manual UAT protocol. No production engine changes. Linux targeted regression: 43 passed, 15 skipped. Windows and original documents pending.
+
+# v1.8.38.2.6 — Multi-Layout & Dynamic Extraction Integration (initial)
+
+Multiple validated drafts per carrier may remain active when their sample scopes or compatible signatures do not conflict. Legacy profile-keyed activation entries remain readable. New entries are keyed by draft ID. Publishing a conflicting scope replaces the prior entry; deactivation affects only the chosen draft. History compares activation by draft ID. Runtime retains the existing compatibility gate and prioritizes exact sample evidence within the active candidate pool; ambiguous matches remain manual. Existing region extraction reads the current PDF, not stored references.
+
+New arbitrary layout reuse is NOT implemented: unsupported native variants, OCR and custom layouts still require per-PDF validation. No automatic region shifting, new extraction engine or Windows UI certification. Back up the catalog before upgrading; older builds cannot read new activation keys. No schema version bump; the new reader accepts legacy keys. Existing native signature checks remain unchanged.
+
+Targeted QA: 60 passed, 6 skipped, 1 failed (pre-existing static assertion in test_template_reusability_18373.py expects old reuse expression, already different in v2.5). New synthetic two-layout test passed. Full regression and real documents pending.
+
+# v1.8.38.2.5 — Dual-Mode Synchronization & Regression
+
+Both modes share one workspace and catalog. Simple selectors now synchronize by stable IDs, not row indexes. Refresh after classic selection, empty search, restore, archive and successful commits flows through show_template. Mode chooser defaults to current mode; switching clears classic search when necessary and preserves the selected template if available. Signal blockers prevent recursive combo updates. No schema or engine changes. Existing lifecycle invalidates stale proofs and rejects stale catalog writes; this is not cross-process locking.
+
+QA: targeted Linux regression 44 passed, 5 skipped. New catalog regression passed; new GUI regression skipped because PySide6 is unavailable. Windows UAT, full regression, real SWB/BL and production export validation remain pending.
+
+# v1.8.38.2.3 — Guided Annotation Editor
+Simple Mode opens the shared AnnotationEditor with guided instructions, all-parameter simulation initially enabled, optional advanced settings, and a session-only preview acknowledgement. Classic Mode retains its existing controls and save behavior. Open an original PDF, choose a parameter, render, drag a textbox or change position preferences, inspect every page, acknowledge and save the draft. Changes invalidate acknowledgement; a preview with no boxes or reported overflow cannot be acknowledged. This is not automatic collision certification. Only annotation_layouts is written by the workspace; fields and comparison rules are unchanged. Existing full validation and activation remain mandatory. No new dependencies or storage schema. Targeted tests: 37 passed, 4 skipped including the new GUI test (PySide6 unavailable). Windows and real documents not tested. Independent activation and production export synchronization remain pending.
+
+# v1.8.38.2.2 — Guided Extraction Editor
+Simple Mode opens the existing visual field editor with guided instructions, hidden optional coordinate controls, manual review counter and next parameter navigation. Open an original PDF, select a parameter, resize existing region or draw a new one, test, compare with original, confirm, save draft. Draw adds a region; use resize to replace geometry. Review is session-only and invalidated on PDF, OCR option or region changes. Full Template Validation remains mandatory. Classic Mode uses the existing editor. No extraction engine or storage schema changes. OCR checkbox remains a test option, not a new persisted production policy. Cancelled duplication does not open the editor. No new dependencies. Targeted regression 31 passed, 6 skipped; GUI unavailable (PySide6 missing). No Windows or real document certification.
+
 # v1.8.38.1.7 — Preview & Export Production Synchronization
 Development build, partial synchronization. Existing render snapshot now also feeds margin preview and export; margin editor uses the same groups. Inline worker results are checked against current snapshot fingerprint and source digest. Source destination aliases are rejected in notes writers and main Waybill export. Manual-only inline operations accepted. No new dependencies. Targeted Linux pytest: 190 passed, 5 skipped, 607 deselected, 7.59s. GUI Windows, real SWB, full regression and Stage 2 synchronization remain pending. ON/OFF remain distinct layouts; no shared resolved geometry cache for export. Export regenerates current state; preview overlays may differ until refreshed. Historical nine baseline failures unresolved.
 # v1.8.38.1.6 — Parent–Child Region Integration
@@ -318,3 +354,54 @@ Full regression final: 568 passed, 9 failed, 178 skipped, 121.87 s. Failures:
 - tests.test_ordered_right_lane_183613::test_correction_lane_is_strictly_top_to_bottom_independent_of_input_order
 - tests.test_ordered_right_lane_183613::test_agent_is_not_cargo_but_is_retained_separately
 - tests.test_precise_strike_183636::test_worker_serializes_comparison_pairs
+
+## v1.8.38.1.8 — End-to-End Integration Testing
+- Added four synthetic region-to-PDF integration scenarios.
+- Targeted: 194 passed, 5 skipped, 607 deselected. Full baseline run timed out with at least five failures. Production HOLD.
+
+## v1.8.38.2.1 — Dual-Mode Foundation
+- Add Classic/Simple mode chooser and shared workspace task navigation. See docs/DUAL_MODE_183821.md.
+
+## v1.8.38.2.1 — UI Revision 01
+- R1 visual mode selector and Simple Mode dashboard cards; existing template engine retained.
+
+## 1.8.38.2.4
+- Reuse reviewed single-sample references for annotation-only revisions; rerun checks before activation.
+
+## 1.8.38.2.7
+- Stage 2 session-bound template hints, scope and comparison rules; conservative single-region support.
+- Reconcile reuse wiring assertion.
+
+## v1.8.38.2.8
+- Initial final annotation selection and Stage 2 note consistency. See docs/FINAL_CONSISTENCY_183828.md.
+
+## 1.8.38.2.10.1
+- Publish readiness diagnostics, extraction-only diagnostic, reference confirmation, QA batch relocation. Release HOLD; see docs/PUBLISH_ACTIVATION_18382101.md.
+
+## v1.8.38.2.10.2 — Template Manager Startup Hotfix
+- Defer Simple Mode tooltip synchronization until widgets exist.
+- Include exception class in Template Manager startup error dialogs.
+- Preserve QA folder structure and validation gates.
+
+## 1.8.38.3.1 — Unified Workspace Foundation (preview)
+- Add optional read-only Universal Studio with shared PDF session, navigation and tool context. Existing editors and activation unchanged. Windows UAT pending.
+
+## v1.8.38.3.1.1
+- Adaptive Studio layout and direct third mode; Windows UAT pending.
+
+## v1.8.38.3.2
+- Shared in-memory draft, canvas selection and schematic live preview. Windows UAT pending.
+
+## 1.8.38.3.3
+- Unified Extraction draft region editor and before/after spatial extraction test.
+- Windows UAT pending.
+
+## 1.8.38.3.4
+- Shared annotation draft controls and existing PDF simulation renderer integration. Windows UAT pending.
+
+## 1.8.38.3.5 — Unified Layout Tool
+- In-memory layout creation, duplication, parameter editing and detection recommendation.
+- Production catalog unchanged; Windows UAT pending.
+
+## 1.8.38.3.6
+- Scoped draft validation preview; no activation.
