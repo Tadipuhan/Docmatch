@@ -8,4 +8,4 @@ def test_shortcut_guide_menu_only():
     assert source.count("menu.addAction('Keyboard Shortcut',self.show_shortcut_guide)") == 1
     assert "('F1','Panduan keyboard shortcut',self.show_shortcut_guide)" in source
     assert 'shortcut.activated.connect(callback)' in source
-    assert 'Dynamic Properties Panel | Rev03' in source
+    assert 'Dynamic Properties Panel | Rev04' in source

@@ -1,0 +1,2 @@
+# Rev04
+Equal-stretch header replaces native corner widget. Three 36px tabs, 32x36 overflow, 4px spacing, 8px right gutter. Popup right-aligned to overflow and clamped to screen. White menu, soft red hover, monochrome check SVG. Reset label shortened. Existing actions and splitters retained. Three historical source assertions updated to reflect new header/version. Qt runtime unavailable; Windows visual verification pending.

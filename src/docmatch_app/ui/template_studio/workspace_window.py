@@ -1,5 +1,5 @@
 """Unified workspace foundation: shared PDF preview and read-only tool context."""
-from PySide6.QtCore import Qt, QTimer, QSize, Signal
+from PySide6.QtCore import Qt, QTimer, QSize, Signal, QPoint
 from PySide6.QtNetwork import QNetworkInformation
 from PySide6.QtGui import QFont, QColor, QPen, QPainterPath, QBrush, QPainter, QPixmap, QIcon, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
@@ -32,15 +32,6 @@ class StudioCanvas(FieldCanvas):
             if hits: self.picked.emit(min(hits)[1])
             event.accept(); return
         super().mousePressEvent(event)
-
-class FullWidthTabBar(QTabBar):
-    def tabSizeHint(self, index):
-        size = super().tabSizeHint(index)
-        corner = self.parentWidget().cornerWidget(Qt.Corner.TopRightCorner)
-        width = max(1, self.parentWidget().contentsRect().width() - (corner.width() if corner else 0) - 10)
-        count = max(1, self.count())
-        size.setWidth(width // count + (1 if index < width % count else 0))
-        return size
 
 class StudioWindow(QDialog):
     def __init__(self, parent=None, template=None):
@@ -80,7 +71,7 @@ class StudioWindow(QDialog):
             QSplitter::handle:vertical:hover, QSplitter::handle:vertical:pressed { background:transparent; border-top:1px solid #B87983; } QToolButton { border:0; border-radius:5px; background:#E8EAED; color:#292B30; font-size:20px; } QToolButton::menu-indicator { image:none; } QScrollArea { border:0; background:transparent; }
             QPlainTextEdit { background:white; border:1px solid #E5E7EB; border-radius:9px; padding:7px; }
         """.replace("CHEVRON_PATH", Path(__file__).with_name("studio_chevron.svg").as_posix()))
-        self.setWindowTitle('DocMatch — Universal Template Studio | Dynamic Properties Panel | Rev03')
+        self.setWindowTitle('DocMatch — Universal Template Studio | Dynamic Properties Panel | Rev04')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.resize(1280, 680)
         self.setMinimumSize(960, 580)
@@ -158,7 +149,15 @@ class StudioWindow(QDialog):
         em.addStretch()
         self.canvas_stack.addWidget(empty); self.canvas_stack.addWidget(self.canvas); split.addWidget(center)
         right=QWidget(); self.right=right; right.setMinimumWidth(300); outer=QVBoxLayout(right); outer.setContentsMargins(0,0,0,0); outer.setSpacing(7)
-        self.tabs=QTabWidget(); self.tabs.setTabBar(FullWidthTabBar(self.tabs)); self.tabs.tabBar().setExpanding(True); self.tabs.tabBar().setUsesScrollButtons(False); self.tabs.tabBar().setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed); outer.addWidget(self.tabs,1)
+        self.inspector_header=QWidget(); header=QHBoxLayout(self.inspector_header); header.setContentsMargins(0,0,8,0); header.setSpacing(4); outer.addWidget(self.inspector_header)
+        self.tabs=QTabWidget(); self.tabs.tabBar().hide(); outer.addWidget(self.tabs,1)
+        self.inspector_tabs=QButtonGroup(self); self.inspector_tabs.setExclusive(True)
+        for index,label in enumerate(('Properti','Validasi','Riwayat')):
+            button=QPushButton(label); button.setObjectName('inspectorTab'); button.setCheckable(True); button.setFixedHeight(36); button.setMinimumWidth(0); button.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); self.inspector_tabs.addButton(button,index); header.addWidget(button,1)
+        self.inspector_tabs.button(0).setChecked(True)
+        self.inspector_tabs.idClicked.connect(self.tabs.setCurrentIndex)
+        self.tabs.currentChanged.connect(lambda index: self.inspector_tabs.button(index).setChecked(True) if self.inspector_tabs.button(index) else None)
+        self.inspector_header.setStyleSheet('QPushButton#inspectorTab { background:#E8EAED; border:0; border-radius:7px; padding:0; color:#555B64; font-weight:600; } QPushButton#inspectorTab:hover { background:#F6DCE0; } QPushButton#inspectorTab:checked { background:#850D1C; color:white; }')
         scroll=QScrollArea(); scroll.setWidgetResizable(True); scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.tabs.addTab(scroll,'Properti')
         prop=QWidget(); scroll.setWidget(prop); rl=QVBoxLayout(prop); rl.setContentsMargins(0,9,0,6); rl.setSpacing(5); self.heading=QLabel(); self.heading.setStyleSheet('font-weight:600;color:#555B64'); self.heading.setWordWrap(True); rl.addWidget(self.heading)
         self.fields = QListWidget(); self.fields.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.fields.setWordWrap(True); self.fields.setMinimumHeight(90); rl.addWidget(self.fields)
@@ -201,12 +200,22 @@ class StudioWindow(QDialog):
         self.property_split=QSplitter(Qt.Orientation.Vertical); self.property_split.setHandleWidth(5); self.property_split.setChildrenCollapsible(False)
         for widget in (self.parameter_section,self.controls_section,self.preview_section,self.template_info): self.property_split.addWidget(widget)
         self.property_split.setSizes([160,280,120,75]); rl.addWidget(self.property_split,1)
-        self.more_button=QToolButton(); self.more_button.setText('⋯'); self.more_button.setFixedSize(30,32); self.more_button.setAccessibleName('Pengaturan panel'); self.more_button.setToolTip('Pengaturan panel dan pintasan'); self.more_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.more_button=QToolButton(); self.more_button.setText('⋯'); self.more_button.setFixedSize(32,36); self.more_button.setAccessibleName('Pengaturan panel'); self.more_button.setToolTip('Pengaturan panel dan pintasan')
         menu=QMenu(self.more_button)
         for label,widget in [('Daftar parameter',self.parameter_section),('Kontrol konfigurasi',self.controls_section),('Hasil uji / preview',self.preview_section),('Informasi template',self.template_info)]:
             action=menu.addAction(label); action.setCheckable(True); action.setChecked(True); action.toggled.connect(widget.setVisible)
-        menu.addSeparator(); menu.addAction('Reset ukuran dan tampilan panel',self.reset_workspace_layout); menu.addAction('Keyboard Shortcut',self.show_shortcut_guide)
-        self.more_button.setMenu(menu); self.panel_menu=menu; self.tabs.setCornerWidget(self.more_button,Qt.Corner.TopRightCorner)
+        menu.addSeparator(); menu.addAction('Reset tampilan panel',self.reset_workspace_layout); menu.addAction('Keyboard Shortcut',self.show_shortcut_guide)
+        self.panel_menu=menu; header.addWidget(self.more_button,0)
+        self.more_button.setStyleSheet('QToolButton { background:#E8EAED; border:0; border-radius:7px; color:#292B30; font-size:20px; } QToolButton:hover, QToolButton:pressed { background:#F6DCE0; color:#850D1C; }')
+        menu.setStyleSheet("""QMenu { background:#FFFFFF; border:1px solid #E1E3E7; border-radius:9px; padding:6px; color:#292B30; }
+            QMenu::item { padding:8px 12px 8px 30px; border-radius:5px; margin:1px 0; }
+            QMenu::item:selected { background:#F8E9EC; color:#850D1C; }
+            QMenu::indicator { width:14px; height:14px; left:9px; }
+            QMenu::indicator:checked { image:url(CHECK_PATH); }
+            QMenu::indicator:unchecked { image:none; }
+            QMenu::separator { height:1px; background:#E8EAED; margin:5px 8px; }
+        """.replace('CHECK_PATH', '"'+Path(__file__).with_name('studio_menu_check.svg').as_posix()+'"'))
+        self.more_button.clicked.connect(self.open_panel_menu)
         split.addWidget(right); split.setSizes([760,300]); split.setChildrenCollapsible(False); split.setStretchFactor(0,1); split.setStretchFactor(1,0)
         self.status=QLabel(); self.status.setStyleSheet('background:white;color:#292B30;padding:3px 8px;border-top:1px solid #D8DADF'); self.status.setFixedHeight(26); root.addWidget(self.status)
         self.zoom.currentTextChanged.connect(self.change_zoom)
@@ -221,6 +230,19 @@ class StudioWindow(QDialog):
         for field in (self.state.template or {}).get('fields',[]): self.fields.addItem(field['name'])
         if self.fields.count(): self.fields.setCurrentRow(0)
         self.refresh_context()
+
+    def open_panel_menu(self):
+        menu=self.panel_menu
+        menu.ensurePolished()
+        size=menu.sizeHint()
+        anchor=self.more_button.mapToGlobal(QPoint(self.more_button.width(),self.more_button.height()+4))
+        screen=self.more_button.screen().availableGeometry()
+        x=max(screen.left(),min(anchor.x()-size.width(),screen.right()-size.width()+1))
+        y=anchor.y()
+        if y+size.height()>screen.bottom()+1:
+            y=self.more_button.mapToGlobal(QPoint(0,0)).y()-size.height()-4
+        y=max(screen.top(),min(y,screen.bottom()-size.height()+1))
+        menu.popup(QPoint(x,y))
 
     def init_connection_status(self):
         # OS reachability only: no HTTP requests, DNS probes or document transfers.

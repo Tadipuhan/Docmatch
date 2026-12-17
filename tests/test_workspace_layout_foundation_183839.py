@@ -18,7 +18,7 @@ def test_rev01_visual_structure():
 def test_rev02_visual_structure():
     source=(Path(__file__).resolve().parents[1]/'src/docmatch_app/ui/template_studio/workspace_window.py').read_text(encoding='utf-8')
     assert "brand=QLabel" not in source
-    for token in ('FullWidthTabBar','QScrollBar::handle:vertical','QComboBox::down-arrow','reachabilityChanged.connect','Reachability.Online','rl.addWidget(self.properties,1)'):
+    for token in ('self.inspector_tabs','QScrollBar::handle:vertical','QComboBox::down-arrow','reachabilityChanged.connect','Reachability.Online','rl.addWidget(self.properties,1)'):
         assert token in source
     assert (Path(__file__).resolve().parents[1]/'src/docmatch_app/ui/template_studio/studio_chevron.svg').is_file()
 
