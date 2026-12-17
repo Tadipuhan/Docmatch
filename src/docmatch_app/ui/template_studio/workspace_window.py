@@ -4,7 +4,7 @@ from PySide6.QtNetwork import QNetworkInformation
 from PySide6.QtGui import QFont, QColor, QPen, QPainterPath, QBrush, QPainter, QPixmap, QIcon, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QButtonGroup, QSplitter, QComboBox, QFileDialog, QMessageBox,
-    QPlainTextEdit, QListWidget, QCheckBox, QSizePolicy, QGraphicsSimpleTextItem, QGraphicsItem, QInputDialog, QApplication, QTabWidget, QScrollArea, QStackedWidget, QFrame, QTabBar, QGridLayout, QGraphicsView)
+    QPlainTextEdit, QListWidget, QCheckBox, QSizePolicy, QGraphicsSimpleTextItem, QGraphicsItem, QInputDialog, QApplication, QTabWidget, QScrollArea, QStackedWidget, QFrame, QTabBar, QGridLayout, QGraphicsView, QDoubleSpinBox, QToolButton, QMenu)
 from docmatch_app.ui.template_manager.visual_field_editor import FieldCanvas
 from docmatch_app.core.extraction.visual_field_engine import page_rect, normalize_rect
 from docmatch_app.templates.annotation_settings import default_settings
@@ -12,6 +12,7 @@ import pymupdf as fitz
 import tempfile
 from pathlib import Path
 from .workspace_state import WorkspaceState, TOOLS
+from .properties_geometry import region_to_xywh, xywh_to_region
 
 class StudioCanvas(FieldCanvas):
     picked = Signal(int)
@@ -35,7 +36,8 @@ class StudioCanvas(FieldCanvas):
 class FullWidthTabBar(QTabBar):
     def tabSizeHint(self, index):
         size = super().tabSizeHint(index)
-        width = max(1, self.parentWidget().contentsRect().width() - 10)
+        corner = self.parentWidget().cornerWidget(Qt.Corner.TopRightCorner)
+        width = max(1, self.parentWidget().contentsRect().width() - (corner.width() if corner else 0) - 10)
         count = max(1, self.count())
         size.setWidth(width // count + (1 if index < width % count else 0))
         return size
@@ -73,16 +75,18 @@ class StudioWindow(QDialog):
             QTabBar::tab { padding:8px 0; background:#E8EAED; color:#555B64; border:0; border-radius:6px; }
             QTabBar::tab:selected { background:#850D1C; color:white; }
             QTabBar::tab:!selected:hover { background:#DFE2E6; }
-            QScrollArea { border:0; background:transparent; }
+            QSplitter::handle { background:transparent; border:0; }
+            QSplitter::handle:horizontal:hover, QSplitter::handle:horizontal:pressed { background:transparent; border-left:1px solid #B87983; }
+            QSplitter::handle:vertical:hover, QSplitter::handle:vertical:pressed { background:transparent; border-top:1px solid #B87983; } QToolButton { border:0; border-radius:5px; background:#E8EAED; color:#292B30; font-size:20px; } QToolButton::menu-indicator { image:none; } QScrollArea { border:0; background:transparent; }
             QPlainTextEdit { background:white; border:1px solid #E5E7EB; border-radius:9px; padding:7px; }
         """.replace("CHEVRON_PATH", Path(__file__).with_name("studio_chevron.svg").as_posix()))
-        self.setWindowTitle('DocMatch — Universal Template Studio | Navigation & Global Toolbar')
+        self.setWindowTitle('DocMatch — Universal Template Studio | Dynamic Properties Panel | Rev03')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.resize(1280, 680)
         self.setMinimumSize(960, 580)
         root = QVBoxLayout(self); root.setContentsMargins(0,0,0,0); root.setSpacing(0)
-        body = QHBoxLayout(); body.setSpacing(0); root.addLayout(body,1)
-        left = QWidget(); left.setObjectName('studioNavigation'); left.setFixedWidth(190)
+        body = QSplitter(Qt.Orientation.Horizontal); self.workspace_split=body; body.setChildrenCollapsible(False); body.setHandleWidth(5); root.addWidget(body,1)
+        left = QWidget(); left.setObjectName('studioNavigation'); left.setMinimumWidth(160); left.setMaximumWidth(360); self.navigation=left
         left.setStyleSheet("""
             QWidget#studioNavigation { background:#292B30; }
             QWidget#studioNavigation QLabel { background:transparent; border:0; color:#D8DADF; padding:0; }
@@ -110,7 +114,7 @@ class StudioWindow(QDialog):
         section('AKSI WORKSPACE'); self.undo_button=nav('Undo',lambda:self.history_move(False)); self.redo_button=nav('Redo',lambda:self.history_move(True)); nav('Riwayat',self.show_history)
         section('PUBLISH & AKTIVASI'); self.nav_validate=nav('Validasi Template',self.run_validation); self.nav_publish=nav('Publish Draft',self.publish_draft)
         ll.addStretch(); self.connection_label=QLabel(); ll.addWidget(self.connection_label); self.init_connection_status()
-        main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(8,8,8,8); ml.setSpacing(6); body.addWidget(main,1)
+        main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(8,8,8,8); ml.setSpacing(6); body.addWidget(main); body.setStretchFactor(0,0); body.setStretchFactor(1,1); body.setSizes([190,1000]); self.main_area=main
         # Single row on wide screens; compact fallback uses two balanced groups.
         toolbar=QWidget(); toolbar.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); self.toolbar_grid=QGridLayout(toolbar); self.toolbar_grid.setContentsMargins(0,0,0,0); self.toolbar_grid.setSpacing(6); ml.addWidget(toolbar)
         self.view_group=QWidget(); bar=QHBoxLayout(self.view_group); bar.setContentsMargins(0,0,0,0); bar.setSpacing(5)
@@ -137,11 +141,10 @@ class StudioWindow(QDialog):
         self.publish_button=control(action_bar,'Publish Draft',self.publish_draft,'Simpan draft lokal nonaktif','#850D1C')
         control(action_bar,'Kembali',self.reject,'Kembali ke Template Manager')
         self.shortcut_specs=[('Ctrl+O','Buka PDF',self.open_button.click),('Alt+Left','Halaman sebelumnya',self.prev_button.click),('Alt+Right','Halaman berikutnya',self.next_button.click),('Ctrl+I','Tampilkan / sembunyikan Properti',self.panel_toggle.click),('Ctrl+Z','Undo',self.undo_button.click),('Ctrl+Shift+Z','Redo',self.redo_button.click),('Ctrl+Y','Redo',self.redo_button.click),('F1','Panduan keyboard shortcut',self.show_shortcut_guide)]
-        self.guide_button=nav('Keyboard Shortcut',self.show_shortcut_guide); ll.removeWidget(self.guide_button); ll.insertWidget(ll.count()-2,self.guide_button); self.guide_button.setToolTip('Panduan keyboard shortcut (F1)')
         self.shortcuts=[]
         for key, description, callback in self.shortcut_specs:
             shortcut=QShortcut(QKeySequence(key),self); shortcut.setContext(Qt.ShortcutContext.WindowShortcut); shortcut.activated.connect(callback); self.shortcuts.append(shortcut)
-        split=QSplitter(Qt.Orientation.Horizontal); self.split=split; ml.addWidget(split,1)
+        split=QSplitter(Qt.Orientation.Horizontal); split.setHandleWidth(5); self.split=split; ml.addWidget(split,1)
         center=QWidget(); cl=QHBoxLayout(center); cl.setContentsMargins(0,0,0,0); cl.setSpacing(6)
         tools=QVBoxLayout(); cl.addLayout(tools); self.interaction=QComboBox(); self.interaction.addItems(['Pan','Pilih region','Gambar draft','Tambah region']); self.interaction.hide(); tools.addWidget(self.interaction)
         self.canvas_buttons=QButtonGroup(self); self.canvas_buttons.setExclusive(True)
@@ -154,13 +157,20 @@ class StudioWindow(QDialog):
         hint=QLabel('Gunakan Buka PDF pada toolbar untuk memulai.'); hint.setAlignment(Qt.AlignmentFlag.AlignCenter); hint.setWordWrap(True); em.addWidget(hint)
         em.addStretch()
         self.canvas_stack.addWidget(empty); self.canvas_stack.addWidget(self.canvas); split.addWidget(center)
-        right=QWidget(); self.right=right; right.setMinimumWidth(250); outer=QVBoxLayout(right); outer.setContentsMargins(0,0,0,0); outer.setSpacing(7)
+        right=QWidget(); self.right=right; right.setMinimumWidth(300); outer=QVBoxLayout(right); outer.setContentsMargins(0,0,0,0); outer.setSpacing(7)
         self.tabs=QTabWidget(); self.tabs.setTabBar(FullWidthTabBar(self.tabs)); self.tabs.tabBar().setExpanding(True); self.tabs.tabBar().setUsesScrollButtons(False); self.tabs.tabBar().setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed); outer.addWidget(self.tabs,1)
         scroll=QScrollArea(); scroll.setWidgetResizable(True); scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn); scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.tabs.addTab(scroll,'Properti')
         prop=QWidget(); scroll.setWidget(prop); rl=QVBoxLayout(prop); rl.setContentsMargins(0,9,0,6); rl.setSpacing(5); self.heading=QLabel(); self.heading.setStyleSheet('font-weight:600;color:#555B64'); self.heading.setWordWrap(True); rl.addWidget(self.heading)
-        self.fields = QListWidget(); self.fields.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.fields.setWordWrap(True); self.fields.setMinimumHeight(90); self.fields.setMaximumHeight(150); rl.addWidget(self.fields)
+        self.fields = QListWidget(); self.fields.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.fields.setWordWrap(True); self.fields.setMinimumHeight(90); rl.addWidget(self.fields)
         self.editor = QWidget(); el = QVBoxLayout(self.editor); el.setContentsMargins(0,0,0,0); el.setSpacing(5)
         self.region_list = QComboBox(); el.addWidget(self.region_list)
+        coordinates=QGridLayout(); coordinates.setSpacing(5); el.addLayout(coordinates)
+        self.coordinate_inputs=[]
+        for n,label in enumerate(('X','Y','W','H')):
+            spin=QDoubleSpinBox(); spin.setDecimals(6); spin.setRange(0,1); spin.setSingleStep(0.001); spin.setPrefix(label+'  '); spin.setKeyboardTracking(False); spin.setAccessibleName(label); spin.setMinimumWidth(0); spin.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
+            coordinates.addWidget(spin,n//2,n%2); self.coordinate_inputs.append(spin)
+        self.apply_coordinates=QPushButton('Terapkan koordinat'); self.apply_coordinates.clicked.connect(self.commit_coordinates); el.addWidget(self.apply_coordinates)
+        self.region_list.currentIndexChanged.connect(self.sync_coordinates)
         actions = QHBoxLayout(); actions.setSpacing(6); el.addLayout(actions)
         for label, action in [('Koordinat','coords'),('Hapus','remove'),('↑','up'),('↓','down')]:
             b=QPushButton(label); b.clicked.connect(lambda checked=False,a=action:self.region_action(a)); b.setMinimumWidth(0); b.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); actions.addWidget(b,1)
@@ -175,15 +185,34 @@ class StudioWindow(QDialog):
         for label,action in [('Layout baru',lambda:self.create_layout(False)),('Duplikasi layout',lambda:self.create_layout(True)),('Tambah parameter',lambda:self.edit_parameter('add')),('Hapus parameter',lambda:self.edit_parameter('remove')),('Deteksi PDF',self.detect_layout)]:
             b=QPushButton(label); b.clicked.connect(action); lay.addWidget(b)
         rl.addWidget(self.layout_editor)
-        self.properties=QPlainTextEdit(); self.properties.setReadOnly(True); self.properties.setMinimumHeight(72); self.properties.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred); self.properties.setMaximumHeight(100); rl.addWidget(self.properties,1); rl.addStretch()
+        self.context_summary=QLabel(); self.context_summary.setWordWrap(True); self.context_summary.setStyleSheet("background:white;border:1px solid #E5E7EB;border-radius:7px;padding:7px"); rl.addWidget(self.context_summary)
+        self.result_heading=QLabel("Hasil uji / preview"); rl.addWidget(self.result_heading)
+        self.properties=QPlainTextEdit(); self.properties.setReadOnly(True); self.properties.setMinimumHeight(72); self.properties.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred); rl.addWidget(self.properties,1); rl.addStretch()
         for title,description,action in [('Validasi','Validasi independen menggunakan engine yang tersedia.',self.run_validation),('Riwayat','Riwayat sesi aktif (Before / After).',self.show_history)]:
             tab=QWidget(); tl=QVBoxLayout(tab); tl.setContentsMargins(0,9,0,6); label=QLabel(description); label.setWordWrap(True); tl.addWidget(label); button=QPushButton('Buka '+title); button.clicked.connect(action); tl.addWidget(button); tl.addStretch(); self.tabs.addTab(tab,title)
         self.template_info=QLabel(); self.template_info.setWordWrap(True); self.template_info.setStyleSheet('background:#FFFFFF;border:1px solid #E5E7EB;border-radius:9px;padding:9px'); rl.insertWidget(rl.count()-1,self.template_info)
+        # Reparent existing controls into independently resizable sections.
+        self.parameter_section=QWidget(); pl=QVBoxLayout(self.parameter_section); pl.setContentsMargins(0,0,0,0); pl.addWidget(self.heading); pl.addWidget(self.fields,1)
+        self.controls_section=QWidget(); ctl=QVBoxLayout(self.controls_section); ctl.setContentsMargins(0,0,0,0); ctl.setSpacing(5)
+        for widget in (self.editor,self.annotation_editor,self.layout_editor,self.context_summary): ctl.addWidget(widget)
+        ctl.addStretch(1)
+        self.preview_section=QWidget(); pv=QVBoxLayout(self.preview_section); pv.setContentsMargins(0,0,0,0); pv.addWidget(self.result_heading); pv.addWidget(self.properties,1)
+        while rl.count(): rl.takeAt(0)
+        self.property_split=QSplitter(Qt.Orientation.Vertical); self.property_split.setHandleWidth(5); self.property_split.setChildrenCollapsible(False)
+        for widget in (self.parameter_section,self.controls_section,self.preview_section,self.template_info): self.property_split.addWidget(widget)
+        self.property_split.setSizes([160,280,120,75]); rl.addWidget(self.property_split,1)
+        self.more_button=QToolButton(); self.more_button.setText('⋯'); self.more_button.setFixedSize(30,32); self.more_button.setAccessibleName('Pengaturan panel'); self.more_button.setToolTip('Pengaturan panel dan pintasan'); self.more_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu=QMenu(self.more_button)
+        for label,widget in [('Daftar parameter',self.parameter_section),('Kontrol konfigurasi',self.controls_section),('Hasil uji / preview',self.preview_section),('Informasi template',self.template_info)]:
+            action=menu.addAction(label); action.setCheckable(True); action.setChecked(True); action.toggled.connect(widget.setVisible)
+        menu.addSeparator(); menu.addAction('Reset ukuran dan tampilan panel',self.reset_workspace_layout); menu.addAction('Keyboard Shortcut',self.show_shortcut_guide)
+        self.more_button.setMenu(menu); self.panel_menu=menu; self.tabs.setCornerWidget(self.more_button,Qt.Corner.TopRightCorner)
         split.addWidget(right); split.setSizes([760,300]); split.setChildrenCollapsible(False); split.setStretchFactor(0,1); split.setStretchFactor(1,0)
         self.status=QLabel(); self.status.setStyleSheet('background:white;color:#292B30;padding:3px 8px;border-top:1px solid #D8DADF'); self.status.setFixedHeight(26); root.addWidget(self.status)
         self.zoom.currentTextChanged.connect(self.change_zoom)
         self.labels.currentIndexChanged.connect(self.refresh_context)
         self.panel_toggle.toggled.connect(self.toggle_panel)
+        body.splitterMoved.connect(self.navigation_resized)
         split.splitterMoved.connect(lambda *_: QTimer.singleShot(0,self.apply_zoom))
         self.fields.currentRowChanged.connect(self.field_changed)
         self.interaction.currentIndexChanged.connect(self.update_mode)
@@ -437,6 +466,28 @@ class StudioWindow(QDialog):
             QMessageBox.warning(self,'Draft tidak diubah',str(exc))
         self.refresh_context()
 
+    def sync_coordinates(self, *_):
+        fields=(self.state.template or {}).get('fields',[])
+        row=self.fields.currentRow(); index=self.region_list.currentIndex()
+        regions=fields[row].get('regions',[]) if 0<=row<len(fields) else []
+        valid=0<=index<len(regions)
+        editable=valid and self.state.document is not None and self.state.tool=='Extraction'
+        values=region_to_xywh(regions[index]) if valid else (0,0,0,0)
+        for spin,value in zip(self.coordinate_inputs,values):
+            spin.setValue(value); spin.setEnabled(editable)
+        self.apply_coordinates.setEnabled(editable)
+
+    def commit_coordinates(self):
+        if not self.apply_coordinates.isEnabled(): return
+        try:
+            index=self.region_list.currentIndex()
+            old=self.state.current_field()['regions'][index]
+            region=xywh_to_region(old[0],*[spin.value() for spin in self.coordinate_inputs])
+            self.state.edit_regions('replace',index,region)
+        except (ValueError,IndexError,KeyError,TypeError) as exc:
+            QMessageBox.warning(self,'Koordinat tidak diterapkan',str(exc)); return
+        self.refresh_context()
+
     def region_action(self, action):
         try:
             index=self.region_list.currentIndex()
@@ -535,9 +586,12 @@ class StudioWindow(QDialog):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self.update_toolbar_layout()
+
+    def update_toolbar_layout(self):
         if not hasattr(self, 'toolbar_grid') or not hasattr(self, 'action_group'):
             return
-        available = self.width() - 190 - 16
+        available = self.main_area.width() - 16 if hasattr(self, "main_area") else self.width() - 206
         required = self.view_group.minimumSizeHint().width() + self.action_group.minimumSizeHint().width() + 6
         compact = available < required
         if getattr(self, '_compact_toolbar', None) != compact:
@@ -569,6 +623,19 @@ class StudioWindow(QDialog):
         close = QPushButton('Tutup'); close.clicked.connect(dialog.accept); layout.addWidget(close)
         dialog.exec()
 
+    def navigation_resized(self,*_):
+        self.update_toolbar_layout()
+        QTimer.singleShot(0,self.apply_zoom)
+
+    def reset_workspace_layout(self):
+        for action in self.panel_menu.actions():
+            if action.isCheckable(): action.setChecked(True)
+        self.panel_toggle.setChecked(True)
+        self.workspace_split.setSizes([190,max(300,self.width()-190)])
+        self.split.setSizes([max(250,self.main_area.width()-320),320])
+        self.property_split.setSizes([160,280,120,75])
+        self.navigation_resized()
+
     def toggle_panel(self,visible):
         self.right.setVisible(visible)
         QTimer.singleShot(0,self.apply_zoom)
@@ -598,7 +665,7 @@ class StudioWindow(QDialog):
         self.undo_button.setEnabled(self.state.history.cursor>0)
         self.redo_button.setEnabled(self.state.history.cursor<len(self.state.history.entries))
         s = self.state; t = s.template or {}; fields = t.get('fields',[]); i = self.fields.currentRow(); field = fields[i] if 0 <= i < len(fields) else {}
-        self.heading.setText(s.tool + ' · Draft preview')
+        self.heading.setText({"Extraction":"Properti pembacaan", "Annotation":"Properti anotasi", "Layout":"Properti layout"}[s.tool])
         self.template_label.setText(t.get('name','Belum dipilih'))
         self.page_label.setText(f'{s.page+1} / {len(s.document)}' if s.document is not None else '0 / 0')
         loaded = s.document is not None
@@ -614,14 +681,16 @@ class StudioWindow(QDialog):
         self.annotation_editor.setVisible(s.tool=='Annotation')
         self.layout_editor.setVisible(s.tool=='Layout')
         self.editor.setEnabled(bool(field)); self.annotation_editor.setEnabled(bool(field))
-        previous=self.region_list.currentIndex(); self.region_list.clear()
+        previous=self.region_list.currentIndex(); self.region_list.blockSignals(True); self.region_list.clear()
         for n,r in enumerate(field.get('regions',[])): self.region_list.addItem(f'Region {n+1} · Hal. {r[0]+1}')
         if self.region_list.count(): self.region_list.setCurrentIndex(max(0,min(previous,self.region_list.count()-1)))
+        self.region_list.blockSignals(False); self.sync_coordinates()
         lines = [f"Template: {t.get('name','Belum dipilih')}", f"Parameter: {field.get('name','—')}"]
         if s.tool == 'Extraction': lines += ['Region:', str(field.get('regions',[]))]
         elif s.tool == 'Annotation': lines += ['Konfigurasi anotasi:', str(s.annotation_config()) if field else '—', self.annotation_summary if self.annotation_preview is not None else 'Klik Render Preview PDF untuk hasil terbaru.']
         else: lines += [f"Jenis: {t.get('kind','—')}", f"ID: {t.get('id','—')}", f"Profile: {t.get('profile','—')}"]
-        self.properties.setPlainText('\n'.join(lines))
+        self.context_summary.setText('\n'.join(lines[:2]) + (f"\nJumlah region: {len(field.get('regions',[]))}" if s.tool=='Extraction' else '\n'+'\n'.join(lines[2:])))
+        self.properties.setPlainText('Jalankan uji Before / After untuk membaca nilai aktual.' if s.tool=='Extraction' else self.annotation_summary if s.tool=='Annotation' and self.annotation_preview is not None else 'Gunakan aksi pada panel untuk melihat hasil.')
         if s.document is not None and self.annotation_preview is None:
             p = s.document[s.page]; regions=[]; active=None
             self.canvas.targets=[]

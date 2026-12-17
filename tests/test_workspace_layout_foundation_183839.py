@@ -12,7 +12,7 @@ def test_rev01_visual_structure():
     assert 'QWidget#studioNavigation QLabel { background:transparent' in source
     assert 'self.canvas_stack.setCurrentWidget(self.canvas)' in source
     assert 'self.status.setFixedHeight(26)' in source
-    assert 'self.fields.setMaximumHeight(150)' in source
+    assert 'self.fields.setMinimumHeight(90)' in source
     assert 'b.setAccessibleName(label)' in source
 
 def test_rev02_visual_structure():
@@ -45,7 +45,7 @@ def test_rev03_single_open_action():
 
 def test_rev04_inspector_and_navigation():
     source=(Path(__file__).resolve().parents[1]/'src/docmatch_app/ui/template_studio/workspace_window.py').read_text(encoding='utf-8')
-    for token in ('studioProjectCard','project_layout.addWidget(self.template_label)','project_layout.addWidget(self.detection_label)','self.properties.setMaximumHeight(100)','QListWidget::item:hover','QTabBar::tab:!selected:hover','button.setIconSize(QSize(15,15))'):
+    for token in ('studioProjectCard','project_layout.addWidget(self.template_label)','project_layout.addWidget(self.detection_label)','self.properties.setMinimumHeight(72)','QListWidget::item:hover','QTabBar::tab:!selected:hover','button.setIconSize(QSize(15,15))'):
         assert token in source
     assert 'line.setFixedHeight(1)' not in source
 

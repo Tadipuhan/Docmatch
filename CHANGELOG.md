@@ -1,3 +1,17 @@
+## v1.8.38.3.9.3 Rev03 — Shortcut Menu Refinement
+- Removed duplicate sidebar shortcut guide; retained overflow menu and F1.
+
+## v1.8.38.3.9.3 Rev02 — Seamless Splitter
+- Transparent idle handles; subtle 1px hover/pressed indicator. Retain 5px drag targets and existing panel geometry.
+
+## v1.8.38.3.9.3 Rev01 — Resizable Workspace
+- Added inspector overflow menu and resizable sections; session layout reset.
+
+## v1.8.38.3.9.3 — Dynamic Properties Panel
+
+- Inline normalized coordinates and contextual inspector.
+- Targeted tests: 22 passed, 1 skipped; Windows UAT pending.
+
 ## v1.8.38.3.9.1 — Navigation & Global Toolbar
 
 - Separate document and draft toolbar rows; state-aware controls, shortcuts and tooltips.
