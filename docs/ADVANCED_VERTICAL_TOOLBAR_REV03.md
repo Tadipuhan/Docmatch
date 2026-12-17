@@ -1,0 +1,2 @@
+# Advanced Vertical Toolbar Rev03
+38 logical px rail, 32 px buttons, 22 px vector icons, 4 px spacing. No normal/disabled button outline; hover and active feedback retained. Custom QIconEngine paints paths with explicit disabled color instead of relying on automatic pixmap dimming. Shared rail for all three modes. Existing action policy unchanged. Targeted tests: 3 passed; compilation passed. Windows visual/DPI acceptance pending (PySide6 unavailable).

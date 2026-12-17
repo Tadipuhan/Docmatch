@@ -1,3 +1,10 @@
+## v1.8.38.3.9.8 — Interactive Drag & Region Editing
+- Exact region selection, move/resize, cancellation and draft history. Windows UAT pending.
+
+## v1.8.38.3.9.7 Rev04 — Sidebar Gap Refinement
+- Reduce outer splitter handle 5 to 3 logical px and main left margin 8 to 2. Keep other panel margins, icon engine and rail geometry unchanged.
+- Adjust toolbar width budget to match new margins. Windows visual acceptance pending.
+
 ## 1.8.38.3.9.5 — Rev01
 - Scope navigation background to its container; explicitly transparent project labels.
 - Refine card spacing and change-template button.
@@ -468,3 +475,20 @@ Cursor-oriented Ctrl+wheel zoom, 300/400% presets, empty-state tool gating and a
 
 ## v1.8.38.3.9.5 — Responsive Workspace & DPI Optimization
 - Logical screen bounds, toolbar scroll fallback, sidebar scroll, inspector width clamp. Windows UAT pending.
+
+## v1.8.38.3.9.6 — UI/UX Final Integration & Regression
+- Synchronize tool navigation and preserve preview on zoom.
+- Add cross-tool and optional Qt runtime regression tests; Windows QA runner.
+- 51 passed, 5 skipped; Windows UAT pending.
+
+## v1.8.38.3.9.7
+- Advanced contextual canvas toolbar; Windows UAT pending.
+
+## v1.8.38.3.9.7 — Rev01
+- Refine shared vertical toolbar appearance and contextual spacing; no change to action policy.
+
+## v1.8.38.3.9.7 Rev03
+- Compact vertical rail and vector icon rendering; Windows visual acceptance pending.
+
+## 1.8.38.3.9.9
+- Contextual canvas right-click menu, scoped actions, screen bounds and existing draft callbacks.

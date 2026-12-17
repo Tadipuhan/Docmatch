@@ -1,0 +1,2 @@
+# v1.8.38.3.9.7 — Advanced Vertical Toolbar
+Baseline: v1.8.38.3.9.6. Adds contextual visibility and existing-state actions, monochrome icons, scrollable rail. Extraction: pan, pick, draw, add, before/after, duplicate, delete, zoom in/out, fit page. Annotation/Layout: pan and zoom controls. Duplicate copies exact coordinates through tracked draft edit; delete asks confirmation. No new shortcuts, ruler, layers, direct resize or right-click in this stage. Windows runtime and visual acceptance pending. Run scripts/qa/run_workspace_toolbar.bat.

@@ -1,0 +1,2 @@
+# v1.8.38.3.9.8 — Interactive Drag & Region Editing
+Baseline Rev04. Extraction Pick selects exact field and region; drag inside moves, drag corner resizes. Draw replaces selected region on current page; Add appends and selects new region. Escape cancels; undersized drag discarded. Existing normalized geometry and history used; no publish or PDF mutation. Layout and annotation retain prior controls. No styling changes. Windows GUI UAT pending. Existing canvas static test expected obsolete pre-policy string; updated assertion to current policy wiring. See results log.

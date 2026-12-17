@@ -8,7 +8,7 @@ def test_single_resize_handler():
     assert 'available < required' in P.read_text()
 def test_canvas_wiring():
     s=P.read_text()
-    for token in ('ControlModifier','zoomRequested.connect(self.canvas_zoom)','mapToScene(point)','mapFromScene(anchor)',"'400%'",'Ctrl + roda mouse',"loaded and s.tool=='Extraction'"):
+    for token in ('ControlModifier','zoomRequested.connect(self.canvas_zoom)','mapToScene(point)','mapFromScene(anchor)',"'400%'",'Ctrl + roda mouse',"policy=tool_policy(s.tool,loaded"):
         assert token in s
 def test_qt_canvas_zoom_signal():
     pytest.importorskip('PySide6')

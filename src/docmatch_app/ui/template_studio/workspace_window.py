@@ -1,7 +1,7 @@
 """Unified workspace foundation: shared PDF preview and read-only tool context."""
 from PySide6.QtCore import Qt, QTimer, QSize, Signal, QPoint, QSettings
 from PySide6.QtNetwork import QNetworkInformation
-from PySide6.QtGui import QFont, QColor, QPen, QPainterPath, QBrush, QPainter, QPixmap, QIcon, QShortcut, QKeySequence
+from PySide6.QtGui import QFont, QColor, QPen, QPainterPath, QBrush, QPainter, QPixmap, QIcon, QIconEngine, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QButtonGroup, QSplitter, QComboBox, QFileDialog, QMessageBox,
     QPlainTextEdit, QListWidget, QCheckBox, QSizePolicy, QGraphicsSimpleTextItem, QGraphicsItem, QInputDialog, QApplication, QTabWidget, QScrollArea, QStackedWidget, QFrame, QTabBar, QGridLayout, QGraphicsView, QDoubleSpinBox, QToolButton, QMenu)
@@ -15,10 +15,55 @@ from .layout_preferences import decode, DEFAULTS
 from .responsive_layout import toolbar_mode, window_bounds, inspector_width
 from pathlib import Path
 from .workspace_state import WorkspaceState, TOOLS
+from .canvas_tools import tool_policy
+from .context_menu import menu_groups
 from .properties_geometry import region_to_xywh, xywh_to_region
 
+class CanvasLineIcon(QIconEngine):
+    """Paint vector paths at the actual device resolution, including disabled state."""
+    paths = (
+        'M12 3V21 M3 12H21 M9 6L12 3L15 6 M9 18L12 21L15 18 M6 9L3 12L6 15 M18 9L21 12L18 15',
+        'M5 3L19 13L12 14L9 20Z',
+        'M4 4H20V20H4Z',
+        'M4 4H20V20H4Z M8 12H16 M12 8V16',
+        'M4 3H20V21H4Z M8 8H16 M8 12H16 M8 16H16',
+        'M8 8H21V21H8Z M16 8V3H3V16H8',
+        'M4 6H20 M9 6V3H15V6 M6 6L7 21H17L18 6 M10 10V17 M14 10V17',
+        'M15 15L21 21 M6 10H14 M10 6V14',
+        'M15 15L21 21 M6 10H14',
+        'M6 3H18V21H6Z M9 8H15 M9 16H15',
+    )
+    def __init__(self, index):
+        super().__init__(); self.index=index
+    def clone(self):
+        return CanvasLineIcon(self.index)
+    def paint(self, painter, rect, mode, state):
+        import re
+        painter.save(); painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        scale=min(rect.width(),rect.height())/24.0
+        painter.translate(rect.x()+(rect.width()-24*scale)/2,rect.y()+(rect.height()-24*scale)/2)
+        painter.scale(scale,scale)
+        pen=QPen(QColor('#858A92' if mode==QIcon.Mode.Disabled else '#292B30'),1.8)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap); pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen); painter.setBrush(Qt.BrushStyle.NoBrush)
+        path=QPainterPath(); x=y=0
+        for cmd, a, b in re.findall(r'([MLHVZ])(?:\s*(\d+))?(?:\s+(\d+))?',self.paths[self.index]):
+            if cmd=='M': x,y=int(a),int(b); path.moveTo(x,y)
+            elif cmd=='L': x,y=int(a),int(b); path.lineTo(x,y)
+            elif cmd=='H': x=int(a); path.lineTo(x,y)
+            elif cmd=='V': y=int(a); path.lineTo(x,y)
+            else: path.closeSubpath()
+        if self.index in (7,8): path.addEllipse(3,3,14,14)
+        painter.drawPath(path); painter.restore()
+    def pixmap(self, size, mode, state):
+        from PySide6.QtCore import QRect
+        pix=QPixmap(size); pix.fill(Qt.GlobalColor.transparent)
+        painter=QPainter(pix); self.paint(painter,QRect(0,0,size.width(),size.height()),mode,state); painter.end(); return pix
+
 class StudioCanvas(FieldCanvas):
-    picked = Signal(int)
+    contextRequested = Signal(object, object)
+    picked = Signal(int, int)
+    cancelled = Signal()
     zoomRequested = Signal(int, object)
     def wheelEvent(self, event):
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier and self.bounds:
@@ -28,13 +73,41 @@ class StudioCanvas(FieldCanvas):
             event.accept(); return
         super().wheelEvent(event)
 
+    def contextMenuEvent(self,event):
+        if not self.drag:
+            p=self.mapToScene(event.pos())
+            self.contextRequested.emit(fitz.Point(p.x(),p.y()),event.globalPos())
+        event.accept()
+
     def mousePressEvent(self,event):
-        if self.mode == 'pick' and event.button() == Qt.MouseButton.LeftButton:
+        if event.button()==Qt.MouseButton.RightButton:
+            event.accept(); return
+        if self.mode == 'pick' and self.bounds and event.button() == Qt.MouseButton.LeftButton:
             point = self._point(event)
-            hits = [(r.get_area(), i) for r,i in getattr(self,'targets',[]) if r.contains(point)]
-            if hits: self.picked.emit(min(hits)[1])
+            from .drag_geometry import hit_region
+            hit = hit_region(point, self.targets, self.active_target, 8/self.zoom)
+            if hit is not None:
+                rect, field, region = hit
+                self.picked.emit(field, region)
+                super().mousePressEvent(event)
             event.accept(); return
         super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self,event):
+        if self.drag and event.button() != Qt.MouseButton.LeftButton:
+            event.accept(); return
+        if self.drag:
+            r = self._candidate(self._point(event))
+            if r.width < 2 or r.height < 2:
+                self.drag = None; self.cancelled.emit(); event.accept(); return
+        if event.button()==Qt.MouseButton.RightButton:
+            event.accept(); return
+        super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self,event):
+        if self.drag and event.key() == Qt.Key.Key_Escape:
+            self.drag = None; self.cancelled.emit(); event.accept(); return
+        super().keyPressEvent(event)
 
 class StudioWindow(QDialog):
     def __init__(self, parent=None, template=None):
@@ -74,14 +147,14 @@ class StudioWindow(QDialog):
             QSplitter::handle:vertical:hover, QSplitter::handle:vertical:pressed { background:transparent; border-top:1px solid #B87983; } QToolButton { border:0; border-radius:5px; background:#E8EAED; color:#292B30; font-size:20px; } QToolButton::menu-indicator { image:none; } QScrollArea { border:0; background:transparent; }
             QPlainTextEdit { background:white; border:1px solid #E5E7EB; border-radius:9px; padding:7px; }
         """.replace("CHEVRON_PATH", Path(__file__).with_name("studio_chevron.svg").as_posix()))
-        self.setWindowTitle('DocMatch — Universal Template Studio | Responsive Workspace & DPI Optimization | Rev01')
+        self.setWindowTitle('DocMatch — Universal Template Studio | Contextual Right-Click Menu')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         geometry = self.screen().availableGeometry()
         mw, mh, w, h = window_bounds(geometry.width(), geometry.height())
         self.setMinimumSize(mw, mh)
         self.resize(w, h)
         root = QVBoxLayout(self); root.setContentsMargins(0,0,0,0); root.setSpacing(0)
-        body = QSplitter(Qt.Orientation.Horizontal); self.workspace_split=body; body.setChildrenCollapsible(False); body.setHandleWidth(5); root.addWidget(body,1)
+        body = QSplitter(Qt.Orientation.Horizontal); self.workspace_split=body; body.setChildrenCollapsible(False); body.setHandleWidth(3); root.addWidget(body,1)
         left = QWidget(); left.setObjectName('studioNavigation'); left.setMinimumWidth(160); left.setMaximumWidth(360); self.navigation=left
         left.setStyleSheet("""
             QWidget#studioNavigation { background:#292B30; }
@@ -109,11 +182,11 @@ class StudioWindow(QDialog):
         self.detection_label=QLabel('Buka PDF untuk deteksi'); self.detection_label.setWordWrap(True); self.detection_label.setStyleSheet('QLabel { background:transparent; border:0; padding:0; color:#B9BEC8; font-size:11px; }'); project_layout.addWidget(self.detection_label); ll.addWidget(project)
         section('ALAT KONFIGURASI'); self.group=QButtonGroup(self); self.group.setExclusive(True)
         for tool in TOOLS:
-            b=nav(tool,lambda checked=False,t=tool:self.select_tool(t)); b.setCheckable(True); self.group.addButton(b); b.setChecked(tool==self.state.tool)
+            b=nav(tool,lambda checked=False,t=tool:self.select_tool(t)); b.setCheckable(True); self.group.addButton(b, TOOLS.index(tool)); b.setChecked(tool==self.state.tool)
         section('AKSI WORKSPACE'); self.undo_button=nav('Undo',lambda:self.history_move(False)); self.redo_button=nav('Redo',lambda:self.history_move(True)); nav('Riwayat',self.show_history)
         section('PUBLISH & AKTIVASI'); self.nav_validate=nav('Validasi Template',self.run_validation); self.nav_publish=nav('Publish Draft',self.publish_draft)
         ll.addStretch(); self.connection_label=QLabel(); ll.addWidget(self.connection_label); self.init_connection_status()
-        main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(8,8,8,8); ml.setSpacing(6); body.addWidget(main); body.setStretchFactor(0,0); body.setStretchFactor(1,1); body.setSizes([190,1000]); self.main_area=main
+        main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(2,8,8,8); ml.setSpacing(6); body.addWidget(main); body.setStretchFactor(0,0); body.setStretchFactor(1,1); body.setSizes([190,1000]); self.main_area=main
         # Single row on wide screens; compact fallback uses two balanced groups.
         toolbar=QWidget(); self.toolbar_content=toolbar; toolbar.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); self.toolbar_grid=QGridLayout(toolbar); self.toolbar_grid.setContentsMargins(0,0,0,0); self.toolbar_grid.setSpacing(6); self.toolbar_scroll=QScrollArea(); self.toolbar_scroll.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); self.toolbar_scroll.setWidgetResizable(True); self.toolbar_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.toolbar_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded); self.toolbar_scroll.setWidget(toolbar); ml.addWidget(self.toolbar_scroll)
         self.view_group=QWidget(); bar=QHBoxLayout(self.view_group); bar.setContentsMargins(0,0,0,0); bar.setSpacing(5)
@@ -144,17 +217,56 @@ class StudioWindow(QDialog):
         for key, description, callback in self.shortcut_specs:
             shortcut=QShortcut(QKeySequence(key),self); shortcut.setContext(Qt.ShortcutContext.WindowShortcut); shortcut.activated.connect(callback); self.shortcuts.append(shortcut)
         split=QSplitter(Qt.Orientation.Horizontal); split.setHandleWidth(5); self.split=split; ml.addWidget(split,1)
-        center=QWidget(); cl=QHBoxLayout(center); cl.setContentsMargins(0,0,0,0); cl.setSpacing(6)
-        tools=QVBoxLayout(); cl.addLayout(tools); self.interaction=QComboBox(); self.interaction.addItems(['Pan','Pilih region','Gambar draft','Tambah region']); self.interaction.hide(); tools.addWidget(self.interaction)
+        center=QWidget(); cl=QHBoxLayout(center); cl.setContentsMargins(0,0,0,0); cl.setSpacing(3)
+        rail=QScrollArea(); rail.setObjectName('canvasRail'); rail.setFixedWidth(38); rail.setSizePolicy(QSizePolicy.Policy.Fixed,QSizePolicy.Policy.Expanding); rail.setWidgetResizable(True); rail.setFrameShape(QFrame.Shape.NoFrame)
+        rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        rail.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        rail_body=QWidget(); rail_body.setObjectName('canvasRailBody'); rail.setWidget(rail_body); cl.addWidget(rail)
+        rail.setStyleSheet("""
+            QScrollArea#canvasRail, QWidget#canvasRailBody { background:#F3F4F6; border:0; }
+            QPushButton#canvasTool { background:transparent; border:1px solid transparent; border-radius:6px; padding:0; min-height:0; }
+            QPushButton#canvasTool:hover { background:#E4E7EB; }
+            QPushButton#canvasTool:pressed { background:#EAD0D5; }
+            QPushButton#canvasTool:checked { background:#F1D7DC; border:1px solid #B87983; }
+            QPushButton#canvasTool:checked:hover { background:#EBC9D0; }
+            QPushButton#canvasTool:focus { border:1px solid #B87983; }
+            QPushButton#canvasTool:disabled { background:transparent; border:1px solid transparent; }
+            QPushButton#canvasTool:disabled:checked { background:transparent; border:1px solid transparent; }
+            QScrollBar:vertical { width:4px; background:transparent; margin:0; }
+            QScrollBar::handle:vertical { background:#B9BEC5; border-radius:2px; min-height:20px; }
+        """)
+        tools=QVBoxLayout(rail_body); tools.setContentsMargins(0,4,0,4); tools.setSpacing(4)
+        self.interaction=QComboBox(); self.interaction.addItems(['Pan','Pilih region','Gambar draft','Tambah region']); self.interaction.hide(); tools.addWidget(self.interaction)
+        self.canvas_group_gaps={}
+        def rail_button(label, icon_index, tip):
+            b=QPushButton(); b.setObjectName('canvasTool'); b.setFixedSize(32,32)
+            b.setIcon(self.canvas_icon(icon_index)); b.setIconSize(QSize(22,22))
+            b.setAccessibleName(label); b.setToolTip(tip)
+            tools.addWidget(b,0,Qt.AlignmentFlag.AlignHCenter)
+            return b
         self.canvas_buttons=QButtonGroup(self); self.canvas_buttons.setExclusive(True)
         for i,(label,tip) in enumerate([('Pan','Geser dokumen'),('Pilih','Pilih region'),('Gambar','Ganti region'),('Tambah','Tambah region')]):
-            b=QPushButton(); b.setIcon(self.canvas_icon(i)); b.setIconSize(QSize(20,20)); b.setFixedSize(34,34); b.setAccessibleName(label); b.setToolTip(tip); b.setCheckable(True); b.setStyleSheet('QPushButton:checked{background:#F6DCE0;border:1px solid #850D1C;color:#850D1C}'); self.canvas_buttons.addButton(b,i); tools.addWidget(b); b.clicked.connect(lambda checked=False,n=i:self.interaction.setCurrentIndex(n)); b.setChecked(i==0)
-        tools.addStretch(); self.canvas=StudioCanvas(); self.canvas.set_mode('pan'); self.canvas.setMinimumWidth(220); self.canvas.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter); self.canvas.zoomRequested.connect(self.canvas_zoom)
+            b=rail_button(label,i,tip); b.setCheckable(True); self.canvas_buttons.addButton(b,i); b.clicked.connect(lambda checked=False,n=i:self.interaction.setCurrentIndex(n)); b.setChecked(i==0)
+        self.extra_canvas_buttons={}
+        for key, label, icon_index, callback in (
+            ('extract','Quick Extraction (uji Before / After)',4,self.run_extraction),
+            ('duplicate','Duplicate Region',5,self.duplicate_canvas_region),
+            ('delete','Delete Region',6,self.delete_canvas_region),
+            ('zoom_in','Zoom In',7,lambda:self.toolbar_zoom(1)),
+            ('zoom_out','Zoom Out',8,lambda:self.toolbar_zoom(-1)),
+            ('fit','Fit Page',9,lambda:self.zoom.setCurrentText('Fit Page'))):
+            if key in ('extract','zoom_in'):
+                gap=QWidget(); gap.setFixedHeight(4); tools.addWidget(gap); self.canvas_group_gaps[key]=gap
+            b=rail_button(label,icon_index,label); b.clicked.connect(callback); self.extra_canvas_buttons[key]=b
+        tools.addStretch(); self.canvas=StudioCanvas(); self.canvas.targets=[]; self.canvas.active_target=None; self.canvas.set_mode('pan'); self.canvas.setMinimumWidth(220); self.canvas.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter); self.canvas.zoomRequested.connect(self.canvas_zoom)
         self.canvas_stack=QStackedWidget(); cl.addWidget(self.canvas_stack,1)
         empty=QWidget(); empty.setStyleSheet('background:#E2E5E9;border-radius:5px'); em=QVBoxLayout(empty); em.addStretch()
         title=QLabel('Belum ada dokumen PDF'); title.setAlignment(Qt.AlignmentFlag.AlignCenter); title.setStyleSheet('background:transparent;font-size:18px;font-weight:bold;color:#292B30'); em.addWidget(title)
         hint=QLabel('Gunakan Buka PDF pada toolbar untuk memulai.'); hint.setAlignment(Qt.AlignmentFlag.AlignCenter); hint.setWordWrap(True); em.addWidget(hint)
         em.addStretch()
+        empty.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        empty.customContextMenuRequested.connect(lambda pos:self.open_canvas_menu(None,empty.mapToGlobal(pos)))
+        self.canvas.contextRequested.connect(self.open_canvas_menu)
         self.canvas_stack.addWidget(empty); self.canvas_stack.addWidget(self.canvas); split.addWidget(center)
         right=QWidget(); self.right=right; right.setMinimumWidth(300); outer=QVBoxLayout(right); outer.setContentsMargins(0,0,0,0); outer.setSpacing(7)
         self.inspector_header=QWidget(); header=QHBoxLayout(self.inspector_header); header.setContentsMargins(0,0,8,0); header.setSpacing(4); outer.addWidget(self.inspector_header)
@@ -177,7 +289,7 @@ class StudioWindow(QDialog):
             spin=QDoubleSpinBox(); spin.setDecimals(6); spin.setRange(0,1); spin.setSingleStep(0.001); spin.setPrefix(label+'  '); spin.setKeyboardTracking(False); spin.setAccessibleName(label); spin.setMinimumWidth(0); spin.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
             coordinates.addWidget(spin,n//2,n%2); self.coordinate_inputs.append(spin)
         self.apply_coordinates=QPushButton('Terapkan koordinat'); self.apply_coordinates.clicked.connect(self.commit_coordinates); el.addWidget(self.apply_coordinates)
-        self.region_list.currentIndexChanged.connect(self.sync_coordinates)
+        self.region_list.currentIndexChanged.connect(self.refresh_context)
         actions = QHBoxLayout(); actions.setSpacing(6); el.addLayout(actions)
         for label, action in [('Koordinat','coords'),('Hapus','remove'),('↑','up'),('↓','down')]:
             b=QPushButton(label); b.clicked.connect(lambda checked=False,a=action:self.region_action(a)); b.setMinimumWidth(0); b.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); actions.addWidget(b,1)
@@ -233,7 +345,8 @@ class StudioWindow(QDialog):
         split.splitterMoved.connect(lambda *_: QTimer.singleShot(0,self.apply_zoom))
         self.fields.currentRowChanged.connect(self.field_changed)
         self.interaction.currentIndexChanged.connect(self.update_mode)
-        self.canvas.picked.connect(self.fields.setCurrentRow)
+        self.canvas.picked.connect(self.pick_region)
+        self.canvas.cancelled.connect(self.refresh_context)
         self.canvas.regionEdited.connect(self.edit_region)
         for field in (self.state.template or {}).get('fields',[]): self.fields.addItem(field['name'])
         if self.fields.count(): self.fields.setCurrentRow(0)
@@ -348,20 +461,7 @@ class StudioWindow(QDialog):
 
     @staticmethod
     def canvas_icon(index):
-        pix=QPixmap(24,24); pix.fill(Qt.GlobalColor.transparent)
-        painter=QPainter(pix); painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor('#292B30'), 1.7))
-        if index==0:
-            painter.drawLine(12,3,12,21); painter.drawLine(3,12,21,12)
-            for x,y,dx,dy in [(12,3,1,1),(12,21,1,-1),(3,12,1,1),(21,12,-1,1)]:
-                if x==12: painter.drawLine(x,y,x-3,y+3*dy); painter.drawLine(x,y,x+3,y+3*dy)
-                else: painter.drawLine(x,y,x+3*dx,y-3); painter.drawLine(x,y,x+3*dx,y+3)
-        elif index==1:
-            for x,y,u,v in [(5,3,5,20),(5,3,19,14),(5,20,10,14),(10,14,19,14)]: painter.drawLine(x,y,u,v)
-        else:
-            painter.drawRect(4,4,16,16)
-            if index==3: painter.drawLine(8,12,16,12); painter.drawLine(12,8,12,16)
-        painter.end(); return QIcon(pix)
+        return QIcon(CanvasLineIcon(index))
 
     def run_validation(self):
         from .independent_validation import validate, SCOPES
@@ -526,14 +626,88 @@ class StudioWindow(QDialog):
             self.interaction.setCurrentIndex(0)
         self.canvas_buttons.button(self.interaction.currentIndex()).setChecked(True)
         mode = ['pan','pick','draw','draw'][self.interaction.currentIndex()]
+        if self.canvas.drag:
+            self.canvas.drag = None; self.refresh_context()
         self.canvas.set_mode(mode if self.state.tool == 'Extraction' else 'pan')
+
+    def open_canvas_menu(self, point, global_pos):
+        if self.canvas.drag: return
+        from .drag_geometry import hit_region
+        loaded=self.state.document is not None
+        on_page=bool(loaded and point is not None and self.canvas.bounds and self.canvas.bounds.contains(point))
+        hit=None
+        if on_page and self.annotation_preview is None:
+            hit=hit_region(point,self.canvas.targets,self.canvas.active_target,8/self.canvas.zoom)
+        if hit is not None:
+            self.pick_region(hit[1],hit[2])
+        field=self.fields.currentRow()>=0
+        groups=menu_groups(self.state.tool,loaded,field,hit is not None,on_page,bool(self.state.template),self.undo_button.isEnabled(),self.redo_button.isEnabled())
+        actions={
+            'open':('Buka PDF',self.open_pdf,None),
+            'pick':('Pilih region',lambda:self.interaction.setCurrentIndex(1),1),
+            'draw':('Gambar ulang region',lambda:self.interaction.setCurrentIndex(2),2),
+            'add':('Tambah region',lambda:self.interaction.setCurrentIndex(3),3),
+            'move':('Geser region',lambda:self.interaction.setCurrentIndex(1),0),
+            'resize':('Ubah ukuran (tarik sudut)',lambda:self.interaction.setCurrentIndex(1),2),
+            'duplicate':('Duplikasi region',self.duplicate_canvas_region,5),
+            'delete':('Hapus region',self.delete_canvas_region,6),
+            'extract':('Uji pembacaan Before / After',self.run_extraction,4),
+            'annotation':('Atur posisi anotasi',self.configure_annotation,None),
+            'offset':('Offset manual',self.offset_annotation,None),
+            'reset_annotation':('Reset anotasi parameter',self.reset_annotation,None),
+            'render':('Render preview PDF',self.render_annotation,None),
+            'new_layout':('Layout baru',lambda:self.create_layout(False),None),
+            'duplicate_layout':('Duplikasi layout',lambda:self.create_layout(True),5),
+            'add_field':('Tambah parameter',lambda:self.edit_parameter('add'),3),
+            'delete_field':('Hapus parameter',lambda:self.edit_parameter('remove'),6),
+            'detect':('Deteksi PDF',self.detect_layout,None),
+            'pan':('Pan',lambda:self.interaction.setCurrentIndex(0),0),
+            'zoom_in':('Zoom in',lambda:self.toolbar_zoom(1),7),
+            'zoom_out':('Zoom out',lambda:self.toolbar_zoom(-1),8),
+            'fit':('Fit Page',lambda:self.zoom.setCurrentText('Fit Page'),9),
+            'undo':('Undo',lambda:self.history_move(False),None),
+            'redo':('Redo',lambda:self.history_move(True),None),
+            'properties':('Buka properti',self.show_canvas_properties,None),
+            'shortcuts':('Keyboard Shortcut',self.show_shortcut_guide,None),
+        }
+        menu=QMenu(self)
+        menu.setStyleSheet("""QMenu {background:#FFFFFF;color:#292B30;border:1px solid #E1E3E7;border-radius:9px;padding:6px;} QMenu::item {padding:7px 16px 7px 10px;border-radius:5px;} QMenu::item:selected {background:#F8E9EC;color:#850D1C;} QMenu::item:disabled {color:#A0A4AA;} QMenu::separator {height:1px;background:#E8EAED;margin:4px 8px;}""")
+        callbacks={}
+        for i,group in enumerate(groups):
+            if i: menu.addSeparator()
+            for key,enabled in group:
+                label,callback,icon=actions[key]
+                action=menu.addAction(self.canvas_icon(icon),label) if icon is not None else menu.addAction(label)
+                action.setEnabled(bool(enabled)); callbacks[action]=callback
+        menu.ensurePolished(); size=menu.sizeHint()
+        screen=QApplication.screenAt(global_pos) or self.screen(); bounds=screen.availableGeometry()
+        pos=QPoint(max(bounds.left(),min(global_pos.x(),bounds.right()-size.width()+1)),max(bounds.top(),min(global_pos.y(),bounds.bottom()-size.height()+1)))
+        chosen=menu.exec(pos)
+        if chosen in callbacks and chosen.isEnabled(): callbacks[chosen]()
+        menu.deleteLater()
+
+    def show_canvas_properties(self):
+        self.panel_toggle.setChecked(True); self.tabs.setCurrentIndex(0)
+
+    def pick_region(self, field, region):
+        self.fields.setCurrentRow(field)
+        self.region_list.setCurrentIndex(region)
+        self.refresh_context()
 
     def edit_region(self,data):
         if self.state.tool != 'Extraction' or self.state.document is None or self.fields.currentRow()<0: return
         try:
             p = self.state.document[self.state.page]
             region=normalize_rect(self.state.page,data[1],p.rect.width,p.rect.height)
-            self.state.edit_regions('add' if self.interaction.currentIndex()==3 or self.region_list.count()==0 else 'replace', self.region_list.currentIndex(), region)
+            action = 'add' if self.interaction.currentIndex()==3 or self.region_list.count()==0 else 'replace'
+            if action == "replace" and self.state.current_field()["regions"][self.region_list.currentIndex()][0] != self.state.page:
+                raise ValueError("Region terpilih berada di halaman lain. Pilih region halaman ini atau Tambah region.")
+            self.state.edit_regions(action, self.region_list.currentIndex(), region)
+            if action == 'add':
+                self.region_list.blockSignals(True)
+                self.region_list.addItem(f'Region {len(self.state.current_field()["regions"])} · Hal. {self.state.page+1}')
+                self.region_list.setCurrentIndex(self.region_list.count()-1)
+                self.region_list.blockSignals(False)
         except (ValueError, IndexError, KeyError) as exc:
             QMessageBox.warning(self,'Draft tidak diubah',str(exc))
         self.refresh_context()
@@ -572,6 +746,20 @@ class StudioWindow(QDialog):
             else: self.state.edit_regions(action,index)
         except (ValueError,IndexError,KeyError,TypeError) as exc: QMessageBox.warning(self,'Region',str(exc))
         self.refresh_context()
+
+    def toolbar_zoom(self, direction):
+        self.canvas_zoom(direction,self.canvas.viewport().rect().center())
+
+    def duplicate_canvas_region(self):
+        if not self.extra_canvas_buttons['duplicate'].isEnabled(): return
+        index=self.region_list.currentIndex()
+        self.state.edit_regions('add',region=list(self.state.current_field()['regions'][index]))
+        self.refresh_context(); self.region_list.setCurrentIndex(self.region_list.count()-1)
+
+    def delete_canvas_region(self):
+        if not self.extra_canvas_buttons['delete'].isEnabled(): return
+        if QMessageBox.question(self,'Hapus region','Hapus region terpilih dari draft?') == QMessageBox.StandardButton.Yes:
+            self.region_action('remove')
 
     def run_extraction(self):
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -663,7 +851,7 @@ class StudioWindow(QDialog):
     def update_toolbar_layout(self):
         if not hasattr(self, 'toolbar_grid') or not hasattr(self, 'action_group'):
             return
-        available = self.main_area.width() - 16 if hasattr(self, "main_area") else self.width() - 206
+        available = self.main_area.width() - 10 if hasattr(self, "main_area") else self.width() - 206
         required = self.view_group.minimumSizeHint().width() + self.action_group.minimumSizeHint().width() + 6
         compact = available < required
         mode = toolbar_mode(available,self.view_group.minimumSizeHint().width(),self.action_group.minimumSizeHint().width())
@@ -748,17 +936,20 @@ class StudioWindow(QDialog):
             if text=='Fit Page': z=min(z,max(1,viewport.height()-12)/page.height)
         else: z=int(text.rstrip('%'))/100
         self.state.zoom=z; self.canvas.set_zoom(z)
-        self.refresh_context()
+        self.refresh_context(preserve_preview=True)
 
     def select_tool(self,tool):
-        self.clear_annotation_preview(); self.state.select_tool(tool); self.update_mode(); self.refresh_context()
+        self.clear_annotation_preview(); self.state.select_tool(tool)
+        self.group.button(TOOLS.index(tool)).setChecked(True)
+        self.update_mode(); self.refresh_context()
 
     def render_page(self):
         if self.state.document is not None:
             self.canvas_stack.setCurrentWidget(self.canvas); self.canvas.show_page((self.annotation_preview or self.state.document)[self.state.page]); self.apply_zoom(); QTimer.singleShot(0,self.apply_zoom)
         self.refresh_context()
 
-    def refresh_context(self,*_):
+    def refresh_context(self,*_,preserve_preview=False):
+        self.canvas.drag = None
         self.undo_button.setEnabled(self.state.history.cursor>0)
         self.redo_button.setEnabled(self.state.history.cursor<len(self.state.history.entries))
         s = self.state; t = s.template or {}; fields = t.get('fields',[]); i = self.fields.currentRow(); field = fields[i] if 0 <= i < len(fields) else {}
@@ -773,7 +964,13 @@ class StudioWindow(QDialog):
         self.validate_button.setEnabled(bool(t)); self.publish_button.setEnabled(bool(t) and hasattr(self.parent(), 'path'))
         self.nav_validate.setEnabled(self.validate_button.isEnabled()); self.nav_publish.setEnabled(self.publish_button.isEnabled())
         self.template_info.setText(f"Informasi Template\n{t.get('name','—')}\nDraft: {'diubah' if s.dirty else 'bersih'}  |  History: {s.history.cursor}/{len(s.history.entries)}")
-        for n in (1,2,3): self.canvas_buttons.button(n).setEnabled(loaded and s.tool=='Extraction')
+        policy=tool_policy(s.tool,loaded,bool(field),bool(field.get('regions')))
+        for n,key in enumerate(('pan','pick','draw','add')):
+            b=self.canvas_buttons.button(n); visible,enabled=policy[key]; b.setVisible(visible); b.setEnabled(enabled)
+        for key,b in self.extra_canvas_buttons.items():
+            visible,enabled=policy[key]; b.setVisible(visible); b.setEnabled(enabled)
+        self.canvas_group_gaps['extract'].setVisible(policy['extract'][0])
+        self.canvas_group_gaps['zoom_in'].setVisible(policy['zoom_in'][0])
         self.editor.setVisible(s.tool=='Extraction')
         self.annotation_editor.setVisible(s.tool=='Annotation')
         self.layout_editor.setVisible(s.tool=='Layout')
@@ -787,16 +984,17 @@ class StudioWindow(QDialog):
         elif s.tool == 'Annotation': lines += ['Konfigurasi anotasi:', str(s.annotation_config()) if field else '—', self.annotation_summary if self.annotation_preview is not None else 'Klik Render Preview PDF untuk hasil terbaru.']
         else: lines += [f"Jenis: {t.get('kind','—')}", f"ID: {t.get('id','—')}", f"Profile: {t.get('profile','—')}"]
         self.context_summary.setText('\n'.join(lines[:2]) + (f"\nJumlah region: {len(field.get('regions',[]))}" if s.tool=='Extraction' else '\n'+'\n'.join(lines[2:])))
-        self.properties.setPlainText('Jalankan uji Before / After untuk membaca nilai aktual.' if s.tool=='Extraction' else self.annotation_summary if s.tool=='Annotation' and self.annotation_preview is not None else 'Gunakan aksi pada panel untuk melihat hasil.')
+        if not preserve_preview: self.properties.setPlainText('Jalankan uji Before / After untuk membaca nilai aktual.' if s.tool=='Extraction' else self.annotation_summary if s.tool=='Annotation' and self.annotation_preview is not None else 'Gunakan aksi pada panel untuk melihat hasil.')
         if s.document is not None and self.annotation_preview is None:
             p = s.document[s.page]; regions=[]; active=None
-            self.canvas.targets=[]
+            self.canvas.targets=[]; self.canvas.active_target=None
             if s.tool in ('Extraction','Layout','Annotation'):
                 for index,f in enumerate(fields):
                     if s.tool == 'Annotation' and f is not field: continue
-                    for r in f.get('regions',[]):
+                    for ri,r in enumerate(f.get('regions',[])):
                         if r[0] == s.page:
-                            rect=page_rect(r,p.rect.width,p.rect.height); selected=f is field; regions.append((rect,f['name'],selected)); self.canvas.targets.append((rect,index)); active=rect if selected else active
+                            rect=page_rect(r,p.rect.width,p.rect.height); selected=f is field and ri==self.region_list.currentIndex(); regions.append((rect,f['name'],selected)); self.canvas.targets.append((rect,index,ri)); active=rect if selected else active
+                            if selected: self.canvas.active_target=(rect,index,ri)
             self.canvas.paint_regions(regions,active)
             # Hide labels independently of region geometry; keep legacy canvas unchanged.
             titles=[item for item in self.canvas.overlays if isinstance(item,QGraphicsSimpleTextItem)]
