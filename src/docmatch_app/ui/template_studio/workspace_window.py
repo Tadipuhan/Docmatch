@@ -74,7 +74,7 @@ class StudioWindow(QDialog):
             QSplitter::handle:vertical:hover, QSplitter::handle:vertical:pressed { background:transparent; border-top:1px solid #B87983; } QToolButton { border:0; border-radius:5px; background:#E8EAED; color:#292B30; font-size:20px; } QToolButton::menu-indicator { image:none; } QScrollArea { border:0; background:transparent; }
             QPlainTextEdit { background:white; border:1px solid #E5E7EB; border-radius:9px; padding:7px; }
         """.replace("CHEVRON_PATH", Path(__file__).with_name("studio_chevron.svg").as_posix()))
-        self.setWindowTitle('DocMatch — Universal Template Studio | Responsive Workspace & DPI Optimization')
+        self.setWindowTitle('DocMatch — Universal Template Studio | Responsive Workspace & DPI Optimization | Rev01')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         geometry = self.screen().availableGeometry()
         mw, mh, w, h = window_bounds(geometry.width(), geometry.height())
@@ -93,7 +93,7 @@ class StudioWindow(QDialog):
         """)
         nav_outer=QVBoxLayout(left); nav_outer.setContentsMargins(0,0,0,0)
         nav_scroll=QScrollArea(); nav_scroll.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding); nav_scroll.setWidgetResizable(True); nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); nav_outer.addWidget(nav_scroll)
-        nav_content=QWidget(); nav_content.setStyleSheet("background:#292B30;"); nav_scroll.setWidget(nav_content)
+        nav_content=QWidget(); nav_content.setObjectName("studioNavigationContent"); nav_content.setStyleSheet("QWidget#studioNavigationContent { background:#292B30; }"); nav_scroll.setWidget(nav_content)
         ll=QVBoxLayout(nav_content); ll.setContentsMargins(10,12,10,10); ll.setSpacing(4); body.addWidget(left)
         def section(text, separator=True):
             if separator:
@@ -103,10 +103,10 @@ class StudioWindow(QDialog):
             button=QPushButton(text); button.setIcon(self.navigation_icon(text)); button.setIconSize(QSize(15,15)); button.setFixedHeight(30); button.setToolTip(text); button.setAccessibleName(text); button.clicked.connect(action); ll.addWidget(button); return button
         section('PROYEK TEMPLATE', separator=False)
         project=QFrame(); project.setObjectName('studioProjectCard'); project.setStyleSheet('QFrame#studioProjectCard { background:#363940; border:1px solid #484C54; border-radius:9px; }')
-        project_layout=QVBoxLayout(project); project_layout.setContentsMargins(9,9,9,9); project_layout.setSpacing(5)
-        self.template_label=QLabel(); self.template_label.setWordWrap(True); self.template_label.setStyleSheet('color:white;font-weight:600'); project_layout.addWidget(self.template_label)
-        change=QPushButton('Ganti template…  ›'); change.setAccessibleName('Ganti template'); change.setStyleSheet('QPushButton { background:#484C54; border-radius:5px; padding:5px; } QPushButton:hover { background:#555B64; }'); change.clicked.connect(self.choose_template); project_layout.addWidget(change)
-        self.detection_label=QLabel('Buka PDF untuk deteksi'); self.detection_label.setWordWrap(True); self.detection_label.setStyleSheet('color:#B9BEC8;font-size:11px'); project_layout.addWidget(self.detection_label); ll.addWidget(project)
+        project_layout=QVBoxLayout(project); project_layout.setContentsMargins(9,9,9,9); project_layout.setSpacing(7)
+        self.template_label=QLabel(); self.template_label.setWordWrap(True); self.template_label.setStyleSheet('QLabel { background:transparent; border:0; padding:0; color:white; font-weight:600; }'); project_layout.addWidget(self.template_label)
+        change=QPushButton('Ganti template…  ›'); change.setAccessibleName('Ganti template'); change.setStyleSheet('QPushButton { background:#484C54; border:0; border-radius:6px; padding:6px 8px; text-align:left; color:white; } QPushButton:hover { background:#555B64; }'); change.clicked.connect(self.choose_template); project_layout.addWidget(change)
+        self.detection_label=QLabel('Buka PDF untuk deteksi'); self.detection_label.setWordWrap(True); self.detection_label.setStyleSheet('QLabel { background:transparent; border:0; padding:0; color:#B9BEC8; font-size:11px; }'); project_layout.addWidget(self.detection_label); ll.addWidget(project)
         section('ALAT KONFIGURASI'); self.group=QButtonGroup(self); self.group.setExclusive(True)
         for tool in TOOLS:
             b=nav(tool,lambda checked=False,t=tool:self.select_tool(t)); b.setCheckable(True); self.group.addButton(b); b.setChecked(tool==self.state.tool)

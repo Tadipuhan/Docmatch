@@ -1,3 +1,8 @@
+## 1.8.38.3.9.5 — Rev01
+- Scope navigation background to its container; explicitly transparent project labels.
+- Refine card spacing and change-template button.
+- Windows visual UAT pending.
+
 ## v1.8.38.3.9.3 Rev04 — Tab Alignment & Modern Menu
 - Equal-stretch inspector header; explicit right-aligned popup with screen bounds; styled menu.
 - 21 passed, 1 skipped; Windows UAT pending.
