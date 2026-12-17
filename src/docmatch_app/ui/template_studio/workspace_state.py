@@ -8,6 +8,12 @@ from .workspace_history import WorkspaceHistory, tracked
 
 TOOLS = ('Extraction', 'Annotation', 'Layout')
 
+def exact_template_candidate(result, templates):
+    if result.status != 'recognized' or not result.variant:
+        return None
+    matches = [t for t in templates if t.get('id') == result.variant and t.get('profile') == result.profile]
+    return matches[0] if len(matches) == 1 else None
+
 class WorkspaceState:
     def __init__(self, template=None):
         self.template = copy.deepcopy(template)
@@ -19,6 +25,12 @@ class WorkspaceState:
         self.tool = TOOLS[0]
         self.zoom = 1.0
         self.history = WorkspaceHistory()
+
+    def switch_template(self, template):
+        self.template = copy.deepcopy(template)
+        self.baseline = copy.deepcopy(template)
+        self.selected = 0
+        self.history.clear("Ganti template — batas riwayat")
 
     def open_pdf(self, path):
         candidate = fitz.open(str(path))

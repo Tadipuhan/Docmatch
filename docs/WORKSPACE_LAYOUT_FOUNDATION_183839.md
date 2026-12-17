@@ -1,0 +1,2 @@
+# v1.8.38.3.9 — Workspace Layout Foundation
+Baseline: v1.8.38.3.8. Navigation sidebar, single-row toolbar, canvas controls, splitter, scrollable properties and validation/history entry tabs. Existing actions reused. Validation and history still open dialogs. No production activation changes. No Qt runtime available for GUI testing; Windows UAT pending. Static structure test is not a GUI test. Sidebar fixed width; adaptive collapse and detailed visual refinement deferred. Existing Phase II blockers remain.

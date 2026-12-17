@@ -1,0 +1,2 @@
+# v1.8.38.3.9 Rev01
+Visual correction based on Windows screenshot. Explicit sidebar label backgrounds, compact navigation, vector-drawn canvas icons, bounded field list and properties, empty PDF state, compact status and template information. Version unchanged. No engine changes. Static regression only; Qt/Windows rendering not verified. Existing Phase II blockers remain. Test at 1366x768 and 1920x1080, scaling 100% and 125%.

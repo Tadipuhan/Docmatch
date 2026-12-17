@@ -1,3 +1,15 @@
+## v1.8.38.3.9.1 — Navigation & Global Toolbar
+
+- Separate document and draft toolbar rows; state-aware controls, shortcuts and tooltips.
+- Targeted tests: 11 passed, 2 skipped. Windows UAT pending.
+
+# Rev05 — Workspace Layout Foundation
+- Monochrome navigation icons and aligned inspector controls.
+
+# v1.8.38.3.9 — Workspace Layout Foundation
+
+- Reorganized Universal Studio workspace; existing engines retained. Windows GUI verification pending.
+
 # v1.8.38.3.8 — History, Undo & Redo
 
 - Session history, bounded snapshots, Undo/Redo, publish checkpoint. Development preview.
@@ -405,3 +417,24 @@ Full regression final: 568 passed, 9 failed, 178 skipped, 121.87 s. Failures:
 
 ## 1.8.38.3.6
 - Scoped draft validation preview; no activation.
+
+## 1.8.38.3.9 Rev01
+- Workspace visual corrections; see docs/WORKSPACE_LAYOUT_FOUNDATION_REV01.md.
+
+## v1.8.38.3.9 Rev02
+- Refine Studio controls, spacing and OS reachability indicator.
+- Targeted regression: 22 passed, 5 skipped; GUI not tested.
+
+## v1.8.38.3.9 Rev03
+- Remove leading sidebar divider and duplicate PDF actions.
+- Local template selector and conservative PDF recommendation with confirmation; preserve dirty draft.
+
+## v1.8.38.3.9 Rev04
+- Navigation and inspector visual polish; grouped template selector. Windows UAT pending.
+
+## v1.8.38.3.9.1 Rev01
+- Compact responsive toolbar, inspector spacing and keyboard shortcut guide.
+
+## v1.8.38.3.9.2 — Interactive Document Canvas
+
+Cursor-oriented Ctrl+wheel zoom, 300/400% presets, empty-state tool gating and adaptive toolbar resize fix. Windows UAT pending.

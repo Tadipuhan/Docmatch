@@ -1,0 +1,2 @@
+# Workspace Layout Foundation Rev02
+Six screenshot corrections: remove branding header, rounded combo boxes, equal-width tabs, compact scrollbars, expanding detail panel, OS reachability indicator. Online green, Offline red, unknown neutral. No active internet probes or document transfer. Qt backend availability and visual rendering require Windows UAT. Existing engines unchanged. Version remains 1.8.38.3.9.

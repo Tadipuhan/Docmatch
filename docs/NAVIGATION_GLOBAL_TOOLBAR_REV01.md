@@ -1,0 +1,2 @@
+# Navigation & Global Toolbar Rev01
+Single-row toolbar on wide windows; two-row fallback based on minimum group widths. Inspector reserves vertical scrollbar width, reduces preview heights and spacing. Keyboard Shortcut sidebar button and F1 open a modal guide generated from the same shortcut definitions as the bindings. No engine changes. GUI runtime and Windows alignment not verified (PySide6 unavailable).
