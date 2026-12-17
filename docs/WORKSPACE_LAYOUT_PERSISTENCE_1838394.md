@@ -1,0 +1,2 @@
+# Workspace Layout Persistence
+UI-only preferences in QSettings DocMatch/UniversalStudio, workspace/layout_v1. Restore once on show; save on accepted close; reset restores default layout and saves it. Invalid or unsupported schema falls back to defaults. No PDF path, draft, template or extraction data stored. Existing Rev04 header/menu retained. Windows Qt runtime acceptance pending. Historical test title assertion updated for new version.

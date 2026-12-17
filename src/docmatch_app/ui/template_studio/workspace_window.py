@@ -1,5 +1,5 @@
 """Unified workspace foundation: shared PDF preview and read-only tool context."""
-from PySide6.QtCore import Qt, QTimer, QSize, Signal, QPoint
+from PySide6.QtCore import Qt, QTimer, QSize, Signal, QPoint, QSettings
 from PySide6.QtNetwork import QNetworkInformation
 from PySide6.QtGui import QFont, QColor, QPen, QPainterPath, QBrush, QPainter, QPixmap, QIcon, QShortcut, QKeySequence
 from PySide6.QtWidgets import (QDialog, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
@@ -10,6 +10,9 @@ from docmatch_app.core.extraction.visual_field_engine import page_rect, normaliz
 from docmatch_app.templates.annotation_settings import default_settings
 import pymupdf as fitz
 import tempfile
+import json
+from .layout_preferences import decode, DEFAULTS
+from .responsive_layout import toolbar_mode, window_bounds, inspector_width
 from pathlib import Path
 from .workspace_state import WorkspaceState, TOOLS
 from .properties_geometry import region_to_xywh, xywh_to_region
@@ -71,10 +74,12 @@ class StudioWindow(QDialog):
             QSplitter::handle:vertical:hover, QSplitter::handle:vertical:pressed { background:transparent; border-top:1px solid #B87983; } QToolButton { border:0; border-radius:5px; background:#E8EAED; color:#292B30; font-size:20px; } QToolButton::menu-indicator { image:none; } QScrollArea { border:0; background:transparent; }
             QPlainTextEdit { background:white; border:1px solid #E5E7EB; border-radius:9px; padding:7px; }
         """.replace("CHEVRON_PATH", Path(__file__).with_name("studio_chevron.svg").as_posix()))
-        self.setWindowTitle('DocMatch — Universal Template Studio | Dynamic Properties Panel | Rev04')
+        self.setWindowTitle('DocMatch — Universal Template Studio | Responsive Workspace & DPI Optimization')
         self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
-        self.resize(1280, 680)
-        self.setMinimumSize(960, 580)
+        geometry = self.screen().availableGeometry()
+        mw, mh, w, h = window_bounds(geometry.width(), geometry.height())
+        self.setMinimumSize(mw, mh)
+        self.resize(w, h)
         root = QVBoxLayout(self); root.setContentsMargins(0,0,0,0); root.setSpacing(0)
         body = QSplitter(Qt.Orientation.Horizontal); self.workspace_split=body; body.setChildrenCollapsible(False); body.setHandleWidth(5); root.addWidget(body,1)
         left = QWidget(); left.setObjectName('studioNavigation'); left.setMinimumWidth(160); left.setMaximumWidth(360); self.navigation=left
@@ -86,7 +91,10 @@ class StudioWindow(QDialog):
             QWidget#studioNavigation QPushButton:checked { background:#850D1C; }
             QWidget#studioNavigation QPushButton:disabled { color:#8E9299; background:transparent; }
         """)
-        ll=QVBoxLayout(left); ll.setContentsMargins(10,12,10,10); ll.setSpacing(4); body.addWidget(left)
+        nav_outer=QVBoxLayout(left); nav_outer.setContentsMargins(0,0,0,0)
+        nav_scroll=QScrollArea(); nav_scroll.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding); nav_scroll.setWidgetResizable(True); nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); nav_outer.addWidget(nav_scroll)
+        nav_content=QWidget(); nav_content.setStyleSheet("background:#292B30;"); nav_scroll.setWidget(nav_content)
+        ll=QVBoxLayout(nav_content); ll.setContentsMargins(10,12,10,10); ll.setSpacing(4); body.addWidget(left)
         def section(text, separator=True):
             if separator:
                 ll.addSpacing(10)
@@ -107,7 +115,7 @@ class StudioWindow(QDialog):
         ll.addStretch(); self.connection_label=QLabel(); ll.addWidget(self.connection_label); self.init_connection_status()
         main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(8,8,8,8); ml.setSpacing(6); body.addWidget(main); body.setStretchFactor(0,0); body.setStretchFactor(1,1); body.setSizes([190,1000]); self.main_area=main
         # Single row on wide screens; compact fallback uses two balanced groups.
-        toolbar=QWidget(); toolbar.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); self.toolbar_grid=QGridLayout(toolbar); self.toolbar_grid.setContentsMargins(0,0,0,0); self.toolbar_grid.setSpacing(6); ml.addWidget(toolbar)
+        toolbar=QWidget(); self.toolbar_content=toolbar; toolbar.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed); self.toolbar_grid=QGridLayout(toolbar); self.toolbar_grid.setContentsMargins(0,0,0,0); self.toolbar_grid.setSpacing(6); self.toolbar_scroll=QScrollArea(); self.toolbar_scroll.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed); self.toolbar_scroll.setWidgetResizable(True); self.toolbar_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff); self.toolbar_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded); self.toolbar_scroll.setWidget(toolbar); ml.addWidget(self.toolbar_scroll)
         self.view_group=QWidget(); bar=QHBoxLayout(self.view_group); bar.setContentsMargins(0,0,0,0); bar.setSpacing(5)
         self.action_group=QWidget(); action_bar=QHBoxLayout(self.action_group); action_bar.setContentsMargins(0,0,0,0); action_bar.setSpacing(5)
         self.toolbar_grid.addWidget(self.view_group,0,0); self.toolbar_grid.addWidget(self.action_group,0,1)
@@ -230,6 +238,48 @@ class StudioWindow(QDialog):
         for field in (self.state.template or {}).get('fields',[]): self.fields.addItem(field['name'])
         if self.fields.count(): self.fields.setCurrentRow(0)
         self.refresh_context()
+        self.layout_settings = QSettings("DocMatch", "UniversalStudio")
+        self.layout_key = "workspace/layout_v1"
+        self._layout_restored = False
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._layout_restored:
+            self._layout_restored = True
+            self.restore_layout_preferences()
+            handle=self.windowHandle()
+            if handle is not None: handle.screenChanged.connect(self.screen_changed)
+            QTimer.singleShot(0,self.update_toolbar_layout)
+
+    def restore_layout_preferences(self):
+        prefs = decode(self.layout_settings.value(self.layout_key, ""))
+        self._section_sizes = prefs["sections"][:]
+        self._inspector_width = prefs["inspector"]
+        self.workspace_split.setSizes([prefs["sidebar"], max(300,self.width()-prefs["sidebar"])])
+        width = inspector_width(self.main_area.width()-16,prefs["inspector"])
+        self.split.setSizes([max(250,self.main_area.width()-width),width])
+        self.property_split.setSizes(prefs["sections"])
+        for action, visible in zip(self.section_actions(),prefs["visible"]):
+            action.setChecked(visible)
+        self.tabs.setCurrentIndex(prefs["tab"])
+        self.panel_toggle.setChecked(prefs["panel"])
+        self.navigation_resized()
+
+    def section_actions(self):
+        return [a for a in self.panel_menu.actions() if a.isCheckable()]
+
+    def save_layout_preferences(self):
+        if not self._layout_restored: return
+        sizes = self.property_split.sizes()
+        previous = getattr(self,"_section_sizes",DEFAULTS["sections"])
+        widths = self.split.sizes()
+        prefs = {"schema":1,"sidebar":self.workspace_split.sizes()[0],
+                 "inspector":widths[1] or self._inspector_width,
+                 "sections":[v or old for v,old in zip(sizes,previous)],
+                 "visible":[a.isChecked() for a in self.section_actions()],
+                 "panel":self.panel_toggle.isChecked(),"tab":self.tabs.currentIndex()}
+        self.layout_settings.setValue(self.layout_key,json.dumps(decode(json.dumps(prefs))))
+        self.layout_settings.sync()
 
     def open_panel_menu(self):
         menu=self.panel_menu
@@ -616,12 +666,28 @@ class StudioWindow(QDialog):
         available = self.main_area.width() - 16 if hasattr(self, "main_area") else self.width() - 206
         required = self.view_group.minimumSizeHint().width() + self.action_group.minimumSizeHint().width() + 6
         compact = available < required
+        mode = toolbar_mode(available,self.view_group.minimumSizeHint().width(),self.action_group.minimumSizeHint().width())
         if getattr(self, '_compact_toolbar', None) != compact:
             self._compact_toolbar = compact
             self.toolbar_grid.removeWidget(self.action_group)
             self.toolbar_grid.addWidget(self.action_group, 1 if compact else 0, 0 if compact else 1, Qt.AlignmentFlag.AlignRight)
 
+        if mode != getattr(self,'_toolbar_mode',None):
+            self._toolbar_mode=mode
+            self.toolbar_content.setMinimumWidth(max(self.view_group.minimumSizeHint().width(),self.action_group.minimumSizeHint().width()) if mode=='scroll' else 0)
+        self.toolbar_grid.activate()
+        height=self.toolbar_content.minimumSizeHint().height()
+        if mode=='scroll': height+=self.toolbar_scroll.horizontalScrollBar().sizeHint().height()
+        self.toolbar_scroll.setFixedHeight(max(34,height))
         if hasattr(self, "canvas"): QTimer.singleShot(0,self.apply_zoom)
+
+    def screen_changed(self, screen):
+        geometry=screen.availableGeometry()
+        mw,mh,_,_=window_bounds(geometry.width(),geometry.height())
+        self.setMinimumSize(mw,mh)
+        if not self.isMaximized():
+            self.resize(min(self.width(),max(mw,geometry.width()-24)),min(self.height(),max(mh,geometry.height()-48)))
+        QTimer.singleShot(0,self.update_toolbar_layout)
 
     def show_shortcut_guide(self):
         dialog = QDialog(self)
@@ -656,10 +722,19 @@ class StudioWindow(QDialog):
         self.workspace_split.setSizes([190,max(300,self.width()-190)])
         self.split.setSizes([max(250,self.main_area.width()-320),320])
         self.property_split.setSizes([160,280,120,75])
+        self.tabs.setCurrentIndex(0)
+        self._section_sizes = DEFAULTS["sections"][:]
+        self._inspector_width = 320
+        self.layout_settings.remove(self.layout_key)
         self.navigation_resized()
+        self.save_layout_preferences()
 
     def toggle_panel(self,visible):
+        if not visible and self.split.sizes()[1]: self._inspector_width = self.split.sizes()[1]
         self.right.setVisible(visible)
+        if visible and hasattr(self,"_inspector_width"):
+            width = inspector_width(self.main_area.width()-16,self._inspector_width)
+            self.split.setSizes([max(250,self.main_area.width()-width),width])
         QTimer.singleShot(0,self.apply_zoom)
 
 
@@ -733,4 +808,5 @@ class StudioWindow(QDialog):
 
     def done(self,result):
         if self.state.dirty and QMessageBox.question(self,'Tutup studio','Buang draft sementara?') != QMessageBox.StandardButton.Yes: return
+        self.save_layout_preferences()
         self.clear_annotation_preview(); self.state.close(); super().done(result)

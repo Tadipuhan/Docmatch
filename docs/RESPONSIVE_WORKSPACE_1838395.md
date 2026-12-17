@@ -1,0 +1,4 @@
+# v1.8.38.3.9.5 — Responsive Workspace & DPI Optimization
+Baseline: v1.8.38.3.9.4. Qt logical pixels; no manual DPI multiplier. Initial window bounded by available screen; screenChanged updates bounds. Toolbar wide/stacked/horizontal-scroll fallback, sidebar vertical scrolling, inspector preference clamp. Existing QSettings schema and engine retained. At extreme widths Qt child minimums may still exceed available space. Windows visual UAT and actual DPI rendering NOT RUN (PySide6 unavailable). Nine resolution/scale combinations tested as pure sizing arithmetic only. Test assertion for old title updated. 
+
+Windows UAT: 1366x768, 1920x1080, 2560x1440 at 100%,125%,150%; inspect toolbar, sidebar scroll, tabs, popup, canvas fit, resize, saved preferences and monitor changes. Verify extraction/annotation/publish unchanged.

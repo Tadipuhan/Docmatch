@@ -456,3 +456,10 @@ Full regression final: 568 passed, 9 failed, 178 skipped, 121.87 s. Failures:
 ## v1.8.38.3.9.2 — Interactive Document Canvas
 
 Cursor-oriented Ctrl+wheel zoom, 300/400% presets, empty-state tool gating and adaptive toolbar resize fix. Windows UAT pending.
+
+## 1.8.38.3.9.4
+- Persist Universal Studio layout preferences locally; retain Rev04 design.
+- Workspace tests: 36 passed, 4 skipped; Windows UAT pending.
+
+## v1.8.38.3.9.5 — Responsive Workspace & DPI Optimization
+- Logical screen bounds, toolbar scroll fallback, sidebar scroll, inspector width clamp. Windows UAT pending.
